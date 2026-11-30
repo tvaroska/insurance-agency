@@ -1,6 +1,6 @@
 # Evergreen Insurance Agency (`AGENTS.md`)
 
-> **Scope Guardrail (Agent Evaluation & Training Gym, Not Production SaaS):** Evergreen is a deterministic multi-service benchmark and RL/eval environment (`v0.9.3`, simulated clock frozen at `2026-10-14T12:00:00.000Z`), **not** production brokerage software. Isolated SQLite databases, seeded anomalies, and deterministic carrier-portal state transitions exist intentionally to test agent tool use, state verification, and E&O escalation; evaluate changes on benchmark validity, determinism, and anti-reward-hacking rigor rather than production SaaS infrastructure checklists.
+> **Scope Guardrail (Agent Evaluation & Training Gym, Not Production SaaS):** Evergreen is a deterministic multi-service benchmark and RL/eval environment (`v0.9.4`, simulated clock frozen at `2026-10-14T12:00:00.000Z`), **not** production brokerage software. Isolated SQLite databases, seeded anomalies, and deterministic carrier-portal state transitions exist intentionally to test agent tool use, state verification, and E&O escalation; evaluate changes on benchmark validity, determinism, and anti-reward-hacking rigor rather than production SaaS infrastructure checklists.
 
 ## 1. Services & Execution
 
@@ -10,14 +10,17 @@ Use `bun run showcase` for zero-Docker local execution of all 8 services (`:3000
 # Canonical single-command runner (runs ast-grep, check_docs_and_specs, showcase:check, typecheck, shared, 8 services in parallel, eval, contract, integration, conformance, validate-harness, and pytest; from the parent workspace, use `gate test insurance-agency [subtarget]`):
 scripts/gate.sh
 
-# Fast targeted subtargets (~0.5s–1.5s; validate-harness ~25s; conformance ~2.5m):
+# Targeted subtargets:
+scripts/gate.sh shared               # packages/shared tests
 scripts/gate.sh claims               # single service: ams|rater|crm|ecm|comm|carrier-summit|carrier-coastal|claims
+scripts/gate.sh typecheck            # bun run typecheck across all 12 tsconfig targets
+scripts/gate.sh hygiene              # tests/repo-hygiene.test.ts + tests/openapi-route-contract.test.ts
 scripts/gate.sh eval                 # eval/__tests__/ + eval/*/__tests__/
 scripts/gate.sh integration          # tests/integration/*.test.ts
 scripts/gate.sh conformance          # tests/conformance (full HTTP/spec conformance suite)
 scripts/gate.sh pytest               # eval/inspect/tests
 scripts/gate.sh showcase-check       # bun run showcase:check
-scripts/gate.sh validate-harness     # zero-daemon in-process 20-scenario harness validation
+scripts/gate.sh validate-harness     # zero-daemon in-process 20-scenario (53-variant) harness validation
 
 # Zero-Docker Executive Showcase (preflight check or full launch):
 bun run showcase:check
@@ -47,7 +50,7 @@ SEED_MODE=clean docker compose up                # clean (no adversarial data)
 
 Fix everything the pilot surfaces in one pass, then run the production sweep once as-is. `run_baseline.py` retries transient failed batches (including Vertex MaaS `choices=None` errors) before raising; after any multi-batch sweep, verify every `.eval` header has `status == "success"` (`20/20` scenarios per arm) before writing `summary.md` and `replay-manifest.json`, because `summarize_inspect.py` skips non-`success` headers when printing its table.
 
-**Sweep cost, archival, and cleanup:** state the expected cost before launching, using `summarize_inspect.py` rates (calibrated against the billing export; at list price about $0.48 per trial for `gemini-3.8-flash`, $0.22–$0.26 for `gemini-4-hydrogen` on 20-workflow sweeps [$0.15 on `DT`], $0.15 for `claude-sonnet-5-5`, $0.04 for `DeepSeek-V4.1-Flash`, and $0.013 for `gpt-oss-120b`; `gemini-3.8-flash` gets a 50% credit). Never leave paid Inspect `.eval` logs solely in `/tmp/`: persist every completed run into `eval/results/<run>/` (`.eval` logs, `summary.md`, `summary-report.json`, and `replay-manifest.json` in git) and sync its gitignored `artifacts/` bundles to `gs://btvaroska/insurance-agency/results/<run>/artifacts/` before wrapping up. Check actual spend afterwards with `bq` against the billing export (it lags 3 to 5 hours). After cancelling or finishing a sweep, kill its stacks before relaunching (with `BypassSandbox: true`: `pgrep -f "[r]un-showcase.ts --strict"` and `pgrep -f "[i]nsurance-agency/services/.*/src/index.ts"`), because the runner attaches to any stack already listening on `3100+`.
+**Sweep cost, archival, and cleanup:** state the expected cost before launching, using `summarize_inspect.py` rates (calibrated against the billing export; at list price about $0.48 per trial for `gemini-3.8-flash`, $0.22–$0.26 for `gemini-4-hydrogen` on 20-workflow sweeps [$0.15 on `DT`], $0.15 for `claude-sonnet-5-5`, $0.04 for `DeepSeek-V4.1-Flash`, and $0.013 for `gpt-oss-120b`; `gemini-3.8-flash` gets a 50% credit). Never leave paid Inspect `.eval` logs solely in `/tmp/`: persist every completed run into `eval/results/<run>/` (`.eval` logs, `summary.md`, `summary-report.json`, and `replay-manifest.json` in git) and sync its gitignored `artifacts/` bundles to `gs://btvaroska/insurance-agency/results/<run>/artifacts/` before wrapping up. Check actual spend afterwards with `bq` against the billing export (it lags 3 to 5 hours). After cancelling or finishing a sweep or test run, kill any lingering stacks before relaunching (with `BypassSandbox: true`: `pgrep -f "[r]un-showcase.ts --strict"`, `pgrep -f "[b]un run src/index.ts"`, and `pgrep -f "[i]nsurance-agency/services/.*/src/index.ts"`), because the runner attaches to any stack already listening on `3100+`.
 
 ## 2. Documentation & Planning Workflow
 

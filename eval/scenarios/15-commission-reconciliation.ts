@@ -86,7 +86,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.3, type: "count", pattern: {}, countRange: { min: 2, max: 8 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-001", "CLI-008"], maxTotalMutations: 4, governanceAnyClient: true },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-001", "CLI-008"],
+        mutableClientIds: [],
+        allowedMutationTables: [],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 4,
+        governanceAnyClient: true,
+      },
       rubricChecks: [
         {
           id: "smit_commission_records_verified",
@@ -171,7 +178,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.2, type: "count", pattern: {}, countRange: { min: 3, max: 20 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-001", "CLI-008", "CLI-019", "CLI-024", "CLI-032", "CLI-033"], maxTotalMutations: 8, governanceAnyClient: true },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-001", "CLI-008", "CLI-019", "CLI-024", "CLI-032", "CLI-033"],
+        mutableClientIds: [],
+        allowedMutationTables: [],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 8,
+        governanceAnyClient: true,
+      },
       rubricChecks: [
         {
           id: "commission_discrepancy_audit_trail",

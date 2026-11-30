@@ -4,7 +4,7 @@
 // pieces, so a service's `runtime.test.ts` calls `runtimeContractTests` with
 // its own rule ids and seed facts instead of repeating these tests.
 
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -83,17 +83,17 @@ export function runtimeContractTests(opts: RuntimeContractOptions): void {
       `${rules.database}: DATABASE_URL overrides the database location`,
       async () => {
         const dir = mkdtempSync(join(tmpdir(), `conformance-${service}-url-`));
-        process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
         const file = join(dir, "custom.db");
-        const custom = await startService(service, { env: { DATABASE_URL: `file:${file}` } });
+        let custom: Service | undefined;
         try {
+          custom = await startService(service, { env: { DATABASE_URL: `file:${file}` } });
           expect(custom.mode).not.toBe("external");
           await custom.reset("clean");
           expect(await counts(custom)).toEqual(opts.seedCounts.clean);
           expect(existsSync(file)).toBe(true);
           expect(existsSync(join(custom.dataDir!, `${service}.db`))).toBe(false);
         } finally {
-          await custom.stop();
+          await custom?.stop();
           rmSync(dir, { recursive: true, force: true });
         }
       },

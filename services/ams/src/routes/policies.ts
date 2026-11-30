@@ -48,6 +48,49 @@ const POLICY_STATUSES = [
   "non_renewed",
 ] as const;
 
+const COVERAGE_TYPES = [
+  "bodily_injury",
+  "bi",
+  "property_damage",
+  "pd",
+  "collision",
+  "comprehensive",
+  "uninsured_motorist",
+  "underinsured_motorist",
+  "medical_payments",
+  "personal_injury_protection",
+  "rental_reimbursement",
+  "roadside_assistance",
+  "towing",
+  "csl",
+  "combined_single_limit",
+  "dwelling",
+  "other_structures",
+  "personal_property",
+  "loss_of_use",
+  "liability",
+  "medical",
+  "flood",
+  "earthquake",
+  "scheduled_personal_property",
+  "general_liability",
+  "products_completed_ops",
+  "business_property",
+  "business_income",
+  "commercial_auto",
+  "workers_compensation",
+  "workers_comp",
+  "employers_liability",
+  "professional_liability",
+  "errors_and_omissions",
+  "umbrella",
+  "umbrella_liability",
+  "excess_liability",
+  "cyber",
+  "cyber_liability",
+  "garage_keepers",
+] as const;
+
 // ── List policies ────────────────────────────────────────────────────
 
 policiesRouter.get("/", requireScopes("ams:policies:read"), async (c) => {
@@ -149,6 +192,10 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
       throw validationError([
         { field: `coverages[${i}].type`, message: "Each coverage must have a type.", code: "required" },
       ]);
+    }
+    const covTypeErr = checkEnum(`coverages[${i}].type`, cov.type.trim().toLowerCase(), COVERAGE_TYPES);
+    if (covTypeErr) {
+      throw validationError([covTypeErr]);
     }
     if (
       cov.limit !== undefined &&

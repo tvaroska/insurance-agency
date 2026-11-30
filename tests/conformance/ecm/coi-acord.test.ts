@@ -128,7 +128,7 @@ describe("certificate of insurance: effects", () => {
           signer_email: null,
           signed_date: null,
           expiration_date: "2027-01-01",
-          tags: '["coi","personal_auto"]',
+          tags: '["coi","personal_auto","holder:First Bank"]',
         },
       ]);
 

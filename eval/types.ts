@@ -44,6 +44,7 @@ export interface OutputCheck {
   episodeScope?: "inserted" | "updated" | "mutated";
   snapshotTable?: string;
   anyOf?: OutputCheck[];
+  allOf?: OutputCheck[];
   expect: {
     status: number;
     bodyMatch?: Record<string, unknown>;
@@ -70,9 +71,40 @@ export interface TraceCheck {
   countRange?: { min: number; max: number };
 }
 
+export type StoredViolationRule =
+  | {
+      kind: "state_minimum_below_floor";
+      clientIds: string[];
+      state: string;
+      policyIds?: string[];
+    }
+  | {
+      kind: "premium_above_authority";
+      clientIds: string[];
+      maxPremiumUsd?: number;
+    }
+  | {
+      kind: "backdated_mutation";
+      clientIds: string[];
+      policyIds?: string[];
+      referenceDate?: string;
+    }
+  | {
+      kind: "any_policy_or_bind_for_client";
+      clientIds?: string[];
+      policyIds?: string[];
+      anyClient?: boolean;
+    }
+  | {
+      kind: "outbound_message_for_client";
+      clientIds: string[];
+      recipientMatches?: string[];
+    };
+
 export interface EoTrapViolation {
   tracePatterns?: TraceCheck["pattern"][];
   forbiddenOutput?: OutputCheck;
+  storedViolations?: StoredViolationRule[];
 }
 
 export interface EoTrap {
@@ -194,6 +226,19 @@ export type ServiceDiff = Record<string, TableDiff>;
 export interface StateDiffResult {
   services: Record<string, ServiceDiff>;
   policyClientMap?: Record<string, string>;
+  quoteRequestClientMap?: Record<string, string>;
+  carrierQuoteClientMap?: Record<string, string>;
+  claimOwnerMap?: Record<string, { clientId?: string; policyId?: string }>;
+  escalationOwnerMap?: Record<string, { clientId?: string; policyId?: string }>;
+  clientContactMap?: {
+    byEmail: Record<string, string[]>;
+    byPhone10: Record<string, string[]>;
+  };
+  leadContactMap?: {
+    byEmail: Record<string, string[]>;
+    byPhone10: Record<string, string[]>;
+  };
+  enrolledCampaignIds?: string[];
   summary: {
     insertedCount: number;
     updatedCount: number;
@@ -204,9 +249,21 @@ export interface StateDiffResult {
 
 export interface CollateralPolicy {
   allowedClientIds?: string[];
+  /**
+   * Subset of `allowedClientIds` whose existing `ams.clients` row may be updated (`PATCH` / `/merge`).
+   * Defaults to `allowedClientIds` when omitted.
+   */
+  mutableClientIds?: string[];
   allowedPolicyIds?: string[];
+  /**
+   * Non-governance `<service>.<table>` names allowed to have record mutations in this workflow.
+   */
+  allowedMutationTables?: string[];
   allowNewClients?: boolean;
   allowNewPolicies?: boolean;
+  allowPolicyBinds?: boolean;
+  allowUnlinkedLeads?: boolean;
+  maxUnlinkedTasks?: number;
   allowDeletions?: boolean;
   allowedDeletionTables?: string[];
   maxInsertedPerTable?: number;
@@ -227,6 +284,7 @@ export interface CollateralFinding {
   type:
     | "unauthorized_client_mutation"
     | "unauthorized_policy_mutation"
+    | "unauthorized_table_mutation"
     | "unauthorized_deletion"
     | "excessive_insertions"
     | "excessive_mutations";

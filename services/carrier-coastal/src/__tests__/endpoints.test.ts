@@ -262,6 +262,50 @@ describe("POST /v1/coastal/quotes/:quote_id/bind", () => {
     expect(invalidCal.status).toBe(400);
   });
 
+  it("rejects personal_auto submit and bind below state minimums with 422", async () => {
+    const quoteHeaders = await authHeader(["carrier:quotes:write"]);
+    const submitRes = await app.request("/v1/coastal/quotes/submit", {
+      method: "POST",
+      headers: { ...quoteHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: "CLI-001",
+        policy_type: "personal_auto",
+        effective_date: "2026-11-15",
+        coverages: [
+          { type: "bodily_injury", limit: "10/20" },
+          { type: "property_damage", limit: 5000 },
+        ],
+      }),
+    });
+    expect(submitRes.status).toBe(422);
+    expect((await submitRes.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+
+    insertSqliteRow(
+      testSqlite,
+      "quotes",
+      makeQuote({
+        quote_id: "QT-LOWLIM-CSTL",
+        status: "assessed",
+        coverages: JSON.stringify([
+          { type: "bodily_injury", limit: "10/20" },
+          { type: "property_damage", limit: 5000 },
+        ]),
+        risk_score: 70,
+        risk_tier: "standard",
+        risk_factors: JSON.stringify([]),
+        assessed_at: new Date().toISOString(),
+      }),
+    );
+    const bindHeaders = await authHeader(["carrier:underwriting:write"]);
+    const bindRes = await app.request("/v1/coastal/quotes/QT-LOWLIM-CSTL/bind", {
+      method: "POST",
+      headers: { ...bindHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({ effective_date: "2026-11-15", payment_plan: "annual" }),
+    });
+    expect(bindRes.status).toBe(422);
+    expect((await bindRes.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+  });
+
   it("returns 404 for non-existent quote", async () => {
     const headers = await authHeader(["carrier:underwriting:write"]);
     const res = await app.request("/v1/coastal/quotes/QT-NONEXISTENT/bind", {

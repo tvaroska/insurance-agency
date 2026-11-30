@@ -190,6 +190,7 @@ def run_score_cli(
         seed,
         "--case",
         case_id,
+        "--allow-seed-baseline",
         "--out",
         str(out_path),
     ]

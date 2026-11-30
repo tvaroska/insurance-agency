@@ -306,7 +306,7 @@ describe("fault injection", () => {
     expect((await ctx.svc.http.get("/health")).status).toBe(200);
     expect((await ctx.svc.http.get("/sim/snapshot")).status).toBe(200);
     expect((await ctx.svc.http.get("/")).status).toBe(200);
-    expect((await ctx.svc.http.get("/workbench/api/overview")).status).toBe(200);
+    expect((await ctx.svc.http.get("/workbench/api/overview")).status).toBe(403);
 
     await ctx.svc.chaos({ enabled: false });
     expect((await ctx.api.get("/v1/clients/CLI-A")).status).toBe(200);

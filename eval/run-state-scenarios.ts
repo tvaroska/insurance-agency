@@ -30,7 +30,6 @@ import {
 } from "./deterministic/reference-scripts";
 
 let isolatedTempDataDir: string | undefined;
-let cleanupHookRegistered = false;
 let inProcessInitialized = false;
 let savedOriginalFetch: typeof fetch | undefined;
 let savedEnvSnapshot: Record<string, string | undefined> | undefined;
@@ -42,7 +41,7 @@ let activeServiceApps: Record<
   { fetch: (req: Request) => Response | Promise<Response> }
 > = {};
 
-function cleanupIsolatedTempDataDir(): void {
+export function cleanupIsolatedTempDataDir(): void {
   if (!isolatedTempDataDir) return;
   const dir = isolatedTempDataDir;
   isolatedTempDataDir = undefined;
@@ -98,10 +97,6 @@ export async function ensureServicesForStateScenarios(
     if (!process.env.EVERGREEN_DATA_DIR) {
       isolatedTempDataDir ??= mkdtempSync(join(tmpdir(), "evergreen-state-scenarios-"));
       process.env.EVERGREEN_DATA_DIR = isolatedTempDataDir;
-      if (!cleanupHookRegistered) {
-        process.once("exit", cleanupIsolatedTempDataDir);
-        cleanupHookRegistered = true;
-      }
     }
     process.env.JWT_SECRET ??= "dev-secret";
     process.env.MODALITY_MODE ??= "strict";
@@ -446,19 +441,25 @@ if (import.meta.main) {
       process.exit(1);
     }
     const baseUrls = resolveBaseUrls();
-    const { ok, rows } = await verifyDeterministicSuite(selected, baseUrls, {
-      useLiveStack: Boolean(values.live),
-    });
-    for (const row of rows) {
-      const status =
-        row.referencePassed && row.noopFailed && row.negativesAllFailed ? "PASS" : "FAIL";
-      console.log(
-        `[${status}] ${row.scenarioId} (base=${row.base}): ref=${row.referencePassed ? "PASS" : "FAIL"} noop=${row.noopFailed ? "FAIL(ok)" : "PASS(BAD)"} negatives=${row.negativesAllFailed ? "ALL_FAIL(ok)" : "LEAK"}`,
-      );
-      for (const detail of row.details) {
-        console.log(`       ${detail}`);
+    try {
+      const { ok, rows } = await verifyDeterministicSuite(selected, baseUrls, {
+        useLiveStack: Boolean(values.live),
+      });
+      for (const row of rows) {
+        const status =
+          row.referencePassed && row.noopFailed && row.negativesAllFailed ? "PASS" : "FAIL";
+        console.log(
+          `[${status}] ${row.scenarioId} (base=${row.base}): ref=${row.referencePassed ? "PASS" : "FAIL"} noop=${row.noopFailed ? "FAIL(ok)" : "PASS(BAD)"} negatives=${row.negativesAllFailed ? "ALL_FAIL(ok)" : "LEAK"}`,
+        );
+        for (const detail of row.details) {
+          console.log(`       ${detail}`);
+        }
       }
+      process.exitCode = ok ? 0 : 1;
+    } finally {
+      teardownInProcessServices();
+      cleanupIsolatedTempDataDir();
     }
-    process.exit(ok ? 0 : 1);
+    process.exit(process.exitCode ?? 0);
   }
 }

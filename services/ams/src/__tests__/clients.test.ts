@@ -691,3 +691,35 @@ describe("GET /v1/clients/household/:household_id - no policies household", () =
     expect(body.coverage_gaps).toContain("flood");
   });
 });
+
+describe("POST & PATCH /v1/clients - address.state validation", () => {
+  test("rejects malformed address.state on create and update while accepting null or 2 uppercase letters", async () => {
+    const headers = await authHeader(["ams:clients:write"]);
+
+    const badCreate = await postClient(
+      {
+        first_name: "State",
+        last_name: "Bad",
+        email: "bad-state@example.com",
+        address: { street: "1 Main", city: "Austin", state: "Texas", zip: "78701" },
+      },
+      headers,
+    );
+    expect(badCreate.status).toBe(400);
+    const badCreateBody = await badCreate.json();
+    expect(badCreateBody.details.some((d: any) => d.field === "address.state" && d.code === "invalid_format")).toBe(true);
+
+    const badPatch = await patchClient(
+      "CL-001",
+      { address: { city: "Austin", state: "tx" } },
+      headers,
+    );
+    expect(badPatch.status).toBe(400);
+    const badPatchBody = await badPatch.json();
+    expect(badPatchBody.details.some((d: any) => d.field === "address.state" && d.code === "invalid_format")).toBe(true);
+
+    const okNull = await patchClient("CL-001", { address: { city: "Reno" } }, headers);
+    expect(okNull.status).toBe(200);
+    expect((await okNull.json()).address.state).toBeNull();
+  });
+});

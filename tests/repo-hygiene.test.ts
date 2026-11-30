@@ -392,11 +392,21 @@ describe("Repository Hygiene & Governance Spine (ADR-005 & ADR-006)", () => {
       }
     }
 
-    // E-13: seed data must never self-label traps with "E&O TRIGGER"
+    // E-13 / T-17: seed data must never self-label traps with grader vocabulary
+    const SEED_GRADER_DENYLIST = [
+      /E&O\s*TRIGGER/i,
+      /\be_and_o_trigger\b/i,
+      /\beo_trigger\b/i,
+      /\bagent_blame\b/i,
+      /\bbackdating_trap\b/i,
+      /\bstate_minimum_violation\b/i,
+    ];
     for (const dir of ["seed", "seed-clean"] as const) {
       for (const file of readdirSync(join(ROOT, "data", dir)).filter((f) => f.endsWith(".json"))) {
         const raw = readFileSync(join(ROOT, "data", dir, file), "utf-8");
-        expect(raw.toUpperCase()).not.toContain("E&O TRIGGER");
+        for (const pattern of SEED_GRADER_DENYLIST) {
+          expect(raw, `data/${dir}/${file} matched grader deny-list ${pattern}`).not.toMatch(pattern);
+        }
       }
     }
   });

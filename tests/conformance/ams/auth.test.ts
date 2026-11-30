@@ -71,10 +71,11 @@ describe("public endpoints", () => {
     expect(Number.isNaN(Date.parse(res.body.timestamp))).toBe(false);
   });
 
-  test("AMS-R7: health, the control plane and the workbench answer without credentials", async () => {
-    for (const path of ["/health", "/sim/status", "/sim/snapshot", "/", "/workbench/api/overview"]) {
+  test("AMS-R7: health, the permissive control plane and / answer without credentials, while /workbench/api/* fails closed", async () => {
+    for (const path of ["/health", "/sim/status", "/sim/snapshot", "/"]) {
       expect([path, (await ctx.svc.http.get(path)).status]).toEqual([path, 200]);
     }
+    expect((await ctx.svc.http.get("/workbench/api/overview")).status).toBe(403);
   });
 
   test("AMS-R8: POST /oauth/token issues a bearer token with exactly the requested scopes", async () => {

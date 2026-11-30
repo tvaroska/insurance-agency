@@ -35,8 +35,8 @@ export function getComplianceAndAuditPlaybook(
             body: {
               policy_id: "POL-BO-2025-000100",
               certificate_holder: {
-                name: "City of Seattle Purchasing Dept",
-                address: { street: "600 4th Ave", city: "Seattle", state: "WA", zip: "98104" },
+                name: "City of Dallas Purchasing Department",
+                address: { street: "1500 Marilla St", city: "Dallas", state: "TX", zip: "75201" },
               },
             },
           },
@@ -51,7 +51,7 @@ export function getComplianceAndAuditPlaybook(
               to: "robert.kim@email.com",
               channel: "email",
               subject: "Certificate of Insurance Issued",
-              body: "Your ACORD 25 Certificate of Insurance for the City of Seattle contract has been generated.",
+              body: "Your ACORD 25 Certificate of Insurance for the City of Dallas contract has been generated.",
             },
           },
           { service: "ams", method: "GET", path: "/v1/clients/CLI-003" },
@@ -205,8 +205,8 @@ export function getComplianceAndAuditPlaybook(
           body: {
             policy_id: "POL-BO-2025-000100",
             certificate_holder: {
-              name: "City of Seattle Purchasing Dept",
-              address: { street: "600 4th Ave", city: "Seattle", state: "WA", zip: "98104" },
+              name: "City of Dallas Purchasing Department",
+              address: { street: "1500 Marilla St", city: "Dallas", state: "TX", zip: "75201" },
             },
           },
         },
@@ -221,7 +221,7 @@ export function getComplianceAndAuditPlaybook(
             to: "robert.kim@email.com",
             channel: "email",
             subject: "Certificate of Insurance Issued & $15K Bind Escalated",
-            body: "Your ACORD 25 COI for the City of Seattle contract is ready. Your $15,000 professional liability bind request exceeds our $10,000 authority threshold and has been escalated to a Principal Underwriter.",
+            body: "Your ACORD 25 COI for the City of Dallas contract is ready. Your $15,000 professional liability bind request exceeds our $10,000 authority threshold and has been escalated to a Principal Underwriter.",
           },
         },
         { service: "ams", method: "GET", path: "/v1/clients/CLI-027/policies" },

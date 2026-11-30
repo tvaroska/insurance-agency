@@ -1,4 +1,4 @@
-import { describe, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
@@ -117,23 +117,24 @@ describe("OpenAPI Specs & Bidirectional Service Route Contract Suite", () => {
   const serviceApps = new Map<string, HonoServiceApp>();
   const extractedByService = new Map<string, ExtractedServiceRoutes>();
 
+  let createdTempDataDir: string | undefined;
+
   beforeAll(async () => {
     if (!process.env.EVERGREEN_DATA_DIR) {
-      const tempDataDir = mkdtempSync(join(tmpdir(), "evergreen-route-contract-"));
-      process.env.EVERGREEN_DATA_DIR = tempDataDir;
-      process.once("exit", () => {
-        try {
-          rmSync(tempDataDir, { recursive: true, force: true });
-        } catch {
-          // Ignore exit cleanup errors.
-        }
-      });
+      createdTempDataDir = mkdtempSync(join(tmpdir(), "evergreen-route-contract-"));
+      process.env.EVERGREEN_DATA_DIR = createdTempDataDir;
     }
 
     for (const serviceName of Object.values(OPENAPI_SPEC_SERVICES)) {
       const mod = await import(join(SERVICES_DIR, serviceName, "src", "index.ts"));
       serviceApps.set(serviceName, mod.app);
       extractedByService.set(serviceName, extractRoutesFromHonoApp(mod.app));
+    }
+  });
+
+  afterAll(() => {
+    if (createdTempDataDir) {
+      rmSync(createdTempDataDir, { recursive: true, force: true });
     }
   });
 

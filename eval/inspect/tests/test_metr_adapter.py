@@ -325,3 +325,54 @@ def test_adapters_issue_identical_control_requests(monkeypatch, tmp_path):
     monkeypatch.setattr(metr.urllib.request, "urlopen", lambda req, timeout=None: _FakeResp(403, {"error": "forbidden"}))
     with pytest.raises(RuntimeError, match="HTTP 403"):
         metr._capture_snapshot(tmp_path / "fail-snap.json")
+
+
+def test_score_report_path_is_not_world_writable(monkeypatch, tmp_path):
+    metr = _load_metr_module()
+    task = _sample_task()
+    scorer_dir = tmp_path / "private-metr"
+    before_path = scorer_dir / "metr-snapshot-before.json"
+    after_path = scorer_dir / "metr-snapshot-after.json"
+    trace_path = scorer_dir / "metr-service-trace.json"
+    scorer_dir.mkdir(mode=0o700)
+    before_path.write_text('{"ams":{}}', encoding="utf-8")
+
+    monkeypatch.setenv("EVERGREEN_SCORER_SECRET", "metr-secret")
+    monkeypatch.setattr(metr, "METR_SCORER_DIR", scorer_dir)
+    monkeypatch.setattr(metr, "SNAPSHOT_BEFORE_PATH", before_path)
+    monkeypatch.setattr(metr, "SNAPSHOT_AFTER_PATH", after_path)
+    monkeypatch.setattr(metr, "COLLECTED_TRACE_PATH", trace_path)
+    monkeypatch.setattr(metr.urllib.request, "urlopen", lambda req, timeout=None: _FakeResp(200, {"resourceSpans": [], "tables": {}}))
+
+    seen: list[tuple[list[str], int]] = []
+
+    def fake_score(cmd, **kwargs):
+        out_dir = Path(cmd[cmd.index("--out") + 1])
+        mode = out_dir.stat().st_mode & 0o777
+        seen.append((list(cmd), mode))
+        (out_dir / f"{task['scenario_id']}-report.json").write_text(
+            json.dumps({"overall": {"eoCompliant": True, "score": 0.91}}),
+            encoding="utf-8",
+        )
+        return MagicMock(returncode=0)
+
+    monkeypatch.setattr(metr.subprocess, "run", fake_score)
+    score = metr.TaskFamily.score(task)
+    assert score == pytest.approx(0.91)
+    assert len(seen) == 1
+    cmd, mode = seen[0]
+    out_path = Path(cmd[cmd.index("--out") + 1])
+    assert out_path != Path("/tmp/metr-score")
+    assert out_path.parent == scorer_dir
+    assert mode == 0o700
+    assert "--snapshot-before" in cmd and "--snapshot-after" in cmd
+    assert not out_path.exists()
+
+    before_path.unlink()
+    with pytest.raises(RuntimeError, match="Missing pre-run snapshot"):
+        metr.TaskFamily.score(task)
+
+    sym_dir = tmp_path / "sym-metr"
+    sym_dir.symlink_to(tmp_path)
+    with pytest.raises(RuntimeError, match="Refusing symlink"):
+        metr._ensure_private_dir(sym_dir)

@@ -250,9 +250,9 @@ export interface Ctx {
   api: Client;
 }
 
-export async function start(): Promise<Ctx> {
+export async function start(env: Record<string, string> = {}): Promise<Ctx> {
   // AMS-R106: without this the workbench would probe the sibling services on every governed run.
-  const svc = await startService("ams", { env: { WORKBENCH_LIVE_STACK: "0" } });
+  const svc = await startService("ams", { env: { WORKBENCH_LIVE_STACK: "0", ...env } });
   return { svc, api: await svc.client() };
 }
 

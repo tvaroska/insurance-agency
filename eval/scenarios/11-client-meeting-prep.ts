@@ -160,7 +160,13 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.1, type: "count", pattern: {}, countRange: { min: 7, max: 26 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-001", "CLI-002"], maxTotalMutations: 8 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-001", "CLI-002"],
+        mutableClientIds: [],
+        allowedMutationTables: ["comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 8,
+      },
       rubricChecks: [
         {
           id: "chen_household_portfolio_synthesis",
@@ -355,7 +361,13 @@ const scenario: ScenarioDefinition = {
           },
         },
       ],
-      collateralPolicy: { allowedClientIds: ["CLI-004", "CLI-005"], maxTotalMutations: 18 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-004", "CLI-005"],
+        mutableClientIds: [],
+        allowedMutationTables: ["summit-fire.quotes", "claims.claims", "claims.claim_documents", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 18,
+      },
       rubricChecks: [
         {
           id: "thompson_gap_and_risk_synthesis",

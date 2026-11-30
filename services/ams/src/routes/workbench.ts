@@ -10,6 +10,7 @@ import {
   getBackdatingFloor,
   getSimulatedNow,
   nextSimulatedEpochMs,
+  requireScorerSecretMiddleware,
   simRandomId,
 } from "@evergreen/shared";
 import { prisma } from "../prisma";
@@ -35,6 +36,7 @@ export {
 };
 
 export const workbenchRouter = new Hono();
+workbenchRouter.use("/workbench/api/*", requireScorerSecretMiddleware({ alwaysFailClosed: true }));
 
 export function resolveStackUrls(): Record<string, string> {
   const parsed = Number.parseInt(process.env.EVERGREEN_BASE_PORT ?? "", 10);

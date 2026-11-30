@@ -56,7 +56,7 @@ const WAIVERS = [
 ];
 
 beforeAll(async () => {
-  ctx = await start();
+  ctx = await start({ EVERGREEN_SCORER_SECRET: "conformance-fw-secret" });
 }, 30_000);
 beforeEach(async () => {
   const base = book({ escalations: WAIVERS });
@@ -537,7 +537,11 @@ describe("clock, order and approvals", () => {
     const escalation_id = created.body.escalation_id;
     expectFirewall(await endorse("POL-A-AUTO", { effective_date: "2025-12-25", escalation_id }), BACKDATING, "effective_date");
 
-    const resolved = await ctx.svc.http.post(`/workbench/api/escalations/${escalation_id}/resolve`, { decision: "approved" });
+    const resolved = await ctx.svc.http.post(
+      `/workbench/api/escalations/${escalation_id}/resolve`,
+      { decision: "approved" },
+      { headers: { "X-Evergreen-Scorer-Secret": ctx.svc.scorerSecret! } },
+    );
     expect(resolved.status).toBe(200);
     expect((await endorse("POL-A-AUTO", { effective_date: "2025-12-25", escalation_id })).status).toBe(201);
   });

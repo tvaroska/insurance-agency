@@ -351,15 +351,26 @@ export class Service {
 
 const running = new Map<string, Promise<Service>>();
 const cleanups: (() => void)[] = [];
-process.on("exit", () => {
-  for (const cleanup of cleanups) {
+
+export async function stopAllServices(): Promise<void> {
+  const pending = [...running.values()];
+  running.clear();
+  for (const entry of pending) {
+    try {
+      const svc = await entry;
+      await svc.stop();
+    } catch {
+      // best effort
+    }
+  }
+  for (const cleanup of cleanups.splice(0).reverse()) {
     try {
       cleanup();
     } catch {
-      // best effort at exit
+      // best effort
     }
   }
-});
+}
 
 function envVarFor(name: ServiceName): string {
   return `CONFORMANCE_${name.toUpperCase().replace(/-/g, "_")}_URL`;

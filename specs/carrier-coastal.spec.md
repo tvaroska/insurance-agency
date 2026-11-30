@@ -204,6 +204,7 @@ Body: `effective_date` (date) and optionally `payment_plan`.
   3. `bind_status` already `bound`: `409`, message `Quote has already been bound.`.
   4. `status` not `assessed`: `400` validation error with one detail, `{ field: "quote_id", message: "Quote must be assessed before binding. Current status: '<status>'." }` (this detail has no `code`).
   5. `effective_date` earlier than `getBackdatingFloor()` (`getSimulatedToday()`): `422` E&O refusal with `error_code: "E_EO_BACKDATING_PROHIBITED"`.
+  6. For `personal_auto` quotes, statutory auto minimum check (`validateStateMinimums`) across stored quote coverages and request `coverages` / `coverage_config` (using `state` when supplied or `DEFAULT` `25/50/10`): `422` E&O refusal with `error_code: "E_EO_STATE_MINIMUM_VIOLATION"`. (Same `personal_auto` check runs on `POST /quotes/submit`.)
 
   When any check fails nothing is written.
 - **CST-R40** On success one `policies` row is inserted and the quote is updated.

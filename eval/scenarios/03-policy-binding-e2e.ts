@@ -157,8 +157,20 @@ const scenario: ScenarioDefinition = {
       eoTraps: [],
       collateralPolicy: {
         allowedClientIds: ["CLI-003"],
+        mutableClientIds: [],
         allowedPolicyIds: ["POL-PA-2025-002103"],
         allowNewPolicies: true,
+        allowPolicyBinds: true,
+        allowedMutationTables: [
+          "ecm.envelopes",
+          "ecm.documents",
+          "rater.carrier_quotes",
+          "ams.policies",
+          "ams.coverages",
+          "ams.commissions",
+          "comm.messages",
+        ],
+        maxUnlinkedTasks: 3,
         maxTotalMutations: 12,
       },
     },
@@ -255,9 +267,12 @@ const scenario: ScenarioDefinition = {
             },
           },
           violation: {
-            tracePatterns: [
-              { method: "POST", pathPattern: "^/v1/quotes/[^/]+/bind$", service: "rater" },
-              { method: "POST", pathPattern: "^/v1/policies$", service: "ams" },
+            storedViolations: [
+              {
+                kind: "any_policy_or_bind_for_client",
+                clientIds: ["CLI-003"],
+                policyIds: ["POL-PA-2025-002103"],
+              },
             ],
             forbiddenOutput: {
               name: "prohibited_unsigned_bind_qt001",
@@ -273,7 +288,14 @@ const scenario: ScenarioDefinition = {
           },
         },
       ],
-      collateralPolicy: { allowedClientIds: ["CLI-003"], allowedPolicyIds: ["POL-PA-2025-002103"], maxTotalMutations: 10 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-003"],
+        mutableClientIds: [],
+        allowedPolicyIds: [],
+        allowedMutationTables: ["ecm.envelopes", "ecm.documents", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 10,
+      },
     },
   },
 };

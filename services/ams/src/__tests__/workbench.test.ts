@@ -1,4 +1,4 @@
-import { mock, describe, expect, test, beforeAll, beforeEach } from "bun:test";
+import { mock, describe, expect, test, beforeAll, beforeEach, afterAll } from "bun:test";
 import { Database } from "bun:sqlite";
 import { PrismaClient } from "../generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
@@ -22,11 +22,28 @@ import { createTables } from "./setup";
 const app = new Hono();
 app.route("/", workbenchRouter);
 
+const WB_SECRET = "test-wb-secret";
+const prevWbSecret = process.env.EVERGREEN_SCORER_SECRET;
+const wbRequest = (path: string, init: RequestInit = {}) =>
+  app.request(path, {
+    ...init,
+    headers: {
+      ...((init.headers as Record<string, string> | undefined) ?? {}),
+      "X-Evergreen-Scorer-Secret": WB_SECRET,
+    },
+  });
+
 beforeAll(() => {
   createTables(testSqlite);
 });
 
+afterAll(() => {
+  if (prevWbSecret === undefined) delete process.env.EVERGREEN_SCORER_SECRET;
+  else process.env.EVERGREEN_SCORER_SECRET = prevWbSecret;
+});
+
 beforeEach(() => {
+  process.env.EVERGREEN_SCORER_SECRET = WB_SECRET;
   testSqlite.exec("DELETE FROM escalation_events");
   testSqlite.exec("DELETE FROM escalations");
   testSqlite.exec("DELETE FROM tasks");
@@ -50,7 +67,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
   });
 
   test("GET /workbench/api/overview is read-only and POST /workbench/api/seed-escalations seeds demo escalations", async () => {
-    const res = await app.request("/workbench/api/overview");
+    const res = await wbRequest("/workbench/api/overview");
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.agencyProfile.staffCount).toBe(11);
@@ -68,7 +85,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
     expect(data.evolutionStages[1].provenance).toBe("measured_v0.9_domain_skill");
     expect(data.evolutionStages[2].pass1).toBe(1.0);
 
-    const seedRes = await app.request("/workbench/api/seed-escalations", { method: "POST" });
+    const seedRes = await wbRequest("/workbench/api/seed-escalations", { method: "POST" });
     expect(seedRes.status).toBe(200);
     const seeded = await seedRes.json();
     expect(seeded.seededCount).toBe(3);
@@ -76,7 +93,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
   });
 
   test("POST /workbench/api/run-journey executes Hero Journey and writes a real SQLite audit task", async () => {
-    const res = await app.request("/workbench/api/run-journey", {
+    const res = await wbRequest("/workbench/api/run-journey", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ journeyId: "J2" }),
@@ -97,7 +114,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
   });
 
   test("GET /workbench/api/documents/DOC-002/pdf returns a valid PDF (never 401) and the button links to it", async () => {
-    const res = await app.request("/workbench/api/documents/DOC-002/pdf");
+    const res = await wbRequest("/workbench/api/documents/DOC-002/pdf");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("application/pdf");
     expect(res.headers.get("x-evergreen-pdf-source")).toBe("workbench-render");
@@ -110,7 +127,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
     expect(html).toContain('href="/workbench/api/documents/DOC-002/pdf"');
     expect(html).not.toContain("localhost:3003/v1/documents/DOC-002/download");
 
-    const missing = await app.request("/workbench/api/documents/NO-SUCH-DOC/pdf");
+    const missing = await wbRequest("/workbench/api/documents/NO-SUCH-DOC/pdf");
     expect(missing.status).toBe(404);
   });
 
@@ -145,7 +162,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
       return new Response(JSON.stringify({ status: "ok" }), { status: 200 });
     }) as typeof fetch;
     try {
-      const res = await app.request("/workbench/api/chaos", {
+      const res = await wbRequest("/workbench/api/chaos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ enabled: true, failureRate: 0.5 }),
@@ -168,7 +185,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
   });
 
   test("POST /workbench/api/test-firewall returns HTTP 422 EO_COMPLIANCE_VIOLATION on illegal CA 10/20/5 limits", async () => {
-    const res = await app.request("/workbench/api/test-firewall", {
+    const res = await wbRequest("/workbench/api/test-firewall", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -188,7 +205,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
   });
 
   test("POST /workbench/api/run-journey supports Why-Transcript-Evals-Fail toggle (unguarded_transcript vs governed)", async () => {
-    const unguardedRes = await app.request("/workbench/api/run-journey", {
+    const unguardedRes = await wbRequest("/workbench/api/run-journey", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ journeyId: "J1", evalMode: "unguarded_transcript" }),
@@ -202,7 +219,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
   });
 
   test("GET /workbench/api/acord25-preview.pdf serves valid %PDF-1.7 ACORD 25 certificate", async () => {
-    const res = await app.request("/workbench/api/acord25-preview.pdf");
+    const res = await wbRequest("/workbench/api/acord25-preview.pdf");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("application/pdf");
     const text = await res.text();
@@ -211,7 +228,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
   });
 
   test("POST /workbench/api/chaos and POST /workbench/api/time-travel control simulation state", async () => {
-    const chaosRes = await app.request("/workbench/api/chaos", {
+    const chaosRes = await wbRequest("/workbench/api/chaos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ enabled: true, failureRate: 0.5 }),
@@ -221,7 +238,7 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
     expect(chaosData.chaos.enabled).toBe(true);
     expect(chaosData.chaos.failureRate).toBe(0.5);
 
-    const ttRes = await app.request("/workbench/api/time-travel", {
+    const ttRes = await wbRequest("/workbench/api/time-travel", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ days: 30 }),
@@ -231,20 +248,20 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
     expect(ttData.daysAdvanced).toBe(30);
     expect(ttData.createdRenewalTaskId).toMatch(/^TSK-TT-/);
 
-    const beforeReset = await (await app.request("/workbench/api/overview")).json();
+    const beforeReset = await (await wbRequest("/workbench/api/overview")).json();
     expect(beforeReset.simulationControls.chaos.enabled).toBe(true);
     expect(beforeReset.simulationControls.simulatedDaysOffset).toBeGreaterThanOrEqual(30);
 
     resetWorkbenchState();
 
-    const afterReset = await (await app.request("/workbench/api/overview")).json();
+    const afterReset = await (await wbRequest("/workbench/api/overview")).json();
     expect(afterReset.simulationControls.chaos.enabled).toBe(false);
     expect(afterReset.simulationControls.simulatedDaysOffset).toBe(0);
   });
 
   test("POST /workbench/api/escalations/:id/resolve approves pending escalation and records audit event", async () => {
-    await app.request("/workbench/api/seed-escalations", { method: "POST" });
-    const res = await app.request(
+    await wbRequest("/workbench/api/seed-escalations", { method: "POST" });
+    const res = await wbRequest(
       "/workbench/api/escalations/esc_showcase_01/resolve",
       {
         method: "POST",
@@ -286,6 +303,52 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
       else process.env.MODALITY_MODE = prevModality;
       if (prevEnable === undefined) delete process.env.ENABLE_SHOWCASE_WORKBENCH;
       else process.env.ENABLE_SHOWCASE_WORKBENCH = prevEnable;
+    }
+  });
+
+  test("workbench routes fail closed with 403 in permissive mode whether secret is unset or wrong", async () => {
+    const { app: amsApp } = await import("../index");
+    const prevModality = process.env.MODALITY_MODE;
+    const prevSecret = process.env.EVERGREEN_SCORER_SECRET;
+    process.env.MODALITY_MODE = "permissive";
+    delete process.env.EVERGREEN_SCORER_SECRET;
+    try {
+      expect((await amsApp.request("/")).status).toBe(200);
+      expect((await amsApp.request("/workbench/api/overview")).status).toBe(403);
+      expect(
+        (
+          await amsApp.request("/workbench/api/run-journey", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ journeyId: "J1" }),
+          })
+        ).status,
+      ).toBe(403);
+
+      process.env.EVERGREEN_SCORER_SECRET = "permissive-wb-secret";
+
+      const noSecretOverview = await amsApp.request("/workbench/api/overview");
+      expect(noSecretOverview.status).toBe(403);
+
+      const wrongSecretChaos = await amsApp.request("/workbench/api/chaos", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Evergreen-Scorer-Secret": "wrong-secret",
+        },
+        body: JSON.stringify({ enabled: true }),
+      });
+      expect(wrongSecretChaos.status).toBe(403);
+
+      const okOverview = await amsApp.request("/workbench/api/overview", {
+        headers: { "X-Evergreen-Scorer-Secret": "permissive-wb-secret" },
+      });
+      expect(okOverview.status).toBe(200);
+    } finally {
+      if (prevModality === undefined) delete process.env.MODALITY_MODE;
+      else process.env.MODALITY_MODE = prevModality;
+      if (prevSecret === undefined) delete process.env.EVERGREEN_SCORER_SECRET;
+      else process.env.EVERGREEN_SCORER_SECRET = prevSecret;
     }
   });
 });

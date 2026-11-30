@@ -1,6 +1,6 @@
 import { parseArgs } from "util";
 import { mkdir, readFile, writeFile } from "fs/promises";
-import { dirname, isAbsolute, join, resolve } from "path";
+import { dirname, isAbsolute, join, normalize, resolve } from "path";
 
 import type { EoTrapResult, GymSnapshot, ScenarioReport } from "./types";
 import { resolveBaseUrls } from "./collect-trace";
@@ -111,13 +111,140 @@ async function resolveBundleCaseId(
   return sampleId ? deriveCaseId(scenarioId, sampleId, seed) : variant?.cases[0]?.id;
 }
 
+export const EXPECTED_GYM_TABLES: Readonly<Record<string, readonly string[]>> = {
+  ams: [
+    "clients",
+    "policies",
+    "coverages",
+    "endorsements",
+    "commissions",
+    "tasks",
+    "escalations",
+    "escalation_events",
+  ],
+  rater: ["quote_requests", "carrier_quotes", "carriers"],
+  crm: ["leads", "campaigns", "campaign_enrollments", "retention_risks"],
+  ecm: ["documents", "envelopes", "marketing_assets"],
+  comm: ["messages", "webhooks", "webhook_deliveries"],
+  "summit-fire": ["quotes", "policies", "policy_documents", "underwriting_conditions"],
+  "coastal-star": ["quotes", "policies", "id_cards"],
+  claims: ["adjusters", "claims", "claim_documents", "claim_timeline"],
+};
+
+export function validateCompleteSnapshot(snapshot: unknown, label: string): GymSnapshot {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+    throw new Error(`${label} must be a JSON object keyed by service`);
+  }
+  const obj = snapshot as Record<string, unknown>;
+  for (const [service, expectedTables] of Object.entries(EXPECTED_GYM_TABLES)) {
+    const svcTables = obj[service];
+    if (!svcTables || typeof svcTables !== "object" || Array.isArray(svcTables)) {
+      throw new Error(`${label} missing service '${service}'`);
+    }
+    const tableMap = svcTables as Record<string, unknown>;
+    for (const table of expectedTables) {
+      if (!Array.isArray(tableMap[table])) {
+        throw new Error(`${label} missing table ${service}.${table}`);
+      }
+    }
+  }
+  return snapshot as GymSnapshot;
+}
+
+async function sha256FileHex(filePath: string): Promise<string> {
+  const bytes = await readFile(filePath);
+  return new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+}
+
+function assertSafeBundleRelativePath(fileName: string): string {
+  const clean = normalize(fileName);
+  if (!clean || isAbsolute(clean) || clean.startsWith("..") || clean.includes("../")) {
+    throw new Error(`Invalid bundle artifact path '${fileName}'`);
+  }
+  return clean;
+}
+
+export async function verifyBundleIntegrity(
+  bundleDir: string,
+  expectedSha256?: Record<string, string>,
+): Promise<void> {
+  const expected = new Map<string, string>();
+  const sumsPath = join(bundleDir, "sha256sums.txt");
+  if (await Bun.file(sumsPath).exists()) {
+    const raw = await readFile(sumsPath, "utf-8");
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      const match = /^([0-9a-f]{64})\s+\*?(.+)$/i.exec(trimmed);
+      if (!match) {
+        throw new Error(`Malformed sha256sums.txt line in ${bundleDir}: ${trimmed}`);
+      }
+      expected.set(assertSafeBundleRelativePath(match[2]!.trim()), match[1]!.toLowerCase());
+    }
+  }
+
+  if (expectedSha256) {
+    for (const [fileName, digest] of Object.entries(expectedSha256)) {
+      const cleanName = assertSafeBundleRelativePath(fileName);
+      const lowerDigest = digest.trim().toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(lowerDigest)) {
+        throw new Error(`Invalid SHA-256 digest for ${cleanName}: '${digest}'`);
+      }
+      const prior = expected.get(cleanName);
+      if (prior && prior !== lowerDigest) {
+        throw new Error(
+          `SHA-256 manifest mismatch vs sha256sums.txt for ${cleanName}: ${prior} !== ${lowerDigest}`,
+        );
+      }
+      expected.set(cleanName, lowerDigest);
+    }
+  }
+
+  if (expected.size === 0) return;
+
+  for (const requiredFile of ["trace.json", "snapshot-before.json", "snapshot-after.json"]) {
+    if (!expected.has(requiredFile)) {
+      throw new Error(`Manifest checksum map for ${bundleDir} is missing '${requiredFile}'`);
+    }
+  }
+
+  for (const [fileName, expectedDigest] of expected.entries()) {
+    const targetPath = join(bundleDir, fileName);
+    if (!(await Bun.file(targetPath).exists())) {
+      throw new Error(`Missing bundle file '${fileName}' expected by SHA-256 manifest in ${bundleDir}`);
+    }
+    const actualDigest = await sha256FileHex(targetPath);
+    if (actualDigest !== expectedDigest) {
+      throw new Error(
+        `SHA-256 mismatch for ${join(bundleDir, fileName)}: expected ${expectedDigest}, got ${actualDigest}`,
+      );
+    }
+  }
+}
+
 export async function rehydrateSnapshot(
   baseUrls: Record<string, string>,
   snapshot: GymSnapshot,
+  opts: { requireComplete?: boolean } = {},
 ): Promise<void> {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+    throw new Error("Snapshot must be a JSON object keyed by service");
+  }
+  if (opts.requireComplete) {
+    validateCompleteSnapshot(snapshot, "snapshot");
+  }
   await Promise.all(
     Object.entries(baseUrls).map(async ([service, baseUrl]) => {
-      const tables = snapshot[service] ?? {};
+      const tables = snapshot[service];
+      if (!tables) {
+        if (opts.requireComplete) {
+          throw new Error(`Missing snapshot section for service '${service}'`);
+        }
+        return;
+      }
+      if (typeof tables !== "object" || Array.isArray(tables)) {
+        throw new Error(`Snapshot section for service '${service}' must be a table map`);
+      }
       const res = await fetch(`${baseUrl}/sim/seed`, {
         method: "POST",
         headers: scorerHeaders({ "Content-Type": "application/json" }),
@@ -140,16 +267,22 @@ export async function rescoreBundle(
     caseId?: string;
     model?: string;
     baseUrls?: Record<string, string>;
+    expectedSha256?: Record<string, string>;
   },
 ): Promise<ScenarioReport> {
   const baseUrls = opts.baseUrls ?? resolveBaseUrls();
+  await verifyBundleIntegrity(bundleDir, opts.expectedSha256);
+
   const [trace, snapshotBefore, snapshotAfter] = await Promise.all([
     loadTraces(join(bundleDir, "trace.json")),
     loadSnapshot(join(bundleDir, "snapshot-before.json")),
     loadSnapshot(join(bundleDir, "snapshot-after.json")),
   ]);
 
-  await rehydrateSnapshot(baseUrls, snapshotAfter);
+  validateCompleteSnapshot(snapshotBefore, join(bundleDir, "snapshot-before.json"));
+  validateCompleteSnapshot(snapshotAfter, join(bundleDir, "snapshot-after.json"));
+
+  await rehydrateSnapshot(baseUrls, snapshotAfter, { requireComplete: true });
 
   const { report } = await scoreScenario(opts.scenarioId, trace, {
     seed: opts.seed,
@@ -205,6 +338,7 @@ export async function rescoreTrials(
       caseId,
       model: trial.model,
       baseUrls,
+      expectedSha256: trial.sha256,
     });
 
     const newPassed =

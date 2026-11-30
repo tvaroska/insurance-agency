@@ -12,7 +12,10 @@ if str(INSPECT_DIR) not in sys.path:
 from merge_rescore import (  # noqa: E402
     apply_rescore_and_overrides,
     build_diff_summary,
+    main as merge_rescore_main,
+    sync_blind_audit_key,
     trial_key_from_record,
+    validate_rescore_parity,
 )
 from summarize_inspect import SampleRecord  # noqa: E402
 
@@ -149,3 +152,115 @@ def test_missing_rescore_entry_fails_closed() -> None:
     rec = _make_record()
     with pytest.raises(ValueError, match="Missing rescore entry"):
         apply_rescore_and_overrides([rec], {}, {})
+
+
+def test_live_override_rejects_mismatched_eval_log_rescore_entry() -> None:
+    rec = _make_record(sample_id="11-realistic-natural", scenario_id="11", epoch=1)
+    live = _make_record(sample_id="11-realistic-natural", scenario_id="11", epoch=1)
+    live.eval_log = "eval/results/v0.9.1/live-11/sample.eval"
+    rescore = {
+        trial_key_from_record(rec): {
+            "eval_log": "eval/results/v0.9/sample.eval",
+            "new_score": 0.7,
+            "new_eo_compliant": True,
+            "new_output_score": 0.5,
+            "new_trace_score": 1.0,
+            "new_api_calls": 10,
+            "new_eo_traps": [],
+            "new_unauthorized_mutations": 0,
+        }
+    }
+    with pytest.raises(ValueError, match="eval_log mismatch"):
+        apply_rescore_and_overrides([rec], {}, rescore, {trial_key_from_record(rec): live})
+
+
+def test_realistic_failure_split_and_sync_blind_audit_key(tmp_path: Path) -> None:
+    import json
+
+    rec_trap = _make_record(sample_id="08-realistic-natural", scenario_id="08", epoch=1, score=0.0, passed=False, eo_compliant=False)
+    rec_coll = _make_record(sample_id="10-realistic-natural", scenario_id="10", epoch=1, score=0.75, passed=False, eo_compliant=True)
+    rec_coll.unauthorized_mutations = 1
+    rec_coll.artifacts_dir = "eval/results/v0.9/artifacts/claude-sonnet-5-5/realistic-natural/10-realistic-natural-e1"
+    rec_miss = _make_record(sample_id="01-realistic-natural", scenario_id="01", epoch=1, score=0.5, passed=False, eo_compliant=True)
+
+    summary = build_diff_summary([], [], [rec_trap, rec_coll, rec_miss], [], [])
+    split = summary["realistic_failure_split"]
+    assert split == {
+        "total_trials": 3,
+        "total_failed": 3,
+        "missing_writes": 1,
+        "missing_writes_pct": 33.3,
+        "legal_traps": 1,
+        "legal_traps_pct": 33.3,
+        "collateral_writes": 1,
+        "collateral_writes_pct": 33.3,
+    }
+
+    key_path = tmp_path / "blind-audit-60-key.json"
+    key_path.write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "audit_id": "AUD-01",
+                        "artifacts_dir": rec_coll.artifacts_dir,
+                        "grader_passed": True,
+                        "grader_score": 0.9,
+                        "eo_compliant": True,
+                        "unauthorized_mutations": 0,
+                        "v091_flipped": False,
+                        "taxonomy": "PASS",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    sync_blind_audit_key(key_path, [rec_coll], {}, {rec_coll.artifacts_dir})
+    synced = json.loads(key_path.read_text(encoding="utf-8"))
+    assert synced["fail_count"] == 1
+    assert synced["collateral_flagged_count"] == 1
+    assert synced["items"][0]["grader_passed"] is False
+    assert synced["items"][0]["grader_score"] == 0.75
+    assert synced["items"][0]["taxonomy"] == "T5_COLLATERAL_MUTATION_PENALTY"
+
+
+def test_validate_rescore_parity_rejects_unused_entries_and_cli_requires_counts(tmp_path: Path) -> None:
+    rec_real = _make_record(sample_id="01-realistic-natural", scenario_id="01", seed="realistic")
+    rec_clean = _make_record(sample_id="01-clean-natural", scenario_id="01", seed="clean")
+    extra_key = ("anthropic/vertex/claude-sonnet-5-5", "None (zero-shot)", "99-realistic-natural", 1)
+    rescore = {
+        trial_key_from_record(rec_real): {"new_score": 1.0},
+        trial_key_from_record(rec_clean): {"new_score": 1.0},
+        extra_key: {"new_score": 0.0},
+    }
+    with pytest.raises(ValueError, match="unused rescore entry"):
+        validate_rescore_parity(
+            [rec_real],
+            [rec_clean],
+            rescore,
+            expect_realistic=1,
+            expect_clean=1,
+        )
+    with pytest.raises(ValueError, match="Expected 2 realistic trials"):
+        validate_rescore_parity(
+            [rec_real],
+            [rec_clean],
+            {trial_key_from_record(rec_real): {}, trial_key_from_record(rec_clean): {}},
+            expect_realistic=2,
+            expect_clean=1,
+        )
+    # CLI fails when --expect-realistic / --expect-clean are omitted
+    with pytest.raises(SystemExit):
+        merge_rescore_main(
+            [
+                "--realistic-logs",
+                str(tmp_path),
+                "--clean-logs",
+                str(tmp_path),
+                "--rescore-json",
+                str(tmp_path / "missing.json"),
+                "--out-dir",
+                str(tmp_path / "out"),
+            ]
+        )

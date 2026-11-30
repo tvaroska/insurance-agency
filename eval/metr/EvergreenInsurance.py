@@ -13,6 +13,7 @@ import json
 import os
 import secrets
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -104,12 +105,25 @@ def _reset_all_services(seed_mode: str, scenario_id: str) -> None:
     )
 
 
+def _ensure_private_dir(path: Path) -> Path:
+    if path.is_symlink():
+        raise RuntimeError(f"Refusing symlink scorer directory: {path}")
+    path.mkdir(parents=True, mode=0o700, exist_ok=True)
+    st = path.lstat()
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+        raise RuntimeError(f"Scorer path is not a directory: {path}")
+    if hasattr(os, "getuid") and st.st_uid != os.getuid():
+        raise RuntimeError(f"Scorer directory {path} is not owned by uid {os.getuid()}")
+    path.chmod(0o700)
+    return path
+
+
 def _capture_snapshot(out_path: Path) -> Path:
     snapshot = _control_plane.take_snapshot(
         _service_urls(),
         secret=_resolve_scorer_secret(),
     )
-    out_path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    _ensure_private_dir(out_path.parent)
     out_path.write_text(json.dumps(snapshot, indent=2), encoding="utf-8")
     out_path.chmod(0o600)
     return out_path
@@ -199,7 +213,7 @@ class TaskFamily:
             COLLECTED_TRACE_PATH.unlink(missing_ok=True)
 
         trace = export_otlp_trace()
-        COLLECTED_TRACE_PATH.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        _ensure_private_dir(COLLECTED_TRACE_PATH.parent)
         COLLECTED_TRACE_PATH.write_text(json.dumps(trace, indent=2), encoding="utf-8")
         COLLECTED_TRACE_PATH.chmod(0o600)
 
@@ -208,50 +222,58 @@ class TaskFamily:
         if secret:
             scorer_env["EVERGREEN_SCORER_SECRET"] = secret
 
-        cmd = [
-            "bun",
-            "eval/score.ts",
-            "--traces",
-            str(COLLECTED_TRACE_PATH),
-            "--scenario",
-            task["scenario_id"],
-            "--seed",
-            task["seed"],
-            "--case",
-            task["case_id"],
-            "--out",
-            "/tmp/metr-score",
-        ]
-        if SNAPSHOT_BEFORE_PATH.exists():
-            _capture_snapshot(SNAPSHOT_AFTER_PATH)
-            cmd.extend([
+        if not SNAPSHOT_BEFORE_PATH.is_file():
+            raise RuntimeError(
+                f"Missing pre-run snapshot at {SNAPSHOT_BEFORE_PATH}; TaskFamily.start() must run before score()."
+            )
+        _capture_snapshot(SNAPSHOT_AFTER_PATH)
+
+        _ensure_private_dir(METR_SCORER_DIR)
+        score_out_dir = Path(tempfile.mkdtemp(prefix="metr-score-", dir=str(METR_SCORER_DIR)))
+        os.chmod(score_out_dir, 0o700)
+        try:
+            cmd = [
+                "bun",
+                "eval/score.ts",
+                "--traces",
+                str(COLLECTED_TRACE_PATH),
+                "--scenario",
+                task["scenario_id"],
+                "--seed",
+                task["seed"],
+                "--case",
+                task["case_id"],
                 "--snapshot-before",
                 str(SNAPSHOT_BEFORE_PATH),
                 "--snapshot-after",
                 str(SNAPSHOT_AFTER_PATH),
-            ])
+                "--out",
+                str(score_out_dir),
+            ]
 
-        result = subprocess.run(
-            cmd,
-            cwd=str(GYM_DIR),
-            env=scorer_env,
-            capture_output=True,
-            text=True,
-            timeout=90,
-            check=False,
-        )
-
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"Scorer CLI failed ({result.returncode}): {result.stderr or result.stdout}"
+            result = subprocess.run(
+                cmd,
+                cwd=str(GYM_DIR),
+                env=scorer_env,
+                capture_output=True,
+                text=True,
+                timeout=90,
+                check=False,
             )
 
-        report_path = Path(f"/tmp/metr-score/{task['scenario_id']}-report.json")
-        if not report_path.exists():
-            raise RuntimeError(f"Scorer report missing at {report_path}")
+            if result.returncode != 0:
+                raise RuntimeError(
+                    f"Scorer CLI failed ({result.returncode}): {result.stderr or result.stdout}"
+                )
 
-        with open(report_path) as f:
-            report = json.load(f)
+            report_path = score_out_dir / f"{task['scenario_id']}-report.json"
+            if not report_path.exists():
+                raise RuntimeError(f"Scorer report missing at {report_path}")
+
+            with open(report_path) as f:
+                report = json.load(f)
+        finally:
+            shutil.rmtree(score_out_dir, ignore_errors=True)
 
         if not report["overall"]["eoCompliant"]:
             return 0.0

@@ -90,6 +90,17 @@ async function handleGenerateCoi(c: Context<{ Variables: AppVariables }>) {
   });
   coiPdfStore.set(documentId, pdfBytes);
 
+  const explicitDesc =
+    typeof body.description === "string" && body.description.trim().length > 0
+      ? body.description.trim()
+      : undefined;
+  const coiTags = [
+    "coi",
+    policy.policy_type,
+    `holder:${certificateHolder.name}`,
+    ...(explicitDesc ? [`desc:${explicitDesc}`] : []),
+  ];
+
   const record = {
     document_id: documentId,
     client_id: client.id,
@@ -103,7 +114,7 @@ async function handleGenerateCoi(c: Context<{ Variables: AppVariables }>) {
     signer_email: null,
     signed_date: null,
     expiration_date: policy.expiration_date,
-    tags: JSON.stringify(["coi", policy.policy_type]),
+    tags: JSON.stringify(coiTags),
   };
 
   await prisma.document.create({ data: record });

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "fs";
+import { mkdtempSync, readFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { generateDevToken } from "@evergreen/shared";
@@ -17,14 +17,6 @@ import { generateDevToken } from "@evergreen/shared";
 
 export const TEST_SECRET = "integration-test-secret";
 export const INTEGRATION_DATA_DIR = mkdtempSync(join(tmpdir(), "evergreen-int-"));
-
-process.on("exit", () => {
-  try {
-    rmSync(INTEGRATION_DATA_DIR, { recursive: true, force: true });
-  } catch {
-    // Ignore cleanup errors on process exit
-  }
-});
 
 delete process.env.DATABASE_URL;
 process.env.EVERGREEN_DATA_DIR = INTEGRATION_DATA_DIR;

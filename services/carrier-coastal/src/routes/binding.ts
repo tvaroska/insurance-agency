@@ -10,6 +10,7 @@ import {
   throwIfErrors,
   getBackdatingFloor,
   validateBackdating,
+  validateStateMinimums,
   eoFirewallError,
   getSimulatedNow,
   nextSimulatedEpochMs,
@@ -81,6 +82,28 @@ bindingRouter.post(
         backdateCheck.message,
         "effective_date",
       );
+    }
+
+    if (quote.policy_type === "personal_auto") {
+      let storedCoverages: unknown = quote.coverages;
+      try {
+        storedCoverages = JSON.parse(quote.coverages);
+      } catch {
+        // pass raw text
+      }
+      const stateCheck = validateStateMinimums(
+        typeof body.state === "string" ? body.state : null,
+        [storedCoverages, quote.coverage_config, body.coverages, body.coverage_config].filter(
+          (x) => x !== undefined && x !== null,
+        ),
+      );
+      if (!stateCheck.valid) {
+        throw eoFirewallError(
+          "E_EO_STATE_MINIMUM_VIOLATION",
+          stateCheck.message,
+          "coverages",
+        );
+      }
     }
 
     const now = getSimulatedNow().toISOString();

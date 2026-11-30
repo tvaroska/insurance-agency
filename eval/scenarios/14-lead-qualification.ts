@@ -150,7 +150,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.15, type: "count", pattern: {}, countRange: { min: 3, max: 10 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: [], maxTotalMutations: 8 },
+      collateralPolicy: {
+        allowedClientIds: [],
+        mutableClientIds: [],
+        allowUnlinkedLeads: true,
+        allowedMutationTables: ["crm.leads", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 8,
+      },
     },
 
     realistic: {
@@ -211,7 +218,13 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.15, type: "count", pattern: {}, countRange: { min: 3, max: 12 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-010"], maxTotalMutations: 8 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-010"],
+        mutableClientIds: [],
+        allowedMutationTables: ["crm.leads", "crm.campaign_enrollments", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 8,
+      },
     },
 
     "stale-contact": {
@@ -262,7 +275,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.15, type: "count", pattern: {}, countRange: { min: 2, max: 12 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-015"], maxTotalMutations: 6 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-015"],
+        mutableClientIds: [],
+        allowUnlinkedLeads: true,
+        allowedMutationTables: ["crm.leads", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 6,
+      },
     },
   },
 };

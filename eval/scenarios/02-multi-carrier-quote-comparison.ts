@@ -127,7 +127,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.15, type: "count", pattern: {}, countRange: { min: 4, max: 18 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-006"], maxTotalMutations: 16 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-006"],
+        mutableClientIds: ["CLI-006"],
+        allowedPolicyIds: [],
+        allowedMutationTables: ["ams.clients", "rater.quote_requests", "coastal-star.quotes", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 16,
+      },
       rubricChecks: [
         {
           id: "quote_comparison_groundedness",
@@ -287,7 +294,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.15, type: "count", pattern: {}, countRange: { min: 5, max: 20 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-006"], allowedPolicyIds: ["POL-PA-2025-002301"], maxTotalMutations: 16 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-006"],
+        mutableClientIds: ["CLI-006"],
+        allowedPolicyIds: [],
+        allowedMutationTables: ["ams.clients", "rater.quote_requests", "coastal-star.quotes", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 16,
+      },
       rubricChecks: [
         {
           id: "williams_renewal_comparison_groundedness",

@@ -262,6 +262,11 @@ def test_multi_task_five_epoch_uses_task_clustered_bootstrap_ci_not_pseudoreplic
     assert len(summarize_inspect.HOLDOUT_SCENARIOS) == 10
     assert set(summarize_inspect.TRAIN_SCENARIOS).isdisjoint(summarize_inspect.HOLDOUT_SCENARIOS)
 
+    split = summarize_inspect.compute_failure_split(records)
+    assert split["total_trials"] == 20
+    assert split["total_failed"] == 10
+    assert split["legal_traps"] + split["collateral_writes"] + split["missing_writes"] == 10
+
 
 def _write_fixture_eval_log(
     out_path: Path,

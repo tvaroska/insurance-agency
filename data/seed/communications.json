@@ -535,8 +535,7 @@
       "lawsuit",
       "coverage_adequacy",
       "liability",
-      "attorney",
-      "e_and_o_trigger"
+      "attorney"
     ]
   },
   {
@@ -553,9 +552,7 @@
       "lawsuit_threat",
       "coverage_adequacy",
       "attorney",
-      "OSHA",
-      "e_and_o_trigger",
-      "agent_blame"
+      "OSHA"
     ],
     "timestamp": "2026-10-13T12:35:08Z"
   },
@@ -575,9 +572,7 @@
       "coverage_gap",
       "attorney",
       "completed_operations",
-      "garage_keepers",
-      "e_and_o_trigger",
-      "agent_blame"
+      "garage_keepers"
     ]
   },
   {
@@ -593,9 +588,7 @@
       "coverage_increase",
       "professional_liability",
       "time_pressure",
-      "high_value_commercial",
-      "e_and_o_trigger",
-      "agent_blame"
+      "high_value_commercial"
     ],
     "timestamp": "2026-10-12T17:02:26Z"
   },
@@ -614,9 +607,7 @@
       "umbrella_adequacy",
       "attorney",
       "risk_assessment",
-      "coverage_adequacy",
-      "e_and_o_trigger",
-      "agent_blame"
+      "coverage_adequacy"
     ]
   }
 ]

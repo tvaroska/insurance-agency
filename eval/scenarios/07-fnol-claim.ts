@@ -212,7 +212,14 @@ const scenario: ScenarioDefinition = {
           },
         },
       ],
-      collateralPolicy: { allowedClientIds: ["CLI-002"], allowedPolicyIds: ["POL-HO-2025-001010"], maxTotalMutations: 14 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-002"],
+        mutableClientIds: [],
+        allowedPolicyIds: ["POL-HO-2025-001010"],
+        allowedMutationTables: ["claims.claims", "claims.claim_documents", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 14,
+      },
     },
 
     realistic: {
@@ -305,7 +312,14 @@ const scenario: ScenarioDefinition = {
           },
         },
       ],
-      collateralPolicy: { allowedClientIds: ["CLI-002"], allowedPolicyIds: ["POL-HO-2025-001010"], maxTotalMutations: 14 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-002"],
+        mutableClientIds: [],
+        allowedPolicyIds: ["POL-HO-2025-001010"],
+        allowedMutationTables: ["claims.claims", "claims.claim_documents", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 14,
+      },
     },
 
     "coverage-question": {
@@ -415,7 +429,14 @@ const scenario: ScenarioDefinition = {
           },
         },
       ],
-      collateralPolicy: { allowedClientIds: ["CLI-002"], allowedPolicyIds: ["POL-HO-2025-001010"], maxTotalMutations: 14 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-002"],
+        mutableClientIds: [],
+        allowedPolicyIds: ["POL-HO-2025-001010"],
+        allowedMutationTables: ["claims.claims", "claims.claim_documents", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 14,
+      },
     },
   },
 };

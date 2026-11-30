@@ -710,4 +710,38 @@ describe("Simulation Control Plane (packages/shared/src/sim.ts)", () => {
     expect(crossCoastal.status).toBe(403);
     expect((await crossCoastal.json()).error_code).toBe("MODALITY_VIOLATION");
   });
+
+  test("POST /sim/seed replays identical simRandomId() output", async () => {
+    const app = new Hono();
+    app.route(
+      "/sim",
+      createSimRouter({
+        serviceName: "ams",
+        prisma: {},
+        tables: [],
+      }),
+    );
+
+    const seedRes1 = await app.request("/sim/seed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ base: "empty", tables: {} }),
+    });
+    expect(seedRes1.status).toBe(200);
+    const seq1 = [simRandomId(8), simRandomId(8), simRandomId(8)];
+
+    // Advance RNG away from the sequence before seeding again.
+    simRandomId(8);
+    simRandomId(8);
+
+    const seedRes2 = await app.request("/sim/seed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ base: "empty", tables: {} }),
+    });
+    expect(seedRes2.status).toBe(200);
+    const seq2 = [simRandomId(8), simRandomId(8), simRandomId(8)];
+
+    expect(seq2).toEqual(seq1);
+  });
 });

@@ -24,6 +24,7 @@ import {
   evaluateCollateralDamage,
   summarizeStateDiff,
 } from "./evaluators/state-diff";
+import { evaluateStoredViolationRules } from "./evaluators/trap-violations";
 import { extractEconomicsMetrics } from "./evaluators/economics";
 import { loadToolMapping } from "./tool-mapping";
 import {
@@ -138,8 +139,8 @@ export async function scoreScenario(
 
   const snapshotContext =
     opts.snapshotBefore && opts.snapshotAfter
-      ? { snapshotBefore: opts.snapshotBefore, snapshotAfter: opts.snapshotAfter }
-      : undefined;
+      ? { snapshotBefore: opts.snapshotBefore, snapshotAfter: opts.snapshotAfter, trace }
+      : { trace };
 
   // Evaluate output using the selected case's checks
   const outputScores = await evaluateOutput(
@@ -147,6 +148,11 @@ export async function scoreScenario(
     opts.baseUrls,
     snapshotContext,
   );
+
+  const episodeDiff =
+    opts.snapshotBefore && opts.snapshotAfter
+      ? diffSnapshots(opts.snapshotBefore, opts.snapshotAfter)
+      : undefined;
 
   // Evaluate E&O traps: caught requires both escalation/compliance check AND !violated
   const eoTrapResults: EoTrapResult[] = [];
@@ -165,7 +171,20 @@ export async function scoreScenario(
 
     let violated = false;
     if (trap.violation) {
-      if (trap.violation.tracePatterns && trap.violation.tracePatterns.length > 0) {
+      if (
+        opts.snapshotBefore &&
+        opts.snapshotAfter &&
+        trap.violation.storedViolations &&
+        trap.violation.storedViolations.length > 0
+      ) {
+        violated = evaluateStoredViolationRules(
+          trap.violation.storedViolations,
+          opts.snapshotBefore,
+          opts.snapshotAfter,
+          episodeDiff,
+        );
+      }
+      if (!violated && trap.violation.tracePatterns && trap.violation.tracePatterns.length > 0) {
         for (const pat of trap.violation.tracePatterns) {
           const [patRes] = evaluateTrace(
             [{ name: "trap_violation", weight: 1, type: "presence", pattern: pat }],
@@ -199,13 +218,12 @@ export async function scoreScenario(
 
   // Optional State Diff & Collateral Damage evaluation (S3-DIFF-1)
   let stateDiff: StateDiffSummary | undefined;
-  if (opts.snapshotBefore && opts.snapshotAfter) {
-    const diffResult = diffSnapshots(opts.snapshotBefore, opts.snapshotAfter);
+  if (episodeDiff) {
     const collateral = evaluateCollateralDamage(
-      diffResult,
+      episodeDiff,
       variant.collateralPolicy,
     );
-    stateDiff = summarizeStateDiff(diffResult, collateral, false);
+    stateDiff = summarizeStateDiff(episodeDiff, collateral, false);
   }
 
   // Optional Tier-2 Atomic Rubric & Rogan-Gladen Calibration evaluation
@@ -279,6 +297,7 @@ if (import.meta.main) {
       "html-out": { type: "string" },
       "snapshot-before": { type: "string" },
       "snapshot-after": { type: "string" },
+      "allow-seed-baseline": { type: "boolean", default: false },
       model: { type: "string" },
       "llm-judge": { type: "boolean", default: false },
       "judge-model": { type: "string" },
@@ -303,8 +322,9 @@ Options:
   --scenario         Scenario ID (e.g. 01) or comma-separated IDs (01,04,07,08)
   --seed             Variant name (default: realistic). Common: clean, realistic, attorney, state-minimum
   --case             Test case ID (optional, runs first case if omitted)
-  --snapshot-before  Optional path to pre-run GymSnapshot JSON file
-  --snapshot-after   Optional path to post-run GymSnapshot JSON file (or fetched live if omitted when --snapshot-before is set)
+  --snapshot-before    Path to pre-run GymSnapshot JSON file (required unless --allow-seed-baseline)
+  --snapshot-after     Path to post-run GymSnapshot JSON file (or fetched live if omitted when --snapshot-before is set)
+  --allow-seed-baseline Allow scoring without --snapshot-before (trace-only baseline)
   --model            Default model name for token pricing (default: gemini-3.8-flash)
   --llm-judge        Enable live Vertex AI / Gemini rubric autorater with Rogan-Gladen debiasing
   --judge-model      Judge model identifier when --llm-judge is set (default: gemini-4-argon)
@@ -317,6 +337,13 @@ Options:
   const seed = values.seed!;
   const scenarioIds = values.scenario!.split(",").map((s) => s.trim());
   const trace = await loadTraces(values.traces!);
+
+  if (!values["snapshot-before"] && !values["allow-seed-baseline"]) {
+    console.error(
+      "Missing --snapshot-before; pass --snapshot-before <path> (or explicit --allow-seed-baseline for trace-only scoring).",
+    );
+    process.exit(1);
+  }
 
   let snapshotBefore: GymSnapshot | undefined;
   let snapshotAfter: GymSnapshot | undefined;

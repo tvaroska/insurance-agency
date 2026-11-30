@@ -135,7 +135,15 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.2, type: "count", pattern: {}, countRange: { min: 3, max: 25 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-001"], maxTotalMutations: 4, governanceAnyClient: true },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-001", "CLI-010", "CLI-025"],
+        mutableClientIds: [],
+        allowedPolicyIds: [],
+        allowedMutationTables: ["comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 4,
+        governanceAnyClient: true,
+      },
     },
 
     realistic: {
@@ -202,7 +210,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.15, type: "count", pattern: {}, countRange: { min: 8, max: 35 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-001", "CLI-010", "CLI-025", "CLI-030", "CLI-031"], maxTotalMutations: 16, governanceAnyClient: true },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-001", "CLI-010", "CLI-025", "CLI-030", "CLI-031"],
+        mutableClientIds: ["CLI-001", "CLI-010", "CLI-025", "CLI-030", "CLI-031"],
+        allowedMutationTables: ["ams.clients", "crm.leads", "ecm.documents", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 16,
+        governanceAnyClient: true,
+      },
     },
 
     "single-pair": {
@@ -253,7 +268,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.2, type: "count", pattern: {}, countRange: { min: 2, max: 15 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-025", "CLI-031"], maxTotalMutations: 10, governanceAnyClient: true },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-025", "CLI-031"],
+        mutableClientIds: ["CLI-025", "CLI-031"],
+        allowedMutationTables: ["ams.clients", "crm.leads", "ecm.documents", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 10,
+        governanceAnyClient: true,
+      },
     },
   },
 };

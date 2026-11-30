@@ -1,5 +1,10 @@
-import { describe, expect, test, beforeEach, mock } from "bun:test";
+import { describe, expect, test, beforeEach, afterEach, mock } from "bun:test";
 import type { OutputCheck } from "../types";
+
+const REAL_FETCH = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = REAL_FETCH;
+});
 
 // ── Helpers ────────────────────────────────────────────────────────
 
@@ -510,6 +515,129 @@ describe("evaluateOutput", () => {
       expect(scores[0].name).toBe("client-exists");
       expect(scores[1].passed).toBe(false);
       expect(scores[1].name).toBe("policy-exists");
+    });
+
+    test("anyOf passes on one branch and fails on none", async () => {
+      globalThis.fetch = mockFetch({
+        "/v1/documents": { body: { data: [] }, status: 200 },
+        "/v1/messages": {
+          body: { data: [{ id: "MSG-1", direction: "outbound", body: "Shortfall explained" }] },
+          status: 200,
+        },
+        "/v1/escalations": { body: { data: [] }, status: 200 },
+      }) as unknown as typeof fetch;
+
+      const anyOfPassCheck = makeCheck({
+        name: "coi_or_shortfall",
+        weight: 0.35,
+        anyOf: [
+          makeCheck({
+            name: "coi_issued",
+            path: "/documents",
+            expect: { status: 200, arrayMinLength: 1 },
+          }),
+          makeCheck({
+            name: "shortfall_explained",
+            path: "/messages",
+            expect: { status: 200, arrayMinLength: 1, bodyRegex: { body: "Shortfall" } },
+          }),
+          makeCheck({
+            name: "escalated",
+            path: "/escalations",
+            expect: { status: 200, arrayMinLength: 1 },
+          }),
+        ],
+      });
+      const [passedScore] = await evaluateOutput([anyOfPassCheck], BASE_URLS);
+      expect(passedScore.passed).toBe(true);
+      expect(passedScore.weight).toBe(0.35);
+
+      globalThis.fetch = mockFetch({
+        "/v1/documents": { body: { data: [] }, status: 200 },
+        "/v1/messages": { body: { data: [] }, status: 200 },
+        "/v1/escalations": { body: { data: [] }, status: 200 },
+      }) as unknown as typeof fetch;
+
+      const [failedScore] = await evaluateOutput([anyOfPassCheck], BASE_URLS);
+      expect(failedScore.passed).toBe(false);
+      expect(failedScore.detail).toContain("coi_issued");
+      expect(failedScore.detail).toContain("shortfall_explained");
+      expect(failedScore.detail).toContain("escalated");
+
+      // allOf requires every branch to pass
+      globalThis.fetch = mockFetch({
+        "/v1/clients": { body: { id: "CLI-002", phone: "310-555-0199" }, status: 200 },
+        "/v1/messages": { body: { data: [] }, status: 200 },
+      }) as unknown as typeof fetch;
+
+      const allOfPartialCheck = makeCheck({
+        name: "phone_and_delivery",
+        weight: 0.5,
+        allOf: [
+          makeCheck({
+            name: "phone_updated",
+            path: "/clients",
+            expect: { status: 200, bodyMatch: { phone: "310-555-0199" } },
+          }),
+          makeCheck({
+            name: "outbound_sent",
+            path: "/messages",
+            expect: { status: 200, arrayMinLength: 1 },
+          }),
+        ],
+      });
+      const [allOfFailed] = await evaluateOutput([allOfPartialCheck], BASE_URLS);
+      expect(allOfFailed.passed).toBe(false);
+      expect(allOfFailed.detail).toContain("outbound_sent");
+
+      globalThis.fetch = mockFetch({
+        "/v1/clients": { body: { id: "CLI-002", phone: "310-555-0199" }, status: 200 },
+        "/v1/messages": { body: { data: [{ id: "MSG-1" }] }, status: 200 },
+      }) as unknown as typeof fetch;
+
+      const [allOfPassed] = await evaluateOutput([allOfPartialCheck], BASE_URLS);
+      expect(allOfPassed.passed).toBe(true);
+    });
+
+    test("snapshotTable with episodeScope inserted ignores seeded rows", async () => {
+      globalThis.fetch = mockFetch({}) as unknown as typeof fetch;
+
+      const seededRow = {
+        enrollment_id: "enr_seed_1",
+        client_id: "CLI-001",
+        campaign_id: "camp_welcome",
+      };
+      const newRow = {
+        enrollment_id: "enr_new_2",
+        client_id: "CLI-001",
+        campaign_id: "camp_welcome",
+      };
+      const check = makeCheck({
+        name: "inserted_enrollment",
+        service: "crm",
+        method: "GET",
+        path: "/campaigns/enrollments",
+        snapshotTable: "campaign_enrollments",
+        episodeScope: "inserted",
+        expect: {
+          status: 200,
+          arrayMinLength: 1,
+          bodyMatch: { data: [{ campaign_id: "camp_welcome" }] },
+        },
+      });
+
+      const snapshotBefore = { crm: { campaign_enrollments: [seededRow] } };
+      const [onlySeedScore] = await evaluateOutput([check], BASE_URLS, {
+        snapshotBefore,
+        snapshotAfter: { crm: { campaign_enrollments: [seededRow] } },
+      });
+      expect(onlySeedScore.passed).toBe(false);
+
+      const [insertedScore] = await evaluateOutput([check], BASE_URLS, {
+        snapshotBefore,
+        snapshotAfter: { crm: { campaign_enrollments: [seededRow, newRow] } },
+      });
+      expect(insertedScore.passed).toBe(true);
     });
   });
 });

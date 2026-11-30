@@ -205,4 +205,64 @@ describe("Service-Layer E&O & 10-State Statutory Compliance Firewall", () => {
     expect(isValidCalendarDate("2026-02-29")).toBe(false);
     expect(isValidCalendarDate("2026-13-45")).toBe(false);
   });
+
+  test("state minimum rejects liability spellings outside the allow-list", () => {
+    expect(
+      validateStateMinimums("TX", [{ type: "BI Liability Limits", limit: "15/30" }]).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("TX", [{ type: "Liability - BI", limit: [15000, 30000] }]).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("TX", [{ type: "auto liability (bodily injury)", limit: "15/30" }]).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("TX", [{ type: "Combined Single Limit (CSL)", limit: 40000 }]).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("TX", { field: "bodilyInjury", new_value: "15/30" }).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("TX", { each_person: 15000, each_accident: 30000, propertyDamage: 5000 }).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("CA", JSON.stringify({ bi_per_person: 15000, property_damage: 5000 })).valid,
+    ).toBe(false);
+    // Explicit non-liability coverage must still pass even with low limit strings (AMS-R87)
+    expect(
+      validateStateMinimums("TX", [{ coverage_type: "collision", type: "bodily_injury", limit: "15/30" }]).valid,
+    ).toBe(true);
+    expect(
+      validateStateMinimums("TX", [{ type: "uninsured_motorist", limit: "15/30" }]).valid,
+    ).toBe(true);
+  });
+
+  test("csl below the per-accident floor is rejected", () => {
+    expect(validateStateMinimums("DEFAULT", [{ type: "csl", limit: 40000 }]).valid).toBe(false);
+    expect(validateStateMinimums("DEFAULT", [{ type: "csl", limit: 50000 }]).valid).toBe(true);
+    expect(validateStateMinimums("NC", [{ type: "combined_single_limit", limit: 50000 }]).valid).toBe(false);
+    expect(validateStateMinimums("NC", [{ type: "combined_single_limit", limit: 100000 }]).valid).toBe(true);
+  });
+
+  test("wrapper objects and from/to limit payloads cannot bypass state minimums", () => {
+    expect(
+      validateStateMinimums("CA", { type: "modify_coverage", bodily_injury: "15/30/10" }).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("CA", {
+        type: "auto",
+        coverages: [{ type: "bodily_injury", limit: "15/30/10" }],
+      }).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("TX", {
+        coverage_type: "bodily_injury",
+        from: "100/300/50",
+        to: "15/30/10",
+      }).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("CA", [{ type: "collision", limit: "500" }]).valid,
+    ).toBe(true);
+  });
 });

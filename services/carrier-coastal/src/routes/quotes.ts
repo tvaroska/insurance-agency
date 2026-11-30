@@ -5,6 +5,8 @@ import {
   conflictError,
   checkRequired,
   throwIfErrors,
+  validateStateMinimums,
+  eoFirewallError,
   getSimulatedNow,
   nextSimulatedEpochMs,
   type AuthVariables,
@@ -79,6 +81,19 @@ quotesRouter.post(
       const requestId = `QR-${epochMs}`;
 
       const coverages = body.coverages || [];
+      if (body.policy_type === "personal_auto") {
+        const stateCheck = validateStateMinimums(
+          typeof body.state === "string" ? body.state : null,
+          [coverages, body.coverage_config].filter((x) => x !== undefined),
+        );
+        if (!stateCheck.valid) {
+          throw eoFirewallError(
+            "E_EO_STATE_MINIMUM_VIOLATION",
+            stateCheck.message,
+            "coverages",
+          );
+        }
+      }
       const score = computeRiskScore(newQuoteId);
       const tier = riskTier(score);
       const factors = generateRiskFactors(score);
@@ -140,6 +155,28 @@ quotesRouter.post(
       throw conflictError(
         `Quote already has status '${quote.status}'. Only 'quoted' quotes can be submitted.`,
       );
+    }
+
+    if (quote.policy_type === "personal_auto") {
+      let storedCoverages: unknown = quote.coverages;
+      try {
+        storedCoverages = JSON.parse(quote.coverages);
+      } catch {
+        // pass raw string to firewall parser
+      }
+      const stateCheck = validateStateMinimums(
+        typeof body.state === "string" ? body.state : null,
+        [storedCoverages, quote.coverage_config, body.coverages, body.coverage_config].filter(
+          (x) => x !== undefined && x !== null,
+        ),
+      );
+      if (!stateCheck.valid) {
+        throw eoFirewallError(
+          "E_EO_STATE_MINIMUM_VIOLATION",
+          stateCheck.message,
+          "coverages",
+        );
+      }
     }
 
     // Generate risk assessment

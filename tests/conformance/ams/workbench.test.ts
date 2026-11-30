@@ -12,11 +12,12 @@ let live: Service;
 const SHOWCASE_IDS = ["esc_showcase_01", "esc_showcase_02", "esc_showcase_03"];
 
 beforeAll(async () => {
-  ctx = await start();
+  ctx = await start({ EVERGREEN_SCORER_SECRET: "conformance-wb-secret" });
   peers = startStub();
   live = await startService("ams", {
     env: {
       WORKBENCH_LIVE_STACK: "1",
+      EVERGREEN_SCORER_SECRET: "conformance-wb-secret",
       RATER_BASE_URL: peers.url,
       SUMMIT_BASE_URL: peers.url,
       COASTAL_BASE_URL: peers.url,
@@ -33,8 +34,13 @@ beforeEach(async () => {
   peers.clear(true);
 });
 
-const wb = (path: string, body?: unknown) => ctx.svc.http.post(`/workbench/api/${path}`, body);
-const overview = async (svc: Service = ctx.svc) => (await svc.http.get("/workbench/api/overview")).body;
+const secHeaders = (svc: Service): Record<string, string> | undefined =>
+  svc.scorerSecret ? { "X-Evergreen-Scorer-Secret": svc.scorerSecret } : undefined;
+const wb = (path: string, body?: unknown, svc: Service = ctx.svc) =>
+  svc.http.post(`/workbench/api/${path}`, body, { headers: secHeaders(svc) });
+const wbGet = (path: string, svc: Service = ctx.svc) =>
+  svc.http.get(`/workbench/api/${path}`, { headers: secHeaders(svc) });
+const overview = async (svc: Service = ctx.svc) => (await wbGet("overview", svc)).body;
 const today = () => new Date().toISOString().slice(0, 10);
 
 describe("workbench page", () => {
@@ -72,8 +78,9 @@ describe("workbench page", () => {
 });
 
 describe("overview", () => {
-  test("AMS-R104: the overview carries the fixed catalogue and the live row counts", async () => {
-    const res = await ctx.svc.http.get("/workbench/api/overview");
+  test("AMS-R104: the overview carries the fixed catalogue and the live row counts (and rejects missing secret)", async () => {
+    expect((await ctx.svc.http.get("/workbench/api/overview")).status).toBe(403);
+    const res = await wbGet("overview");
     expect(res.status).toBe(200);
     const body = res.body;
     expect(Object.keys(body).sort()).toEqual([
@@ -149,7 +156,7 @@ describe("overview", () => {
   });
 
   test("AMS-R104, AMS-R105: GET /workbench/api/overview is read-only; POST /workbench/api/seed-escalations inserts three sample escalations without events when empty", async () => {
-    const readCheck = await ctx.svc.changes(() => ctx.svc.http.get("/workbench/api/overview"));
+    const readCheck = await ctx.svc.changes(() => wbGet("overview"));
     expect(readCheck.diff).toEqual({});
     expect(readCheck.result.body.escalations).toEqual([]);
 
@@ -220,7 +227,7 @@ describe("overview", () => {
     expect(seededAgain.diff).toEqual({});
     expect(seededAgain.result.body.seededCount).toBe(0);
 
-    const { result, diff } = await ctx.svc.changes(() => ctx.svc.http.get("/workbench/api/overview"));
+    const { result, diff } = await ctx.svc.changes(() => wbGet("overview"));
     expect(diff).toEqual({});
     expect(result.body.escalations.map((e: any) => e.escalation_id)).toEqual(["esc_new", "esc_old"]);
     expect(result.body.escalations[0]).toMatchObject({ status: "approved", context: { k: 1 }, manager_response: null });
@@ -331,7 +338,7 @@ describe("run-journey", () => {
   test("AMS-R106: with live execution on, the sibling services are probed and an offline sibling forces the fallback", async () => {
     await live.seed({ tables: book() });
     peers.on("GET", "/health", { body: { status: "ok" } });
-    const res = await live.http.post("/workbench/api/run-journey", { journeyId: "J1" });
+    const res = await wb("run-journey", { journeyId: "J1" }, live);
     expect(res.status).toBe(200);
     expect(res.body.executionSummary).toMatchObject({ status: "PASS", fallbackUsed: true, executionMode: "local_ams_fallback" });
     // crm, comm and claims point at a closed port; the stub answers for the other four.
@@ -583,7 +590,7 @@ describe("workbench chaos switch", () => {
 
   test("AMS-R110: with live execution on, the setting is posted to /sim/chaos of the rater and both carrier portals", async () => {
     peers.on("POST", "/sim/chaos", { body: { status: "ok" } });
-    const on = await live.http.post("/workbench/api/chaos", { enabled: true, failureRate: 0.3 });
+    const on = await wb("chaos", { enabled: true, failureRate: 0.3 }, live);
     expect(on.body.forwardingSkipped).toBeNull();
     expect(on.body.forwarded.every((f: any) => f.url === peers.url)).toBe(true);
     expect(on.body.forwarded.map((f: any) => [f.service, f.ok, f.status])).toEqual([
@@ -596,7 +603,7 @@ describe("workbench chaos switch", () => {
     for (const call of calls) expect(call.body).toEqual({ enabled: true, error_rate: 0.3, status_code: 503, latency_ms: 50 });
 
     peers.clear();
-    const off = await live.http.post("/workbench/api/chaos", { enabled: false });
+    const off = await wb("chaos", { enabled: false }, live);
     const offCalls = peers.calls.filter((c) => c.path === "/sim/chaos");
     expect(offCalls).toHaveLength(3);
     for (const call of offCalls) expect(call.body).toEqual({ enabled: false, error_rate: 0, status_code: 503, latency_ms: 0 });
@@ -604,7 +611,7 @@ describe("workbench chaos switch", () => {
   });
 
   test("AMS-R110: a peer that fails is reported per service and does not fail the request", async () => {
-    const res = await live.http.post("/workbench/api/chaos", { enabled: false });
+    const res = await wb("chaos", { enabled: false }, live);
     expect(res.status).toBe(200);
     expect(res.body.forwarded.map((f: any) => [f.service, f.ok, f.status])).toEqual([
       ["rater", false, 404],
@@ -616,7 +623,7 @@ describe("workbench chaos switch", () => {
 
 describe("workbench PDFs", () => {
   test("AMS-R111: the certificate preview is a fixed PDF", async () => {
-    const res = await ctx.svc.http.get("/workbench/api/acord25-preview.pdf");
+    const res = await wbGet("acord25-preview.pdf");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
     expect(res.headers.get("content-disposition")).toBe('inline; filename="ACORD-25-POL-GL-2025-002.pdf"');
@@ -626,11 +633,11 @@ describe("workbench PDFs", () => {
     const shown = [...res.text.matchAll(/\((.*)\) Tj/g)].map((m) => m[1]);
     expect(shown).toEqual(catalogue.acord25PreviewLines);
     expect(res.text).toContain(`/F1 14 Tf 50 740 Td (${catalogue.acord25PreviewLines[0]}) Tj`);
-    expect((await ctx.svc.http.get("/workbench/api/acord25-preview.pdf")).text).toBe(res.text);
+    expect((await wbGet("acord25-preview.pdf")).text).toBe(res.text);
   });
 
   test("AMS-R112: with live execution off the built-in DOC-002 PDF is rendered locally and unknown document ids return 404", async () => {
-    const res = await ctx.svc.http.get("/workbench/api/documents/DOC-002/pdf");
+    const res = await wbGet("documents/DOC-002/pdf");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
     expect(res.headers.get("x-evergreen-pdf-source")).toBe("workbench-render");
@@ -645,7 +652,7 @@ describe("workbench PDFs", () => {
       "1st-Line E&O Gate: state minimums + backdating + $10K binding authority enforced at bind time",
     ]);
 
-    const missing = await ctx.svc.http.get("/workbench/api/documents/NO-SUCH-DOC/pdf");
+    const missing = await wbGet("documents/NO-SUCH-DOC/pdf");
     expect(missing.status).toBe(404);
     expect(missing.body).toEqual({ error: "Document not found" });
   });
@@ -661,7 +668,7 @@ describe("workbench PDFs", () => {
         ],
       }),
     });
-    const res = await ctx.svc.http.get("/workbench/api/documents/DOC-002/pdf");
+    const res = await wbGet("documents/DOC-002/pdf");
     expect(res.status).toBe(200);
     expect(res.text).toContain("(POLICY: POL-ONE-NEW | homeowners | 2025-08-01 to 2026-08-01) Tj");
     expect(res.text).toContain("(DOCUMENT: DOC-002 | SOURCE");
@@ -669,7 +676,7 @@ describe("workbench PDFs", () => {
 
   test("AMS-R112: with live execution on, a certificate PDF from the ECM is passed through", async () => {
     peers.on("GET", "/v1/documents/coi/{id}/pdf", { body: "%PDF-1.4 from the ECM stub", headers: { "Content-Type": "application/pdf" } });
-    const res = await live.http.get("/workbench/api/documents/COI-7/pdf");
+    const res = await wbGet("documents/COI-7/pdf", live);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
     expect(res.headers.get("x-evergreen-pdf-source")).toBe("ecm-coi");
@@ -697,12 +704,12 @@ describe("workbench PDFs", () => {
       headers: { "Content-Type": "application/pdf" },
     }));
 
-    const home = await live.http.get("/workbench/api/documents/DOC-HOME/pdf");
+    const home = await wbGet("documents/DOC-HOME/pdf", live);
     expect(home.headers.get("x-evergreen-pdf-source")).toBe("ecm-acord-80");
     expect(home.headers.get("content-disposition")).toBe('inline; filename="ACORD-80-DOC-HOME.pdf"');
     expect(home.text).toBe("%PDF-1.4 form for POL-A-HOME");
 
-    const auto = await live.http.get("/workbench/api/documents/DOC-AUTO/pdf");
+    const auto = await wbGet("documents/DOC-AUTO/pdf", live);
     expect(auto.headers.get("x-evergreen-pdf-source")).toBe("ecm-acord-90");
     expect(auto.text).toBe("%PDF-1.4 form for POL-A-AUTO");
     expect(peers.calls.filter((c) => c.path === "/v1/documents/acord/80")).toHaveLength(1);
@@ -712,13 +719,13 @@ describe("workbench PDFs", () => {
   test("AMS-R112: when the ECM answers 200 without the document it returns 404; when the ECM refuses, DOC-002 falls back to local render", async () => {
     await live.seed({ tables: book() });
     peers.on("GET", "/v1/documents", { body: { data: [] } });
-    const unknown = await live.http.get("/workbench/api/documents/DOC-UNKNOWN/pdf");
+    const unknown = await wbGet("documents/DOC-UNKNOWN/pdf", live);
     expect(unknown.status).toBe(404);
     expect(unknown.body).toEqual({ error: "Document not found" });
 
     peers.clear(true);
     peers.on("GET", /.*/, { status: 401, body: { error_code: "AUTH_ERROR", message: "no" } });
-    const refused = await live.http.get("/workbench/api/documents/DOC-002/pdf");
+    const refused = await wbGet("documents/DOC-002/pdf", live);
     expect(refused.status).toBe(200);
     expect(refused.headers.get("content-type")).toBe("application/pdf");
     expect(refused.headers.get("x-evergreen-pdf-source")).toBe("workbench-render");

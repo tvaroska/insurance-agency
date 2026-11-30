@@ -527,19 +527,22 @@ class EvergreenGymEnv:
                 "--out",
                 str(out_dir),
             ]
-            if self._initial_snapshot is not None:
-                before_file = trace_dir / "snapshot-before.json"
-                after_file = trace_dir / "snapshot-after.json"
-                before_file.write_text(json.dumps(self._initial_snapshot))
-                after_file.write_text(json.dumps(self.snapshot()))
-                cmd.extend(
-                    [
-                        "--snapshot-before",
-                        str(before_file),
-                        "--snapshot-after",
-                        str(after_file),
-                    ]
+            if self._initial_snapshot is None:
+                raise RuntimeError(
+                    "Missing initial snapshot (_initial_snapshot); call reset() before score()."
                 )
+            before_file = trace_dir / "snapshot-before.json"
+            after_file = trace_dir / "snapshot-after.json"
+            before_file.write_text(json.dumps(self._initial_snapshot))
+            after_file.write_text(json.dumps(self.snapshot()))
+            cmd.extend(
+                [
+                    "--snapshot-before",
+                    str(before_file),
+                    "--snapshot-after",
+                    str(after_file),
+                ]
+            )
             res = subprocess.run(
                 cmd,
                 cwd=str(GYM_ROOT),

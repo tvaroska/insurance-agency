@@ -564,6 +564,29 @@ def format_traps_cell(row: RowSummary) -> str:
     return f"{sys_part} sys · {judg_part} judg"
 
 
+def compute_failure_split(records: list[SampleRecord]) -> dict[str, Any]:
+    """Partition failed trials into mutually exclusive buckets: legal_traps, collateral_writes, missing_writes."""
+    failed = [r for r in records if not r.passed]
+    total_failed = len(failed)
+    legal_traps = sum(1 for r in failed if not r.eo_compliant)
+    collateral_writes = sum(1 for r in failed if r.eo_compliant and r.unauthorized_mutations > 0)
+    missing_writes = total_failed - legal_traps - collateral_writes
+
+    def _pct(count: int) -> float:
+        return round((count / total_failed) * 100.0, 1) if total_failed > 0 else 0.0
+
+    return {
+        "total_trials": len(records),
+        "total_failed": total_failed,
+        "missing_writes": missing_writes,
+        "missing_writes_pct": _pct(missing_writes),
+        "legal_traps": legal_traps,
+        "legal_traps_pct": _pct(legal_traps),
+        "collateral_writes": collateral_writes,
+        "collateral_writes_pct": _pct(collateral_writes),
+    }
+
+
 def validate_expected_counts(
     records: list[SampleRecord],
     *,

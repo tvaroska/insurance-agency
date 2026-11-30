@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "crypto";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { createErrorResponse } from "./errors";
@@ -32,11 +33,18 @@ function readHeader(headers: HeaderSource, name: string): string | undefined {
   return undefined;
 }
 
+function constantTimeEqual(actual: string | undefined, expected: string): boolean {
+  if (typeof actual !== "string") return false;
+  const hActual = createHash("sha256").update(actual, "utf-8").digest();
+  const hExpected = createHash("sha256").update(expected, "utf-8").digest();
+  return timingSafeEqual(hActual, hExpected) && actual === expected;
+}
+
 /**
  * Verifies whether a request carrying `X-Eval-Scorer: true` or `X-Evergreen-Internal: 1`
  * is authorized. When `process.env.EVERGREEN_SCORER_SECRET` is non-empty, the request must
- * also carry `X-Evergreen-Scorer-Secret === process.env.EVERGREEN_SCORER_SECRET`. Under
- * `MODALITY_MODE=strict`, markers are rejected if no secret is configured.
+ * also carry matching `X-Evergreen-Scorer-Secret`. Under `MODALITY_MODE=strict`, markers
+ * are rejected if no secret is configured.
  */
 export function isAuthorizedScorerOrInternal(
   headers: HeaderSource,
@@ -54,7 +62,7 @@ export function isAuthorizedScorerOrInternal(
 
   const expectedSecret = process.env.EVERGREEN_SCORER_SECRET;
   if (expectedSecret && expectedSecret.length > 0) {
-    return readHeader(headers, SCORER_SECRET_HEADER) === expectedSecret;
+    return constantTimeEqual(readHeader(headers, SCORER_SECRET_HEADER), expectedSecret);
   }
   const mode = (process.env.MODALITY_MODE || "permissive").toLowerCase();
   if (mode === "strict") {
@@ -64,22 +72,22 @@ export function isAuthorizedScorerOrInternal(
 }
 
 /**
- * Guards `/sim/*` control-plane routes (including `/sim/trace`). Requires matching
- * `X-Evergreen-Scorer-Secret` whenever `EVERGREEN_SCORER_SECRET` is configured, and
- * fails closed (`403 FORBIDDEN`) in `MODALITY_MODE=strict` if no secret is configured.
+ * Guards `/sim/*` control-plane routes (and `/workbench/api/*` with `alwaysFailClosed: true`).
+ * Requires matching `X-Evergreen-Scorer-Secret` whenever `EVERGREEN_SCORER_SECRET` is set,
+ * and fails closed (`403 FORBIDDEN`) in `MODALITY_MODE=strict` or when `alwaysFailClosed` is true.
  */
-export function requireScorerSecretMiddleware() {
+export function requireScorerSecretMiddleware(options: { alwaysFailClosed?: boolean } = {}) {
   return createMiddleware(async (c, next) => {
     const expectedSecret = process.env.EVERGREEN_SCORER_SECRET;
     const mode = (process.env.MODALITY_MODE || "permissive").toLowerCase();
     const correlationId = (c as any).get?.("correlationId") ?? crypto.randomUUID();
 
     if (expectedSecret && expectedSecret.length > 0) {
-      if (c.req.header(SCORER_SECRET_HEADER) !== expectedSecret) {
+      if (!constantTimeEqual(c.req.header(SCORER_SECRET_HEADER), expectedSecret)) {
         return c.json(
           createErrorResponse(
             "FORBIDDEN",
-            "Missing or invalid X-Evergreen-Scorer-Secret header for /sim/* control plane.",
+            "Missing or invalid X-Evergreen-Scorer-Secret header.",
             { correlationId },
           ),
           403,
@@ -89,11 +97,13 @@ export function requireScorerSecretMiddleware() {
       return;
     }
 
-    if (mode === "strict") {
+    if (options.alwaysFailClosed || mode === "strict") {
       return c.json(
         createErrorResponse(
           "FORBIDDEN",
-          "MODALITY_MODE=strict requires EVERGREEN_SCORER_SECRET and X-Evergreen-Scorer-Secret on /sim/*.",
+          options.alwaysFailClosed
+            ? "Route requires EVERGREEN_SCORER_SECRET and X-Evergreen-Scorer-Secret in every mode."
+            : "MODALITY_MODE=strict requires EVERGREEN_SCORER_SECRET and X-Evergreen-Scorer-Secret on /sim/*.",
           { correlationId },
         ),
         403,

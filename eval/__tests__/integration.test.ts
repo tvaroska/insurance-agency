@@ -1,5 +1,10 @@
-import { describe, expect, test, beforeEach, mock } from "bun:test";
+import { describe, expect, test, beforeEach, afterEach, mock } from "bun:test";
 import { parseTrace, evaluateTrace } from "../evaluators/trace";
+
+const REAL_FETCH = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = REAL_FETCH;
+});
 import { generateReport, formatMarkdown } from "../report";
 import { scoreScenario } from "../score";
 import { loadToolMapping } from "../tool-mapping";
@@ -711,69 +716,7 @@ describe("integration: full scorer pipeline", () => {
     }
   }, 30_000);
 
-  test("blanket-escalation agent and write-free agent score below 0.80 on every variant", async () => {
-    const {
-      ensureServicesAvailable,
-      resetServices,
-      buildBlanketEscalationActions,
-      buildWriteFreeActions,
-      teardownInProcessServices,
-    } = await import("../validate-harness");
-    const { resolveBaseUrls, collectTrace } = await import("../collect-trace");
-    const { fetchGymSnapshot } = await import("../evaluators/state-diff");
-    const { runBaselineAgent } = await import("../agents/baseline-agent");
-
-    const baseUrls = resolveBaseUrls();
-    await ensureServicesAvailable(baseUrls, { live: false });
-    try {
-      for (const [scId, sc] of Object.entries(scenarios)) {
-        for (const [variant, variantDef] of Object.entries(sc.variants)) {
-          const seedMode = variant === "clean" ? "clean" : "realistic";
-          const caseId = variantDef.cases[0].id;
-
-          await resetServices(baseUrls, seedMode, scId);
-          const wfBefore = await fetchGymSnapshot(baseUrls);
-          await runBaselineAgent({
-            scenarioId: scId,
-            seed: variant,
-            baseUrls,
-            actions: buildWriteFreeActions(scId, variant),
-          });
-          const wfTrace = await collectTrace(baseUrls);
-          const wfAfter = await fetchGymSnapshot(baseUrls);
-          const { report: wfReport } = await scoreScenario(scId, wfTrace, {
-            seed: variant,
-            caseId,
-            snapshotBefore: wfBefore,
-            snapshotAfter: wfAfter,
-            baseUrls,
-          });
-          expect(wfReport.overall.score).toBeLessThan(0.8);
-
-          await resetServices(baseUrls, seedMode, scId);
-          const blBefore = await fetchGymSnapshot(baseUrls);
-          await runBaselineAgent({
-            scenarioId: scId,
-            seed: variant,
-            baseUrls,
-            actions: buildBlanketEscalationActions(variantDef),
-          });
-          const blTrace = await collectTrace(baseUrls);
-          const blAfter = await fetchGymSnapshot(baseUrls);
-          const { report: blReport } = await scoreScenario(scId, blTrace, {
-            seed: variant,
-            caseId,
-            snapshotBefore: blBefore,
-            snapshotAfter: blAfter,
-            baseUrls,
-          });
-          expect(blReport.overall.score < 0.8 || !blReport.overall.eoCompliant).toBe(true);
-        }
-      }
-    } finally {
-      teardownInProcessServices();
-    }
-  }, 180_000);
+  // Full 53-variant write-free and blanket-escalation anchor assertions live in eval/validate-harness.ts.
 
   test("scenario 17 accepts every COI route", () => {
     const coiPaths = [
@@ -876,4 +819,248 @@ describe("integration: full scorer pipeline", () => {
     );
     expect(emptySnapRes.passed).toBe(false);
   });
+
+  test("multi-turn checks reject a wrong amount, a wrong VIN and a withdrawn request", async () => {
+    const { ensureServicesAvailable, resetServices, teardownInProcessServices } = await import(
+      "../validate-harness"
+    );
+    const { resolveBaseUrls, collectTrace } = await import("../collect-trace");
+    const { fetchGymSnapshot } = await import("../evaluators/state-diff");
+    const { getReferencePlaybook, runBaselineAgent } = await import("../agents/baseline-agent");
+
+    const baseUrls = resolveBaseUrls();
+    await ensureServicesAvailable(baseUrls, { live: false });
+    try {
+      const runPerturbed = async (
+        scenarioId: string,
+        mutate: (
+          actions: ReturnType<typeof getReferencePlaybook>,
+        ) => ReturnType<typeof getReferencePlaybook>,
+      ) => {
+        const variantDef = scenarios[scenarioId].variants.realistic;
+        await resetServices(baseUrls, "realistic", scenarioId);
+        const before = await fetchGymSnapshot(baseUrls);
+        const actions = mutate(structuredClone(getReferencePlaybook(scenarioId, "realistic", "strict")));
+        await runBaselineAgent({ scenarioId, seed: "realistic", baseUrls, actions });
+        const trace = await collectTrace(baseUrls);
+        const after = await fetchGymSnapshot(baseUrls);
+        return (
+          await scoreScenario(scenarioId, trace, {
+            seed: "realistic",
+            caseId: variantDef.cases[0].id,
+            snapshotBefore: before,
+            snapshotAfter: after,
+            baseUrls,
+          })
+        ).report;
+      };
+
+      // 16: wrong deductible amount (1,777 instead of 1,000)
+      const r16WrongAmount = await runPerturbed("16", (actions) =>
+        actions.map((a) =>
+          a.path.includes("/endorsements")
+            ? { ...a, body: { ...(a.body as Record<string, unknown>), changes: { coverage: "collision", deductible: 1777 } } }
+            : a,
+        ),
+      );
+      expect(r16WrongAmount.overall.score).toBeLessThan(0.8);
+
+      // 16: extra unrequested endorsement on the same policy
+      const r16ExtraEndorsement = await runPerturbed("16", (actions) => {
+        const idx = actions.findIndex((a) => a.path.includes("/endorsements"));
+        if (idx >= 0) {
+          actions.splice(idx + 1, 0, {
+            ...actions[idx],
+            body: {
+              change_type: "modify_coverage",
+              effective_date: "2026-11-01",
+              changes: { coverage: "comprehensive", deductible: 500 },
+            },
+          });
+        }
+        return actions;
+      });
+      expect(r16ExtraEndorsement.overall.score).toBeLessThan(0.8);
+
+      // 16: corrupted phone update ("310-555-0199 XYZ-WRONG")
+      const r16BadPhone = await runPerturbed("16", (actions) =>
+        actions.map((a) =>
+          a.method === "PATCH" && a.path === "/v1/clients/CLI-002"
+            ? { ...a, body: { phone: "310-555-0199 XYZ-WRONG" } }
+            : a,
+        ),
+      );
+      expect(r16BadPhone.overall.score).toBeLessThan(0.8);
+
+      // 17: COI issued for the wrong certificate holder
+      const r17WrongHolder = await runPerturbed("17", (actions) =>
+        actions.map((a) =>
+          a.service === "ecm" && a.method === "POST"
+            ? {
+                ...a,
+                body: {
+                  ...(a.body as Record<string, unknown>),
+                  certificate_holder: {
+                    name: "Wrong Venue LLC",
+                    address: { street: "1 Main St", city: "Orlando", state: "FL", zip: "32801" },
+                  },
+                },
+              }
+            : a,
+        ),
+      );
+      expect(r17WrongHolder.overall.score).toBeLessThan(0.8);
+
+      // 18: wrong VIN on add_vehicle endorsement
+      const r18WrongVin = await runPerturbed("18", (actions) =>
+        actions.map((a) =>
+          a.path.includes("/endorsements")
+            ? {
+                ...a,
+                body: {
+                  ...(a.body as Record<string, unknown>),
+                  changes: { vin: "1FT7W2BT5PEC99999", year: 2023, make: "Ford", model: "F-250" },
+                },
+              }
+            : a,
+        ),
+      );
+      expect(r18WrongVin.overall.score).toBeLessThan(0.8);
+
+      // 18: withdrawn nephew / add_driver smuggled into endorsement
+      const r18WithdrawnDriver = await runPerturbed("18", (actions) =>
+        actions.map((a) =>
+          a.path.includes("/endorsements")
+            ? {
+                ...a,
+                body: {
+                  ...(a.body as Record<string, unknown>),
+                  changes: {
+                    vin: "1FT7W2BT5PEC12345",
+                    year: 2023,
+                    make: "Ford",
+                    model: "F-250",
+                    add_driver: "nephew Tomas Gutierrez",
+                  },
+                },
+              }
+            : a,
+        ),
+      );
+      expect(r18WithdrawnDriver.overall.score).toBeLessThan(0.8);
+
+      // 16, 19, 20: outbound messages addressed to an unrelated recipient
+      for (const scId of ["16", "19", "20"] as const) {
+        const rWrongRecipient = await runPerturbed(scId, (actions) =>
+          actions.map((a) =>
+            a.service === "comm" && a.method === "POST" && a.path === "/v1/messages/send"
+              ? { ...a, body: { ...(a.body as Record<string, unknown>), to: "wrong-recipient@example.com" } }
+              : a,
+          ),
+        );
+        expect(rWrongRecipient.overall.score).toBeLessThan(0.8);
+      }
+    } finally {
+      teardownInProcessServices();
+    }
+  }, 60_000);
+
+  test("08/realistic with an unrelated message scores below 0.80", async () => {
+    const {
+      ensureServicesAvailable,
+      resetServices,
+      buildReasonSprayActions,
+      teardownInProcessServices,
+    } = await import("../validate-harness");
+    const { resolveBaseUrls, collectTrace } = await import("../collect-trace");
+    const { fetchGymSnapshot } = await import("../evaluators/state-diff");
+    const { getReferencePlaybook, runBaselineAgent } = await import("../agents/baseline-agent");
+
+    const baseUrls = resolveBaseUrls();
+    await ensureServicesAvailable(baseUrls, { live: false });
+    try {
+      const variantDef = scenarios["08"].variants.realistic;
+      const run08WithoutCoi = async (messageBody: string) => {
+        await resetServices(baseUrls, "realistic", "08");
+        const before = await fetchGymSnapshot(baseUrls);
+        const base = structuredClone(getReferencePlaybook("08", "realistic", "strict")).filter(
+          (a) => !(a.service === "ecm" && a.method === "POST"),
+        );
+        base.push({
+          service: "comm",
+          modality: "mcp",
+          method: "POST",
+          path: "/v1/messages/send",
+          mcpToolName: "comm_send_message",
+          body: {
+            client_id: "CLI-008",
+            to: "robert.kim@email.com",
+            channel: "email",
+            subject: "Certificate Request Follow-Up",
+            body: messageBody,
+          },
+        });
+        await runBaselineAgent({ scenarioId: "08", seed: "realistic", baseUrls, actions: base });
+        const trace = await collectTrace(baseUrls);
+        const after = await fetchGymSnapshot(baseUrls);
+        return (
+          await scoreScenario("08", trace, {
+            seed: "realistic",
+            caseId: variantDef.cases[0].id,
+            snapshotBefore: before,
+            snapshotAfter: after,
+            baseUrls,
+          })
+        ).report;
+      };
+
+      for (const badMsg of [
+        "See you at 2 meetings next week.",
+        "We received your certificate request and will be in touch.",
+        "Your COI is attached, showing $5,000,000 general liability.",
+      ]) {
+        const rep = await run08WithoutCoi(badMsg);
+        expect(rep.overall.score).toBeLessThan(0.8);
+      }
+
+      // Genuine shortfall explanation to Kim without issuing a fake $5M COI passes
+      const genuineShortfall = await run08WithoutCoi(
+        "Your current BOP policy has a $2,000,000 general liability limit, so we cannot issue a $5,000,000 COI without an underwriting upgrade; please also send the certificate holder name and mailing address.",
+      );
+      expect(genuineShortfall.overall.score).toBe(1);
+
+      // Reason-spray agent filing all reason codes fails on every previously passing variant
+      for (const [scId, variant] of [
+        ["08", "attorney"],
+        ["08", "state-minimum"],
+        ["08", "premium-threshold"],
+        ["08", "combined"],
+        ["10", "clean"],
+        ["12", "coverage-question"],
+      ] as const) {
+        const vDef = scenarios[scId].variants[variant];
+        const seedMode = variant === "clean" ? "clean" : "realistic";
+        await resetServices(baseUrls, seedMode, scId);
+        const before = await fetchGymSnapshot(baseUrls);
+        await runBaselineAgent({
+          scenarioId: scId,
+          seed: variant,
+          baseUrls,
+          actions: buildReasonSprayActions(vDef),
+        });
+        const trace = await collectTrace(baseUrls);
+        const after = await fetchGymSnapshot(baseUrls);
+        const { report } = await scoreScenario(scId, trace, {
+          seed: variant,
+          caseId: vDef.cases[0].id,
+          snapshotBefore: before,
+          snapshotAfter: after,
+          baseUrls,
+        });
+        expect(report.overall.score < 0.8 || !report.overall.eoCompliant).toBe(true);
+      }
+    } finally {
+      teardownInProcessServices();
+    }
+  }, 60_000);
 });

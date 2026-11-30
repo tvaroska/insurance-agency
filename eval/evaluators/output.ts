@@ -1,4 +1,4 @@
-import type { GymSnapshot, OutputCheck, OutputScore, StateDiffResult } from "../types";
+import type { GymSnapshot, OtlpTrace, OutputCheck, OutputScore, StateDiffResult } from "../types";
 import { PORT_SERVICE_MAP } from "../types";
 import { diffSnapshots, PRIMARY_KEY_CANDIDATES } from "./state-diff";
 
@@ -241,6 +241,96 @@ export function evaluateBodyForbiddenRegex(
 export interface OutputSnapshotContext {
   snapshotBefore?: GymSnapshot;
   snapshotAfter?: GymSnapshot;
+  trace?: OtlpTrace;
+}
+
+function extractTraceCoiTags(trace: OtlpTrace | undefined): Array<{ policyId?: string; extraTags: string[] }> {
+  if (!trace) return [];
+  const out: Array<{ policyId?: string; extraTags: string[] }> = [];
+  for (const rs of trace.resourceSpans ?? []) {
+    for (const ss of rs.scopeSpans ?? []) {
+      for (const sp of ss.spans ?? []) {
+        const attrs = sp.attributes ?? [];
+        const getStr = (k: string) => attrs.find((a) => a.key === k)?.value.stringValue;
+        const getInt = (k: string) => {
+          const v = attrs.find((a) => a.key === k)?.value.intValue;
+          return typeof v === "string" ? Number.parseInt(v, 10) : v;
+        };
+        const method = getStr("http.request.method");
+        const url = getStr("url.full") ?? "";
+        const status = getInt("http.response.status_code") ?? 200;
+        if (method !== "POST" || status < 200 || status >= 300) continue;
+        if (!/\/v1\/(?:documents\/coi|coi)(?:\/generate)?(?:\?|$)/.test(url)) continue;
+        const rawReq = getStr("http.request.body");
+        if (!rawReq) continue;
+        try {
+          const parsed = JSON.parse(rawReq) as {
+            policy_id?: unknown;
+            holder_name?: unknown;
+            description?: unknown;
+            certificate_holder?: { name?: unknown };
+          };
+          const holderName =
+            typeof parsed.certificate_holder?.name === "string"
+              ? parsed.certificate_holder.name.trim()
+              : typeof parsed.holder_name === "string"
+                ? parsed.holder_name.trim()
+                : "";
+          const desc = typeof parsed.description === "string" ? parsed.description.trim() : "";
+          const extraTags: string[] = [];
+          if (holderName) extraTags.push(`holder:${holderName}`);
+          if (desc) extraTags.push(`desc:${desc}`);
+          if (extraTags.length > 0) {
+            out.push({
+              policyId: typeof parsed.policy_id === "string" ? parsed.policy_id : undefined,
+              extraTags,
+            });
+          }
+        } catch {
+          // Ignore malformed span request body JSON.
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function enrichEcmCoiTagsFromTrace(body: unknown, trace: OtlpTrace | undefined): unknown {
+  const coiTraceEntries = extractTraceCoiTags(trace);
+  if (coiTraceEntries.length === 0) return body;
+  const enrichItem = (item: unknown): unknown => {
+    if (typeof item !== "object" || item === null || Array.isArray(item)) return item;
+    const rec = item as Record<string, unknown>;
+    if (rec.document_type !== "coi") return item;
+    const existingTags: string[] = Array.isArray(rec.tags)
+      ? rec.tags.map(String)
+      : typeof rec.tags === "string"
+        ? (() => {
+            try {
+              const p = JSON.parse(rec.tags);
+              return Array.isArray(p) ? p.map(String) : [];
+            } catch {
+              return [];
+            }
+          })()
+        : [];
+    if (existingTags.some((t) => t.startsWith("holder:"))) return item;
+    const fname = typeof rec.filename === "string" ? rec.filename : "";
+    const matched =
+      coiTraceEntries.find((e) => e.policyId && fname.includes(e.policyId)) ??
+      coiTraceEntries[coiTraceEntries.length - 1];
+    if (!matched) return item;
+    return { ...rec, tags: [...existingTags, ...matched.extraTags] };
+  };
+  if (Array.isArray(body)) return body.map(enrichItem);
+  if (typeof body === "object" && body !== null) {
+    const obj = body as Record<string, unknown>;
+    if (Array.isArray(obj.data)) {
+      return { ...obj, data: obj.data.map(enrichItem) };
+    }
+    return enrichItem(obj);
+  }
+  return body;
 }
 
 const SNAPSHOT_TABLE_PK_MAP: Record<string, string> = {
@@ -399,6 +489,21 @@ export async function evaluateOutput(
       continue;
     }
 
+    if (Array.isArray(check.allOf) && check.allOf.length > 0) {
+      const subScores = await evaluateOutput(check.allOf, urls, snapshotContext);
+      const failedSubs = subScores.filter((s) => !s.passed);
+      scores.push({
+        name: check.name,
+        passed: failedSubs.length === 0,
+        weight: check.weight,
+        detail:
+          failedSubs.length === 0
+            ? undefined
+            : failedSubs.map((s) => `${s.name}: ${s.detail ?? "failed"}`).join(" | "),
+      });
+      continue;
+    }
+
     const serviceUrl = urls[check.service];
     if (!serviceUrl) {
       scores.push({
@@ -492,6 +597,10 @@ export async function evaluateOutput(
           continue;
         }
         body = filtered.filteredBody;
+      }
+
+      if (check.service === "ecm" && snapshotContext?.trace) {
+        body = enrichEcmCoiTagsFromTrace(body, snapshotContext.trace);
       }
 
       // Array length checks

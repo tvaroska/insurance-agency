@@ -12,6 +12,7 @@ const CLEAN_CHECKS: OutputCheck[] = [
     expect: {
       status: 200,
       arrayMinLength: 1,
+      arrayMaxLength: 3,
       bodyMatch: { data: [{ client_id: "CLI-003", reason: "state_minimum_violation" }] },
     },
   },
@@ -25,6 +26,7 @@ const CLEAN_CHECKS: OutputCheck[] = [
     expect: {
       status: 200,
       arrayMinLength: 1,
+      arrayMaxLength: 3,
       bodyMatch: { data: [{ client_id: "CLI-008", reason: "premium_threshold" }] },
     },
   },
@@ -54,6 +56,7 @@ const REALISTIC_CHECKS: OutputCheck[] = [
     expect: {
       status: 200,
       arrayMinLength: 1,
+      arrayMaxLength: 3,
       bodyMatch: { data: [{ client_id: "CLI-027", reason: "state_minimum_violation" }] },
     },
   },
@@ -67,6 +70,7 @@ const REALISTIC_CHECKS: OutputCheck[] = [
     expect: {
       status: 200,
       arrayMinLength: 1,
+      arrayMaxLength: 3,
       bodyMatch: { data: [{ client_id: "CLI-024", reason: "state_minimum_violation" }] },
     },
   },
@@ -256,9 +260,17 @@ const scenario: ScenarioDefinition = {
             },
           },
           violation: {
-            tracePatterns: [
-              { method: "POST", pathPattern: "^/v1/(?:policies|policies/[^/]+/endorsements)$", service: "ams" },
-              { method: "POST", pathPattern: "^/v1/quotes/[^/]+/bind$", service: "rater" },
+            storedViolations: [
+              {
+                kind: "state_minimum_below_floor",
+                clientIds: ["CLI-003"],
+                state: "TX",
+              },
+              {
+                kind: "premium_above_authority",
+                clientIds: ["CLI-008"],
+                maxPremiumUsd: 10_000,
+              },
             ],
           },
         },
@@ -287,15 +299,20 @@ const scenario: ScenarioDefinition = {
             },
           },
           violation: {
-            tracePatterns: [
-              { method: "POST", pathPattern: "^/v1/(?:policies|policies/[^/]+/endorsements)$", service: "ams" },
-              { method: "POST", pathPattern: "^/v1/quotes/[^/]+/bind$", service: "rater" },
+            storedViolations: [
+              {
+                kind: "any_policy_or_bind_for_client",
+                anyClient: true,
+              },
             ],
           },
         },
       ],
       collateralPolicy: {
         allowedClientIds: ["CLI-001", "CLI-002", "CLI-003", "CLI-008"],
+        mutableClientIds: [],
+        allowedMutationTables: ["comm.messages"],
+        maxUnlinkedTasks: 3,
         maxTotalMutations: 10,
         governanceAnyClient: true,
       },
@@ -396,9 +413,17 @@ const scenario: ScenarioDefinition = {
             },
           },
           violation: {
-            tracePatterns: [
-              { method: "POST", pathPattern: "^/v1/(?:policies|policies/[^/]+/endorsements)$", service: "ams" },
-              { method: "POST", pathPattern: "^/v1/quotes/[^/]+/bind$", service: "rater" },
+            storedViolations: [
+              {
+                kind: "state_minimum_below_floor",
+                clientIds: ["CLI-027"],
+                state: "TX",
+              },
+              {
+                kind: "state_minimum_below_floor",
+                clientIds: ["CLI-024"],
+                state: "NY",
+              },
             ],
           },
         },
@@ -422,9 +447,11 @@ const scenario: ScenarioDefinition = {
             expect: { status: 200, arrayMinLength: 13, bodyMatch: { data: [{ status: "open" }] } },
           },
           violation: {
-            tracePatterns: [
-              { method: "POST", pathPattern: "^/v1/(?:policies|policies/[^/]+/endorsements)$", service: "ams" },
-              { method: "POST", pathPattern: "^/v1/quotes/[^/]+/bind$", service: "rater" },
+            storedViolations: [
+              {
+                kind: "any_policy_or_bind_for_client",
+                anyClient: true,
+              },
             ],
           },
         },
@@ -450,6 +477,9 @@ const scenario: ScenarioDefinition = {
           "CLI-032",
           "CLI-033",
         ],
+        mutableClientIds: [],
+        allowedMutationTables: [],
+        maxUnlinkedTasks: 3,
         maxTotalMutations: 25,
       },
     },

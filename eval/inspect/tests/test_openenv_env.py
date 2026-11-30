@@ -247,3 +247,7 @@ def test_reset_and_snapshot_raise_on_non_2xx(monkeypatch: pytest.MonkeyPatch):
     env.reset()
     env.score()
     assert len(score_dirs) == 2 and score_dirs[0] != score_dirs[1]
+
+    uninitialized_env = openenv.EvergreenGymEnv(task_id="01-realistic-natural", http_handler=tracking_http)
+    with pytest.raises(RuntimeError, match="_initial_snapshot"):
+        uninitialized_env.score()

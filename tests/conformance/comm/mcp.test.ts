@@ -1,4 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mcpCall } from "../harness";
 import { callRow, callTool, messageRow, start, tool, TOOL_NAMES, type Ctx } from "./support";
@@ -268,12 +270,13 @@ describe("stdio transport", () => {
   // The stdio server is a separate entry point, so it is driven here as a child
   // process through the package's own `dev:stdio` script rather than over HTTP.
   async function stdioSession(requests: object[]): Promise<{ replies: any[]; stdout: string; stderr: string }> {
+    const dataDir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), `conformance-comm-stdio-${process.pid}-`));
     const child = Bun.spawn([process.execPath, "run", "dev:stdio"], {
       cwd: join(import.meta.dir, "..", "..", "..", "services", "comm"),
       env: {
         PATH: process.env.PATH ?? "",
         HOME: process.env.HOME ?? "",
-        EVERGREEN_DATA_DIR: join(process.env.TMPDIR ?? "/tmp", `conformance-comm-stdio-${process.pid}`),
+        EVERGREEN_DATA_DIR: dataDir,
       },
       stdin: "pipe",
       stdout: "pipe",
@@ -298,13 +301,18 @@ describe("stdio transport", () => {
         if (replies.length >= wanted) break;
       }
     })();
-    for (const request of requests) child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...request })}\n`);
-    child.stdin.flush();
-    await Promise.race([reading, Bun.sleep(15_000)]);
-    child.stdin.end();
-    child.kill();
-    const stderr = await new Response(child.stderr).text();
-    return { replies, stdout, stderr };
+    try {
+      for (const request of requests) child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...request })}\n`);
+      child.stdin.flush();
+      await Promise.race([reading, Bun.sleep(15_000)]);
+      child.stdin.end();
+      child.kill();
+      await child.exited;
+      const stderr = await new Response(child.stderr).text();
+      return { replies, stdout, stderr };
+    } finally {
+      rmSync(dataDir, { recursive: true, force: true });
+    }
   }
 
   test("COMM-R14: the stdio entry point serves the same server and tools, unauthenticated, with a clean stdout", async () => {

@@ -149,8 +149,8 @@ export function renderWorkbenchHtml(): string {
               Select <strong>Run J1–J5</strong> on the left to execute a live Hero Journey and inspect the step-by-step trace and 32-table SQLite state receipt.
             </div>
             <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-              <a class="btn btn-success" href="/workbench/api/acord25-preview.pdf" target="_blank" rel="noopener">Preview Real ACORD 25 COI PDF (%PDF-1.7)</a>
-              <a class="btn btn-primary" href="/workbench/api/documents/DOC-002/pdf" target="_blank" rel="noopener">ECM ACORD 80/90 Application (:3003)</a>
+              <a class="btn btn-success" href="/workbench/api/acord25-preview.pdf" onclick="return openWorkbenchAsset(event, this.href)" target="_blank" rel="noopener">Preview Real ACORD 25 COI PDF (%PDF-1.7)</a>
+              <a class="btn btn-primary" href="/workbench/api/documents/DOC-002/pdf" onclick="return openWorkbenchAsset(event, this.href)" target="_blank" rel="noopener">ECM ACORD 80/90 Application (:3003)</a>
             </div>
           </div>
 

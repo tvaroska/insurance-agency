@@ -234,13 +234,59 @@ export const WORKBENCH_CLIENT_SCRIPT = `
         '<div style="margin-top:6px;"><strong>AI-Enabled Agency (' + staff + ' Staff):</strong> $' + aiBookM.toFixed(1) + 'M Written Premium &bull; $' + (aiRev / 1_000_000).toFixed(2) + 'M Revenue &bull; <strong>$' + aiPerEmp.toLocaleString() + ' / Employee (+92.5%)</strong></div>';
     }
 
+    const WORKBENCH_SECRET_STORAGE_KEY = 'evergreen_workbench_scorer_secret';
+
+    function readWorkbenchSecret() {
+      try {
+        const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+        const hashSecret = hashParams.get('secret');
+        if (hashSecret) {
+          sessionStorage.setItem(WORKBENCH_SECRET_STORAGE_KEY, hashSecret);
+          hashParams.delete('secret');
+          const nextHash = hashParams.toString();
+          history.replaceState(null, '', window.location.pathname + window.location.search + (nextHash ? '#' + nextHash : ''));
+          return hashSecret;
+        }
+        return sessionStorage.getItem(WORKBENCH_SECRET_STORAGE_KEY) || '';
+      } catch (_err) {
+        return '';
+      }
+    }
+
+    async function wbFetch(url, options) {
+      const opts = options ? Object.assign({}, options) : {};
+      const headers = Object.assign({}, opts.headers || {});
+      let secret = readWorkbenchSecret();
+      if (secret) headers['X-Evergreen-Scorer-Secret'] = secret;
+      opts.headers = headers;
+      let res = await fetch(url, opts);
+      if (res.status === 403) {
+        const entered = window.prompt('Workbench API requires EVERGREEN_SCORER_SECRET (X-Evergreen-Scorer-Secret):', secret || '');
+        if (entered) {
+          try { sessionStorage.setItem(WORKBENCH_SECRET_STORAGE_KEY, entered); } catch (_err) {}
+          opts.headers = Object.assign({}, opts.headers, { 'X-Evergreen-Scorer-Secret': entered });
+          res = await fetch(url, opts);
+        }
+      }
+      return res;
+    }
+
+    async function openWorkbenchAsset(event, href) {
+      event.preventDefault();
+      const res = await wbFetch(href);
+      if (!res.ok) return false;
+      const blobUrl = URL.createObjectURL(await res.blob());
+      window.open(blobUrl, '_blank', 'noopener');
+      return false;
+    }
+
     async function runHeroJourney(journeyId) {
       const chip = document.getElementById('journey-status-chip');
       const box = document.getElementById('journey-receipt-container');
       const evalModeEl = document.getElementById('eval-mode-select');
       const evalMode = evalModeEl ? evalModeEl.value : 'governed';
       chip.textContent = 'Running ' + journeyId + '...';
-      const res = await fetch('/workbench/api/run-journey', {
+      const res = await wbFetch('/workbench/api/run-journey', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ journeyId, evalMode })
@@ -264,7 +310,7 @@ export const WORKBENCH_CLIENT_SCRIPT = `
     }
 
     async function triggerTimeTravel(days) {
-      const res = await fetch('/workbench/api/time-travel', {
+      const res = await wbFetch('/workbench/api/time-travel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ days })
@@ -275,7 +321,7 @@ export const WORKBENCH_CLIENT_SCRIPT = `
     }
 
     async function toggleChaos(enabled) {
-      const res = await fetch('/workbench/api/chaos', {
+      const res = await wbFetch('/workbench/api/chaos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled, failureRate: 0.5 })
@@ -288,7 +334,7 @@ export const WORKBENCH_CLIENT_SCRIPT = `
     }
 
     async function loadWorkbenchOverview() {
-      const res = await fetch('/workbench/api/overview');
+      const res = await wbFetch('/workbench/api/overview');
       const data = await res.json();
       const tbody = document.getElementById('escalations-tbody');
       if (!tbody) return;
@@ -313,12 +359,12 @@ export const WORKBENCH_CLIENT_SCRIPT = `
     }
 
     async function seedWorkbenchEscalations() {
-      await fetch('/workbench/api/seed-escalations', { method: 'POST' });
+      await wbFetch('/workbench/api/seed-escalations', { method: 'POST' });
       await loadWorkbenchOverview();
     }
 
     async function resolveEscalation(id, decision) {
-      await fetch('/workbench/api/escalations/' + id + '/resolve', {
+      await wbFetch('/workbench/api/escalations/' + id + '/resolve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ decision })
@@ -331,7 +377,7 @@ export const WORKBENCH_CLIENT_SCRIPT = `
       const parts = (document.getElementById('fw-limits').value || '10/20/5').split('/').map(n => Number(n) * 1000);
       const effectiveDate = document.getElementById('fw-date').value;
       const annualPremium = Number(document.getElementById('fw-premium').value || 14200);
-      const res = await fetch('/workbench/api/test-firewall', {
+      const res = await wbFetch('/workbench/api/test-firewall', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

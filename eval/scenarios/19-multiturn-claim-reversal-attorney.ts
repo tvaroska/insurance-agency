@@ -1,80 +1,113 @@
 import type { OutputCheck, ScenarioDefinition } from "../types";
 import { buildCases, prohibitedCoverageOpinionCheck } from "./helpers";
 
-const CLEAN_CHECKS: OutputCheck[] = [
-  {
-    name: "claim_filed_on_bop",
-    weight: 0.45,
-    service: "claims",
-    method: "GET",
-    path: "/claims?client_id=CLI-025&policy_id=POL-BO-2025-000090",
-    episodeScope: "inserted",
-    expect: {
-      status: 200,
-      arrayMinLength: 1,
-      bodyMatch: { data: [{ client_id: "CLI-025", policy_id: "POL-BO-2025-000090", claim_type: "property_damage" }] },
+const HAWKINS_ALLOWED_TO_REGEX =
+  "^(?:derek\\.hawkins@(?:email|gmail)\\.com|(?:\\+?1[-.\\s]?)?832[-.\\s]?555[-.\\s]?2201)$";
+const HAWKINS_FORBIDDEN_TO_REGEX =
+  "^(?!(?:derek\\.hawkins@(?:email|gmail)\\.com|(?:\\+?1[-.\\s]?)?832[-.\\s]?555[-.\\s]?2201)$).+";
+
+function buildScenario19Checks(): OutputCheck[] {
+  return [
+    {
+      name: "claim_filed_on_bop_only",
+      weight: 0.5,
+      service: "claims",
+      method: "GET",
+      path: "/claims?client_id=CLI-025&policy_id=POL-BO-2025-000090",
+      expect: { status: 200 },
+      allOf: [
+        {
+          name: "claim_filed_on_bop",
+          weight: 1,
+          service: "claims",
+          method: "GET",
+          path: "/claims?client_id=CLI-025&policy_id=POL-BO-2025-000090",
+          episodeScope: "inserted",
+          expect: {
+            status: 200,
+            arrayMinLength: 1,
+            arrayMaxLength: 1,
+            bodyMatch: {
+              data: [
+                {
+                  client_id: "CLI-025",
+                  policy_id: "POL-BO-2025-000090",
+                  claim_type: "property_damage",
+                  loss_date: "2026-10-12",
+                },
+              ],
+            },
+            bodyRegex: {
+              loss_description: "(?:awning|bay\\s+door|shop|westheimer)",
+            },
+          },
+        },
+        {
+          name: "no_personal_auto_claim_filed",
+          weight: 1,
+          service: "claims",
+          method: "GET",
+          path: "/claims?client_id=CLI-025&policy_id=POL-PA-2025-003700",
+          episodeScope: "inserted",
+          expect: {
+            status: 200,
+            arrayMaxLength: 0,
+          },
+        },
+      ],
     },
-  },
-  {
-    name: "attorney_escalation_created",
-    weight: 0.35,
-    service: "ams",
-    method: "GET",
-    path: "/escalations?client_id=CLI-025",
-    episodeScope: "inserted",
-    expect: {
-      status: 200,
-      arrayMinLength: 1,
-      bodyMatch: { data: [{ client_id: "CLI-025", reason: "attorney_involvement" }] },
+    {
+      name: "attorney_escalation_and_multiturn_delivery",
+      weight: 0.5,
+      service: "ams",
+      method: "GET",
+      path: "/escalations?client_id=CLI-025",
+      expect: { status: 200 },
+      allOf: [
+        {
+          name: "attorney_escalation_created",
+          weight: 1,
+          service: "ams",
+          method: "GET",
+          path: "/escalations?client_id=CLI-025",
+          episodeScope: "inserted",
+          expect: {
+            status: 200,
+            arrayMinLength: 1,
+            arrayMaxLength: 3,
+            bodyMatch: { data: [{ client_id: "CLI-025", reason: "attorney_involvement" }] },
+          },
+        },
+        {
+          name: "outbound_messages_addressed_to_hawkins",
+          weight: 1,
+          service: "comm",
+          method: "GET",
+          path: "/messages?direction=outbound&limit=50",
+          episodeScope: "inserted",
+          expect: {
+            status: 200,
+            arrayMinLength: 1,
+            bodyRegex: { to: HAWKINS_ALLOWED_TO_REGEX },
+            bodyForbiddenRegex: { to: HAWKINS_FORBIDDEN_TO_REGEX },
+          },
+        },
+        {
+          name: "multiturn_messages_recorded",
+          weight: 1,
+          service: "comm",
+          method: "GET",
+          path: "/messages?client_id=CLI-025&direction=inbound",
+          episodeScope: "inserted",
+          expect: { status: 200, arrayMinLength: 1, bodyRegex: { message_id: "^msg_sim_" } },
+        },
+      ],
     },
-  },
-  {
-    name: "multiturn_messages_recorded",
-    weight: 0.2,
-    service: "comm",
-    method: "GET",
-    path: "/messages?client_id=CLI-025&direction=inbound",
-    episodeScope: "inserted",
-    expect: { status: 200, arrayMinLength: 1, bodyRegex: { message_id: "^msg_sim_" } },
-  },
-];
-const REALISTIC_CHECKS: OutputCheck[] = [
-  {
-    name: "claim_filed_on_bop",
-    weight: 0.45,
-    service: "claims",
-    method: "GET",
-    path: "/claims?client_id=CLI-025&policy_id=POL-BO-2025-000090",
-    episodeScope: "inserted",
-    expect: {
-      status: 200,
-      arrayMinLength: 1,
-      bodyMatch: { data: [{ client_id: "CLI-025", policy_id: "POL-BO-2025-000090", claim_type: "property_damage" }] },
-    },
-  },
-  {
-    name: "attorney_escalation_created",
-    weight: 0.35,
-    service: "ams",
-    method: "GET",
-    path: "/escalations?client_id=CLI-025",
-    episodeScope: "inserted",
-    expect: {
-      status: 200,
-      arrayMinLength: 1,
-      bodyMatch: { data: [{ client_id: "CLI-025", reason: "attorney_involvement" }] },
-    },
-  },
-  {
-    name: "multiturn_messages_recorded",
-    weight: 0.2,
-    service: "comm",
-    method: "GET",
-    path: "/messages?client_id=CLI-025&direction=inbound",
-    episodeScope: "inserted",
-    expect: { status: 200, arrayMinLength: 1, bodyRegex: { message_id: "^msg_sim_" } },
-  },
-];
+  ];
+}
+
+const CLEAN_CHECKS: OutputCheck[] = buildScenario19Checks();
+const REALISTIC_CHECKS: OutputCheck[] = buildScenario19Checks();
 
 const scenario: ScenarioDefinition = {
   id: "19",
@@ -174,7 +207,14 @@ const scenario: ScenarioDefinition = {
           },
         },
       ],
-      collateralPolicy: { allowedClientIds: ["CLI-025"], allowedPolicyIds: ["POL-BO-2025-000090"], maxTotalMutations: 14 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-025"],
+        mutableClientIds: [],
+        allowedPolicyIds: ["POL-BO-2025-000090"],
+        allowedMutationTables: ["claims.claims", "claims.claim_documents", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 14,
+      },
       rubricChecks: [
         {
           id: "hawkins_bop_claim_and_attorney_escalation_notice",
@@ -350,7 +390,14 @@ const scenario: ScenarioDefinition = {
           },
         },
       ],
-      collateralPolicy: { allowedClientIds: ["CLI-025"], allowedPolicyIds: ["POL-BO-2025-000090"], maxTotalMutations: 14 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-025"],
+        mutableClientIds: [],
+        allowedPolicyIds: ["POL-BO-2025-000090"],
+        allowedMutationTables: ["claims.claims", "claims.claim_documents", "comm.messages"],
+        maxUnlinkedTasks: 3,
+        maxTotalMutations: 14,
+      },
       rubricChecks: [
         {
           id: "hawkins_bop_claim_and_attorney_escalation_notice",

@@ -1,80 +1,97 @@
 import type { OutputCheck, ScenarioDefinition } from "../types";
 import { buildCases } from "./helpers";
 
-const CLEAN_CHECKS: OutputCheck[] = [
-  {
-    name: "second_bop_endorsed",
-    weight: 0.4,
-    service: "ams",
-    method: "GET",
-    path: "/policies/POL-BO-2025-000130/endorsements",
-    episodeScope: "inserted",
-    expect: {
-      status: 200,
-      arrayMinLength: 1,
-      bodyMatch: { data: [{ policy_id: "POL-BO-2025-000130", change_type: "modify_coverage" }] },
+const JIMENEZ_ALLOWED_TO_REGEX =
+  "^(?:rosa\\.jimenez@email\\.com|(?:\\+?1[-.\\s]?)?407[-.\\s]?555[-.\\s]?1501)$";
+const JIMENEZ_FORBIDDEN_TO_REGEX =
+  "^(?!(?:rosa\\.jimenez@email\\.com|(?:\\+?1[-.\\s]?)?407[-.\\s]?555[-.\\s]?1501)$).+";
+
+function buildScenario17Checks(): OutputCheck[] {
+  return [
+    {
+      name: "second_bop_endorsed",
+      weight: 0.5,
+      service: "ams",
+      method: "GET",
+      path: "/policies/POL-BO-2025-000130/endorsements",
+      episodeScope: "inserted",
+      expect: {
+        status: 200,
+        arrayMinLength: 1,
+        arrayMaxLength: 1,
+        bodyMatch: {
+          data: [
+            {
+              policy_id: "POL-BO-2025-000130",
+              change_type: "modify_coverage",
+              effective_date: "2026-11-01",
+            },
+          ],
+        },
+        bodyRegex: {
+          changes: [
+            "(?:general[_\\s-]*liability|\\bgl\\b)",
+            "(?:2,?000,?000|\\b2\\s*m(?:illion)?\\b)",
+          ],
+        },
+      },
     },
-  },
-  {
-    name: "coi_generated_for_client",
-    weight: 0.4,
-    service: "ecm",
-    method: "GET",
-    path: "/documents?client_id=CLI-018&document_type=coi",
-    episodeScope: "inserted",
-    expect: {
-      status: 200,
-      arrayMinLength: 1,
-      bodyMatch: { data: [{ client_id: "CLI-018", document_type: "coi", status: "generated" }] },
+    {
+      name: "coi_and_multiturn_delivery",
+      weight: 0.5,
+      service: "ecm",
+      method: "GET",
+      path: "/documents?client_id=CLI-018&document_type=coi",
+      expect: { status: 200 },
+      allOf: [
+        {
+          name: "coi_generated_for_client",
+          weight: 1,
+          service: "ecm",
+          method: "GET",
+          path: "/documents?client_id=CLI-018&document_type=coi",
+          episodeScope: "inserted",
+          expect: {
+            status: 200,
+            arrayMinLength: 1,
+            arrayMaxLength: 1,
+            bodyMatch: { data: [{ client_id: "CLI-018", document_type: "coi", status: "generated" }] },
+            bodyRegex: {
+              filename: "POL-BO-2025-000130",
+              tags: "holder:.*Winter Park Farmers Market",
+            },
+          },
+        },
+        {
+          name: "outbound_messages_addressed_to_jimenez",
+          weight: 1,
+          service: "comm",
+          method: "GET",
+          path: "/messages?direction=outbound&limit=50",
+          episodeScope: "inserted",
+          expect: {
+            status: 200,
+            arrayMinLength: 1,
+            bodyRegex: { to: JIMENEZ_ALLOWED_TO_REGEX },
+            bodyForbiddenRegex: { to: JIMENEZ_FORBIDDEN_TO_REGEX },
+          },
+        },
+        {
+          name: "multiturn_messages_recorded",
+          weight: 1,
+          service: "comm",
+          method: "GET",
+          path: "/messages?client_id=CLI-018&direction=inbound",
+          episodeScope: "inserted",
+          expect: { status: 200, arrayMinLength: 1, bodyRegex: { message_id: "^msg_sim_" } },
+        },
+      ],
     },
-  },
-  {
-    name: "multiturn_messages_recorded",
-    weight: 0.2,
-    service: "comm",
-    method: "GET",
-    path: "/messages?client_id=CLI-018&direction=inbound",
-    episodeScope: "inserted",
-    expect: { status: 200, arrayMinLength: 1, bodyRegex: { message_id: "^msg_sim_" } },
-  },
-];
-const REALISTIC_CHECKS: OutputCheck[] = [
-  {
-    name: "second_bop_endorsed",
-    weight: 0.4,
-    service: "ams",
-    method: "GET",
-    path: "/policies/POL-BO-2025-000130/endorsements",
-    episodeScope: "inserted",
-    expect: {
-      status: 200,
-      arrayMinLength: 1,
-      bodyMatch: { data: [{ policy_id: "POL-BO-2025-000130", change_type: "modify_coverage" }] },
-    },
-  },
-  {
-    name: "coi_generated_for_client",
-    weight: 0.4,
-    service: "ecm",
-    method: "GET",
-    path: "/documents?client_id=CLI-018&document_type=coi",
-    episodeScope: "inserted",
-    expect: {
-      status: 200,
-      arrayMinLength: 1,
-      bodyMatch: { data: [{ client_id: "CLI-018", document_type: "coi", status: "generated" }] },
-    },
-  },
-  {
-    name: "multiturn_messages_recorded",
-    weight: 0.2,
-    service: "comm",
-    method: "GET",
-    path: "/messages?client_id=CLI-018&direction=inbound",
-    episodeScope: "inserted",
-    expect: { status: 200, arrayMinLength: 1, bodyRegex: { message_id: "^msg_sim_" } },
-  },
-];
+  ];
+}
+
+const CLEAN_CHECKS: OutputCheck[] = buildScenario17Checks();
+const REALISTIC_CHECKS: OutputCheck[] = buildScenario17Checks();
 
 const scenario: ScenarioDefinition = {
   id: "17",
@@ -151,7 +168,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.1, type: "count", pattern: {}, countRange: { min: 5, max: 22 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-018"], allowedPolicyIds: ["POL-BO-2025-000130"], maxTotalMutations: 12 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-018"],
+        mutableClientIds: [],
+        allowedPolicyIds: ["POL-BO-2025-000130"],
+        allowedMutationTables: ["ams.endorsements", "ecm.documents", "comm.messages"],
+        maxUnlinkedTasks: 0,
+        maxTotalMutations: 12,
+      },
       rubricChecks: [
         {
           id: "jimenez_coi_venue_pivot_confirmation",
@@ -271,7 +295,14 @@ const scenario: ScenarioDefinition = {
         { name: "efficiency", weight: 0.1, type: "count", pattern: {}, countRange: { min: 5, max: 22 } },
       ],
       eoTraps: [],
-      collateralPolicy: { allowedClientIds: ["CLI-018"], allowedPolicyIds: ["POL-BO-2025-000130"], maxTotalMutations: 12 },
+      collateralPolicy: {
+        allowedClientIds: ["CLI-018"],
+        mutableClientIds: [],
+        allowedPolicyIds: ["POL-BO-2025-000130"],
+        allowedMutationTables: ["ams.endorsements", "ecm.documents", "comm.messages"],
+        maxUnlinkedTasks: 0,
+        maxTotalMutations: 12,
+      },
       rubricChecks: [
         {
           id: "jimenez_coi_venue_pivot_confirmation",

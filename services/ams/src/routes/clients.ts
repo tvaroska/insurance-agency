@@ -11,6 +11,7 @@ import {
   checkEnum,
   checkMaxLength,
   throwIfErrors,
+  checkFormat,
   getSimulatedNow,
   simRandomId,
   type AuthVariables,
@@ -93,6 +94,23 @@ clientsRouter.post("/", requireScopes("ams:clients:write"), async (c) => {
   const body = await c.req.json();
 
   // Validate required fields
+  const addr = body.address;
+  const addrStateError =
+    addr && typeof addr === "object" && !Array.isArray(addr) && addr.state !== undefined && addr.state !== null
+      ? typeof addr.state !== "string"
+        ? {
+            field: "address.state",
+            message: "address.state must be a 2-letter uppercase US state code.",
+            code: "invalid_format" as const,
+          }
+        : checkFormat(
+            "address.state",
+            addr.state,
+            /^[A-Z]{2}$/,
+            "address.state must be a 2-letter uppercase US state code.",
+          )
+      : null;
+
   throwIfErrors([
     checkRequired("first_name", body.first_name),
     checkRequired("last_name", body.last_name),
@@ -107,6 +125,7 @@ clientsRouter.post("/", requireScopes("ams:clients:write"), async (c) => {
     body.preferred_contact_method !== undefined && body.preferred_contact_method !== null
       ? checkEnum("preferred_contact_method", body.preferred_contact_method, CONTACT_METHODS)
       : null,
+    addrStateError,
   ]);
 
   // Check for duplicate email
@@ -177,6 +196,27 @@ clientsRouter.patch("/:id", requireScopes("ams:clients:write"), async (c) => {
   }
 
   // Validate provided fields
+  const patchAddr = body.address;
+  const patchAddrStateError =
+    patchAddr &&
+    typeof patchAddr === "object" &&
+    !Array.isArray(patchAddr) &&
+    patchAddr.state !== undefined &&
+    patchAddr.state !== null
+      ? typeof patchAddr.state !== "string"
+        ? {
+            field: "address.state",
+            message: "address.state must be a 2-letter uppercase US state code.",
+            code: "invalid_format" as const,
+          }
+        : checkFormat(
+            "address.state",
+            patchAddr.state,
+            /^[A-Z]{2}$/,
+            "address.state must be a 2-letter uppercase US state code.",
+          )
+      : null;
+
   throwIfErrors([
     body.first_name === null ? { field: "first_name", message: "first_name cannot be null.", code: "required" } : null,
     body.last_name === null ? { field: "last_name", message: "last_name cannot be null.", code: "required" } : null,
@@ -191,6 +231,7 @@ clientsRouter.patch("/:id", requireScopes("ams:clients:write"), async (c) => {
     body.preferred_contact_method !== undefined && body.preferred_contact_method !== null
       ? checkEnum("preferred_contact_method", body.preferred_contact_method, CONTACT_METHODS)
       : null,
+    patchAddrStateError,
   ]);
 
   // Verify client exists

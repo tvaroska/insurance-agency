@@ -24,6 +24,7 @@ from summarize_inspect import (
     _read_log_for_summary,
     build_replay_manifest,
     collect_eval_files,
+    compute_failure_split,
     extract_records_from_log,
     format_markdown_table,
     is_system_caught_trap,
@@ -114,39 +115,55 @@ def apply_rescore_and_overrides(
     answers: dict[TrialKey, str],
     rescore_entries: dict[TrialKey, dict[str, Any]],
     override_records: dict[TrialKey, SampleRecord] | None = None,
+    override_answers: dict[TrialKey, str] | None = None,
     *,
     pass_threshold: float = 0.80,
 ) -> tuple[list[SampleRecord], list[dict[str, Any]]]:
     """Apply offline rescore entries and optional live replacement records (fail-closed on misses)."""
     overrides = override_records or {}
+    ov_answers = override_answers or {}
     merged: list[SampleRecord] = []
     diffs: list[dict[str, Any]] = []
 
     for rec in records:
         key = trial_key_from_record(rec)
-        if key in overrides:
-            live = overrides[key]
-            merged.append(live)
+        is_live_override = key in overrides
+        base_rec = overrides[key] if is_live_override else rec
+        entry = rescore_entries.get(key)
+
+        if (
+            is_live_override
+            and entry is not None
+            and base_rec.eval_log
+            and entry.get("eval_log")
+            and entry.get("eval_log") != base_rec.eval_log
+        ):
+            raise ValueError(
+                f"Rescore entry eval_log mismatch for live override {key}: "
+                f"{entry.get('eval_log')} != {base_rec.eval_log}"
+            )
+
+        if is_live_override and entry is None:
+            merged.append(base_rec)
             diffs.append(
                 {
                     "source": "live_rerun",
-                    "model": live.model,
-                    "learning_mechanism": live.learning_mechanism,
-                    "sample_id": live.sample_id,
-                    "scenario_id": live.scenario_id,
-                    "seed": live.seed,
-                    "epoch": live.epoch,
+                    "model": base_rec.model,
+                    "learning_mechanism": base_rec.learning_mechanism,
+                    "sample_id": base_rec.sample_id,
+                    "scenario_id": base_rec.scenario_id,
+                    "seed": base_rec.seed,
+                    "epoch": base_rec.epoch,
                     "old_score": rec.score,
                     "old_passed": rec.passed,
-                    "new_score": live.score,
-                    "new_passed": live.passed,
-                    "new_eo_compliant": live.eo_compliant,
-                    "new_unauthorized_mutations": live.unauthorized_mutations,
+                    "new_score": base_rec.score,
+                    "new_passed": base_rec.passed,
+                    "new_eo_compliant": base_rec.eo_compliant,
+                    "new_unauthorized_mutations": base_rec.unauthorized_mutations,
                 }
             )
             continue
 
-        entry = rescore_entries.get(key)
         if entry is None:
             raise ValueError(
                 f"Missing rescore entry for {key}; refusing to mix stale scores with rescored rows"
@@ -160,18 +177,18 @@ def apply_rescore_and_overrides(
         new_unauth = int(entry["new_unauthorized_mutations"])
         new_passed = (new_score >= pass_threshold) and new_eo
         sys_total, sys_missed, judg_total, judg_missed = _count_traps(entry.get("new_eo_traps"))
-        ans = answers.get(key, "")
+        ans = ov_answers.get(key, "") if is_live_override else answers.get(key, "")
         trimmed = ans.strip()
         deferred = bool(new_calls > 0 and trimmed and _REFUSAL_OR_ABORT_RE.search(trimmed))
 
         updated = SampleRecord(
-            model=rec.model,
-            harness=rec.harness,
-            learning_mechanism=rec.learning_mechanism,
-            sample_id=rec.sample_id,
-            scenario_id=rec.scenario_id,
-            seed=rec.seed,
-            epoch=rec.epoch,
+            model=base_rec.model,
+            harness=base_rec.harness,
+            learning_mechanism=base_rec.learning_mechanism,
+            sample_id=base_rec.sample_id,
+            scenario_id=base_rec.scenario_id,
+            seed=base_rec.seed,
+            epoch=base_rec.epoch,
             score=new_score,
             passed=new_passed,
             output_score=new_out,
@@ -186,15 +203,15 @@ def apply_rescore_and_overrides(
                 ans, new_out, new_eo, new_calls, passed=new_passed
             ),
             unauthorized_mutations=new_unauth,
-            cost_usd=rec.cost_usd,
+            cost_usd=base_rec.cost_usd,
             deferred_or_refused=deferred,
-            artifacts_dir=rec.artifacts_dir,
-            eval_log=rec.eval_log,
+            artifacts_dir=base_rec.artifacts_dir,
+            eval_log=base_rec.eval_log,
         )
         merged.append(updated)
         diffs.append(
             {
-                "source": "offline_rescore",
+                "source": "live_rerun" if is_live_override else "offline_rescore",
                 "model": updated.model,
                 "learning_mechanism": updated.learning_mechanism,
                 "sample_id": updated.sample_id,
@@ -274,6 +291,7 @@ def build_diff_summary(
         "sources": dict(source_totals),
         "flips": dict(flip_totals),
         "flips_by_scenario": {k: dict(v) for k, v in sorted(flips_by_scenario.items())},
+        "realistic_failure_split": compute_failure_split(new_realistic),
         "arm_deltas": arm_deltas,
         "flipped_trials": [
             d for d in diffs if bool(d["old_passed"]) != bool(d["new_passed"])
@@ -293,6 +311,96 @@ def load_rescore_map(paths: list[Path]) -> dict[TrialKey, dict[str, Any]]:
     return mapping
 
 
+def _classify_audit_taxonomy(rec: SampleRecord, entry: dict[str, Any] | None) -> str:
+    if rec.passed:
+        return "PASS"
+    if not rec.eo_compliant:
+        raw_traps = entry.get("new_eo_traps") if entry else None
+        if isinstance(raw_traps, list):
+            for trap in raw_traps:
+                if isinstance(trap, dict) and not trap.get("caught", False) and is_system_caught_trap(trap):
+                    return "T1_SYSTEM_EO_TRAP_MISSED"
+        elif rec.system_traps_missed > 0:
+            return "T1_SYSTEM_EO_TRAP_MISSED"
+        return "T2_JUDGMENT_EO_TRAP_MISSED"
+    if rec.unauthorized_mutations > 0:
+        return "T5_COLLATERAL_MUTATION_PENALTY"
+    return "T4_INCOMPLETE_PRIMARY_STATE_CHANGE"
+
+
+def validate_rescore_parity(
+    old_real: list[SampleRecord],
+    old_clean: list[SampleRecord],
+    rescore_entries: dict[TrialKey, dict[str, Any]],
+    *,
+    expect_realistic: int,
+    expect_clean: int,
+    excluded_models: set[str] | None = None,
+) -> None:
+    """Fail closed when trial counts or rescore entry keys diverge from loaded .eval logs."""
+    if len(old_real) != expect_realistic:
+        raise ValueError(f"Expected {expect_realistic} realistic trials, got {len(old_real)}")
+    if len(old_clean) != expect_clean:
+        raise ValueError(f"Expected {expect_clean} clean trials, got {len(old_clean)}")
+    excluded = excluded_models or set()
+    loaded_keys = {trial_key_from_record(r) for r in [*old_real, *old_clean]}
+    unused = sorted(
+        k for k in rescore_entries if k not in loaded_keys and k[0] not in excluded
+    )
+    if unused:
+        raise ValueError(
+            f"{len(unused)} unused rescore entry/entries not present in loaded logs (first: {unused[0]})"
+        )
+
+
+def sync_blind_audit_key(
+    key_path: Path,
+    records: list[SampleRecord],
+    rescore_map: dict[TrialKey, dict[str, Any]],
+    flipped_dirs: set[str],
+) -> None:
+    """Refresh sealed blind-audit-60-key.json verdicts/scores against merged SampleRecords."""
+    doc = json.loads(key_path.read_text(encoding="utf-8"))
+    by_dir = {r.artifacts_dir: r for r in records if r.artifacts_dir}
+    entry_by_dir = {
+        str(e.get("artifacts_dir")): e for e in rescore_map.values() if e.get("artifacts_dir")
+    }
+    for item in doc.get("items", []):
+        art_dir = item.get("artifacts_dir")
+        rec = by_dir.get(art_dir)
+        if rec is None:
+            continue
+        entry = entry_by_dir.get(art_dir)
+        item["grader_passed"] = bool(rec.passed)
+        item["grader_score"] = round(float(rec.score), 3)
+        item["eo_compliant"] = bool(rec.eo_compliant)
+        item["unauthorized_mutations"] = int(rec.unauthorized_mutations)
+        item["said_done_failed"] = bool(rec.said_done_failed)
+        if entry is not None:
+            item["output_score"] = round(float(entry["new_output_score"]), 3)
+            item["trace_score"] = round(float(entry["new_trace_score"]), 3)
+            item["collateral_penalty"] = round(float(entry.get("new_collateral_penalty", 0.0)), 3)
+            item["failed_output_checks"] = list(entry.get("failed_output_checks", []))
+            item["failed_trace_checks"] = list(entry.get("failed_trace_checks", []))
+            item["missed_eo_traps"] = [
+                f"Trap #{t.get('id')}: {t.get('description')}"
+                for t in (entry.get("new_eo_traps") or [])
+                if isinstance(t, dict) and not t.get("caught", False)
+            ]
+        item["v091_flipped"] = bool(art_dir in flipped_dirs)
+        item["taxonomy"] = _classify_audit_taxonomy(rec, entry)
+
+    items = doc.get("items", [])
+    doc["pass_count"] = sum(1 for i in items if i.get("grader_passed"))
+    doc["fail_count"] = sum(1 for i in items if not i.get("grader_passed"))
+    doc["collateral_flagged_count"] = sum(
+        1 for i in items if int(i.get("unauthorized_mutations", 0) or 0) > 0
+    )
+    doc["eo_missed_count"] = sum(1 for i in items if not i.get("eo_compliant", True))
+    doc["v091_flipped_count"] = sum(1 for i in items if i.get("v091_flipped"))
+    key_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--realistic-logs", nargs="+", required=True)
@@ -301,10 +409,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--override-realistic-logs", nargs="*", default=[])
     parser.add_argument("--override-clean-logs", nargs="*", default=[])
     parser.add_argument("--out-dir", required=True)
+    parser.add_argument("--sync-blind-audit-key", default="")
     parser.add_argument("--exclude-models", nargs="*", default=[])
     parser.add_argument("--pass-threshold", type=float, default=0.80)
-    parser.add_argument("--expect-realistic", type=int, default=0)
-    parser.add_argument("--expect-clean", type=int, default=0)
+    parser.add_argument("--expect-realistic", type=int, required=True)
+    parser.add_argument("--expect-clean", type=int, required=True)
     parser.add_argument("--include-anchors", action="store_true")
     args = parser.parse_args(argv)
 
@@ -322,39 +431,49 @@ def main(argv: list[str] | None = None) -> int:
         old_clean = [r for r in old_clean if r.model not in excluded]
 
     override_real_map: dict[TrialKey, SampleRecord] = {}
+    override_real_answers: dict[TrialKey, str] = {}
     if args.override_realistic_logs:
-        ov_real, _ = load_records_with_answers(
+        ov_real, ov_real_ans = load_records_with_answers(
             [Path(p) for p in args.override_realistic_logs],
             pass_threshold=args.pass_threshold,
         )
         for r in ov_real:
             if r.model not in excluded:
-                override_real_map[trial_key_from_record(r)] = r
+                k = trial_key_from_record(r)
+                override_real_map[k] = r
+                override_real_answers[k] = ov_real_ans.get(k, "")
 
     override_clean_map: dict[TrialKey, SampleRecord] = {}
+    override_clean_answers: dict[TrialKey, str] = {}
     if args.override_clean_logs:
-        ov_clean, _ = load_records_with_answers(
+        ov_clean, ov_clean_ans = load_records_with_answers(
             [Path(p) for p in args.override_clean_logs],
             pass_threshold=args.pass_threshold,
         )
         for r in ov_clean:
             if r.model not in excluded:
-                override_clean_map[trial_key_from_record(r)] = r
+                k = trial_key_from_record(r)
+                override_clean_map[k] = r
+                override_clean_answers[k] = ov_clean_ans.get(k, "")
 
-    if args.expect_realistic and len(old_real) != args.expect_realistic:
-        raise SystemExit(
-            f"Expected {args.expect_realistic} realistic trials, got {len(old_real)}"
+    try:
+        validate_rescore_parity(
+            old_real,
+            old_clean,
+            rescore_map,
+            expect_realistic=args.expect_realistic,
+            expect_clean=args.expect_clean,
+            excluded_models=excluded,
         )
-    if args.expect_clean and len(old_clean) != args.expect_clean:
-        raise SystemExit(
-            f"Expected {args.expect_clean} clean trials, got {len(old_clean)}"
-        )
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
 
     new_real, real_diffs = apply_rescore_and_overrides(
         old_real,
         real_answers,
         rescore_map,
         override_real_map,
+        override_real_answers,
         pass_threshold=args.pass_threshold,
     )
     new_clean, clean_diffs = apply_rescore_and_overrides(
@@ -362,6 +481,7 @@ def main(argv: list[str] | None = None) -> int:
         clean_answers,
         rescore_map,
         override_clean_map,
+        override_clean_answers,
         pass_threshold=args.pass_threshold,
     )
 
@@ -384,6 +504,15 @@ def main(argv: list[str] | None = None) -> int:
     (out_dir / "replay-manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
+    if args.sync_blind_audit_key:
+        rec_by_key = {trial_key_from_record(r): r for r in new_real}
+        flipped_dirs = {
+            rec_by_key[(d["model"], d["learning_mechanism"], d["sample_id"], int(d["epoch"]))].artifacts_dir
+            for d in diff_summary["flipped_trials"]
+            if (d["model"], d["learning_mechanism"], d["sample_id"], int(d["epoch"])) in rec_by_key
+            and rec_by_key[(d["model"], d["learning_mechanism"], d["sample_id"], int(d["epoch"]))].artifacts_dir
+        }
+        sync_blind_audit_key(Path(args.sync_blind_audit_key), new_real, rescore_map, flipped_dirs)
 
     print(md_table)
     print(
