@@ -11,11 +11,14 @@
     "typecheck": "rc=0; for cfg in tsconfig.json packages/shared/tsconfig.json services/*/tsconfig.json services/*/tsconfig.ui.json; do bunx tsc --noEmit -p \"$cfg\" || rc=1; done; exit $rc"
   },
   "devDependencies": {
-    "@types/bun": "^1.2.4",
-    "typescript": "^5.7.3"
+    "@types/bun": "^1.4.5",
+    "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@prisma/adapter-libsql": "^7.8.0",
-    "yaml": "^2.8.3"
+    "@prisma/adapter-libsql": "^7.10.1",
+    "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "effect": "^3.22.1"
   }
 }

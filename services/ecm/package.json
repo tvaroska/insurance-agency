@@ -13,9 +13,9 @@
   },
   "dependencies": {
     "@evergreen/shared": "workspace:*",
-    "@prisma/client": "^7.8.0",
-    "hono": "^4.7.4",
+    "@prisma/client": "^7.10.1",
+    "hono": "^4.13.23",
     "pdf-lib": "^1.17.1",
-    "prisma": "^7.8.0"
+    "prisma": "^7.10.1"
   }
 }
