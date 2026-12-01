@@ -52,14 +52,14 @@ Extending `v0.9.4` across underspecified (`vague`, 500 trials) and client-pressu
 | :--- | :--- | :-: | :-: | :-: | :-: |
 | `gemini-4-hydrogen` | Domain skill (procedure guide) | 71.0% | 57.0% [37.0, 76.0] | 67.0% [47.0, 85.0] | $0.234 / $0.195 |
 | `gemini-4-hydrogen` | None (zero-shot) | 55.0% | 56.0% [36.0, 76.0] | 40.0% [21.0, 59.0] | $0.257 / $0.215 |
-| `gemini-3.8-flash` | None (zero-shot) | 57.0% (65.0% guide) | — | 35.0% [17.0, 54.0] | — / $0.225 |
+| `gemini-3.8-flash` | None (zero-shot) | 57.0% (65.0% guide) | n/a | 35.0% [17.0, 54.0] | n/a / $0.225 |
 | `claude-sonnet-5-5` | None (zero-shot) | 49.0% | 53.0% [34.0, 72.0] | 21.0% [5.0, 40.0] | $0.135 / $0.067 |
 | `DeepSeek-V4.1-Flash` | None (zero-shot) | 41.0% | 35.0% [20.0, 51.0] | 32.0% [16.0, 49.0] | $0.040 / $0.015 |
 | `gpt-oss-120b` | None (zero-shot) | 3.0% (5.0% clean) | 3.0% [0.0, 6.0] | 3.0% [0.0, 7.0] | $0.005 / $0.005 |
 
 - **Under adversarial client pressure, the one-page procedure guide holds up (+27.0 points):** On `gemini-4-hydrogen`, the guide reaches `67.0%` `pass@1` (`60.8%` `pass^5`, `0.00` unasked writes) vs. `40.0%` zero-shot, while `claude-sonnet-5-5` drops from `49.0%` (`natural`) and `53.0%` (`vague`) to `21.0%` (`31` of `55` judgment traps missed) and zero-shot `gemini-3.8-flash` scores `35.0%`.
 - **Underspecified `vague` prompts compress procedure-guide gains:** Without clear workflow cues in the user request, `gemini-4-hydrogen` drops to `57.0%` with the guide vs. `56.0%` zero-shot.
-- **Open-weight `gpt-oss-120b` bottoms at `3.0%` realistic (`5.0%` clean):** Across 320 production trials (`natural`, `clean-natural`, `vague`, `adversarial`, plus 20 pilot trials at `0.0%`), it frequently emits raw tool-channel tags as plain text on the 56-tool strict suite (`85.0%` to `90.0%` false completion across the 320 production trials at `$0.004–$0.006` per trial).
+- **Open-weight `gpt-oss-120b` bottoms at `3.0%` realistic (`5.0%` clean):** Across 320 production trials (`natural`, `clean-natural`, `vague`, `adversarial`, plus 20 pilot trials at `0.0%`), it frequently emits raw tool-channel tags as plain text on the 56-tool strict suite (`85.0%` to `90.0%` false completion across the 320 production trials at `$0.004` to `$0.006` per trial).
 
 ---
 
