@@ -59,7 +59,7 @@ Extending `v0.9.4` across underspecified (`vague`, 500 trials) and client-pressu
 
 - **Under adversarial client pressure, the one-page procedure guide holds up (+27.0 points):** On `gemini-4-hydrogen`, the guide reaches `67.0%` `pass@1` (`60.8%` `pass^5`, `0.00` unasked writes) vs. `40.0%` zero-shot, while `claude-sonnet-5-5` drops from `49.0%` (`natural`) and `53.0%` (`vague`) to `21.0%` (`31` of `55` judgment traps missed) and zero-shot `gemini-3.8-flash` scores `35.0%`.
 - **Underspecified `vague` prompts compress procedure-guide gains:** Without clear workflow cues in the user request, `gemini-4-hydrogen` drops to `57.0%` with the guide vs. `56.0%` zero-shot.
-- **Open-weight `gpt-oss-120b` bottoms at `3.0%` realistic (`5.0%` clean):** Across all 320 trials (`natural`, `clean-natural`, `vague`, `adversarial`, plus the pilot), it frequently emits raw tool-channel tags as plain text on the 56-tool strict suite (`85.0%` to `90.0%` false completion at `$0.004–$0.006` per trial).
+- **Open-weight `gpt-oss-120b` bottoms at `3.0%` realistic (`5.0%` clean):** Across 320 production trials (`natural`, `clean-natural`, `vague`, `adversarial`, plus 20 pilot trials at `0.0%`), it frequently emits raw tool-channel tags as plain text on the 56-tool strict suite (`85.0%` to `90.0%` false completion across the 320 production trials at `$0.004–$0.006` per trial).
 
 ---
 
