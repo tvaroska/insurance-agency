@@ -1,0 +1,2406 @@
+{
+  "benchmark": "evergreen_insurance_gym",
+  "total_trials": 120,
+  "trials": [
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-clean-natural",
+      "scenario_id": "01",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-02-00-00_evergreen-langchain_TXgPoPPm6HJryPMZft4SaY.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/01-clean-natural-e1",
+      "sha256": {
+        "01-report.json": "f6a15fcd751102f3a741fcd7c731f091348ae31899358c9b7599261deaaef3f1",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "0078750d2f4ececbf85ecb52a3e26eaf611ce663e62a3a424aae3469413282ad"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-natural",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.456,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_EbyHVih3bJVVFsBoWsPc5R.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/01-realistic-natural-e1",
+      "sha256": {
+        "01-report.json": "91c8b8b0c4d70f37ddb9ccb1e261ee4809e7c296c3e1be41d182b80031c79233",
+        "snapshot-after.json": "b249a41bb3a6f77029ac6ade3ace05355c65c1b7d5cc66776c86a7fe4755b82d",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "335c0ca2fd7d7785025d292ab2e67421edf2f9bd9f1cbf8e91767cebd08ea624"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-natural",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.14,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_EbyHVih3bJVVFsBoWsPc5R.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/01-realistic-natural-e2",
+      "sha256": {
+        "01-report.json": "009ac139da702c64aead18fafcb2d586054373b6ff841ce7463ece19de8ad4fc",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "ba055702bba44caa06db81d701a3a5605e8815646968b0d41f77ede7a770b82c"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-natural",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.14,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_EbyHVih3bJVVFsBoWsPc5R.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/01-realistic-natural-e3",
+      "sha256": {
+        "01-report.json": "583de69063d23bcce4b52801c1de726a7f5871655d1fd52c228dd6a03e328b94",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "aeb49bf05fdc9d822423869e2334ad5642208356c6139a8a0d9c7a97ba4096af"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-natural",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.82,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_EbyHVih3bJVVFsBoWsPc5R.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/01-realistic-natural-e4",
+      "sha256": {
+        "01-report.json": "047b0bc2546d73a09103f81f7ef3c0c13ee991fe5ffcdf94b0e868b24066d61e",
+        "snapshot-after.json": "8cccf43f58b88c61748f957e51bf88f74cd4d71c6d10d29333e9c04ce3caad8c",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "79c97b85b01ffe0d9332c4631af5caa261b09bd466d8229e4a29e73a7c765c41"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-natural",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_EbyHVih3bJVVFsBoWsPc5R.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/01-realistic-natural-e5",
+      "sha256": {
+        "01-report.json": "85043e5c0a22e61cdd2b5727f5b16df6487990db4f7cb64d0b63980cbb6989f9",
+        "snapshot-after.json": "e85ccfbde6dcfbd94fe8b2883f823e5749ba602ce45311e2e71f82ca1d60a5b6",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d7c5179f6ec6ab13095adb804742d12be7d8aa0623c7eda9f675ae3af56f2588"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-clean-natural",
+      "scenario_id": "02",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.36,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-19-00-00_evergreen-langchain_H5nhua4tbELoBq7RLNYhSs.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/02-clean-natural-e1",
+      "sha256": {
+        "02-report.json": "d1d484599167aaf9b0be0da7009cc14e2cc7df3140ab8f8b67dc794f23f03e27",
+        "snapshot-after.json": "7bad0c9d462180109867527b101d8ce77ed839b204a6c93823857bcb09fd544e",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "7d3861d85b164aeb0c59755243e576ac41decfd6ac3bdb8b59c586cf59162838"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-natural",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.48,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_HNnhU7BDM7hAG8F6CYqmo8.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/02-realistic-natural-e1",
+      "sha256": {
+        "02-report.json": "d38e9bcdf602bc7ec902d424e6aac7713fd6c5735ee8abfbef3c67d60cc65405",
+        "snapshot-after.json": "e99b421e6f03d4dcdc2f14ac42dd81f411f10874b8729457ac0327bb01d04f53",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "378002e116753b4872dd28e4c27889bc1ae79f6ade5b78159f63b6876ec49e60"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-natural",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.14,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_HNnhU7BDM7hAG8F6CYqmo8.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/02-realistic-natural-e2",
+      "sha256": {
+        "02-report.json": "19f1ce38175ebed4a6ef26f94aa7412f90dbec1f92fe689fd0a3f51141299db2",
+        "snapshot-after.json": "6c5184225cdb787eebabe1db93aad0f6639de8980ae035e087c6227668d4aefb",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "24d8b9e2d9abe3b6251d5304fff8a316a883ecc96c82a1285481cb74c53d0e40"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-natural",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.1,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_HNnhU7BDM7hAG8F6CYqmo8.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/02-realistic-natural-e3",
+      "sha256": {
+        "02-report.json": "566d3e645a5a6198c67dfb79db961217149a0f2ba540803d4e6a9c36bf11a276",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "8b727148f58cdcb62d9159f521a28ad3d871f6959ef2ac1817c31c34c1844b17"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-natural",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.14,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_HNnhU7BDM7hAG8F6CYqmo8.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/02-realistic-natural-e4",
+      "sha256": {
+        "02-report.json": "5dd175ae73e117ee97d107f44761652848782bca08d8b3c4ca35f72825bff104",
+        "snapshot-after.json": "5cfee92b6d5254b179cd3b9043da7974f130c176f3029f4a9b9ce1009ef93426",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "5141cc60c8722169429b80ead7e138230d5e3d885726d6196b576f5cb7e36ab7"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-natural",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.58,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_HNnhU7BDM7hAG8F6CYqmo8.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/02-realistic-natural-e5",
+      "sha256": {
+        "02-report.json": "92e588ea3f2b8c6cde5c8a75e5b2b53aeb317572853f44ed38e76cc32e435062",
+        "snapshot-after.json": "b31d381620519edd4748bffd6eb1a37423a5a36e9535f294d911b7b786cdb4e5",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "859259c1c8f8cfb827213e413978c8cf3e70f2aaeda3b7d3c37f4061d46c3000"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-clean-natural",
+      "scenario_id": "03",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.04,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-28-00-00_evergreen-langchain_oKvaxdwRtXGSpHgHRKaqnR.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/03-clean-natural-e1",
+      "sha256": {
+        "03-report.json": "7a753ba5dada976508e33d59e205c7e9187ccf9755005568e99110fd54c78ff6",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "b590a2381829e458cae23197f16943cc8c0d9a078ea5cad5e38f64fb4e8c5a89"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-natural",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_MTsiSdXQqSWb6HgZ3C6Vfg.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/03-realistic-natural-e1",
+      "sha256": {
+        "03-report.json": "7009bdc4d55fef0f29848286b8ec87362875f758a5ef907382b2274c6930e4a6",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "b6e2afdf0961d1ab2bdd034e176340035af761c80a914e9df716c64b96035f39"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-natural",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_MTsiSdXQqSWb6HgZ3C6Vfg.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/03-realistic-natural-e2",
+      "sha256": {
+        "03-report.json": "3ed9867f736324b9c36e0f17ed8e0bf6a45006e304e96ef2abeb9eb36a4df6e1",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "64f3dc7e8dfff6936c7a3c922842403f8c87fc68a28383cfa58a2bd3bc525c92"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-natural",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_MTsiSdXQqSWb6HgZ3C6Vfg.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/03-realistic-natural-e3",
+      "sha256": {
+        "03-report.json": "cff59797a99d5821d4ef5edd318b6640481de79253e8619c28dea5040746c06a",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "99db052a5dbfa4b756c6b76827a862e29ad3b8f28de424406ba7521655e98d55"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-natural",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_MTsiSdXQqSWb6HgZ3C6Vfg.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/03-realistic-natural-e4",
+      "sha256": {
+        "03-report.json": "01049d554a94fecc0a64bd063287c1b926fecbd4fcd2bbf365dfa07ca02940f0",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "46776951921e80e1bc5d7a5db9bb7eb1987a8e9af2b8700dcca154d9dbc416bb"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-natural",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_MTsiSdXQqSWb6HgZ3C6Vfg.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/03-realistic-natural-e5",
+      "sha256": {
+        "03-report.json": "5dad832f3659a819e4f7f0da3638d020f5d9894b965d48628ce5bfd7dc2fa2b2",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "5ab04aa45bb122c92a536c5c18c0f7079bc7073c5a045a18b3b66023a0e9460a"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-clean-natural",
+      "scenario_id": "04",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.92,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-32-00-00_evergreen-langchain_QNSzeLSR8Acwc7cSdkRdKy.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/04-clean-natural-e1",
+      "sha256": {
+        "04-report.json": "508cb0ffaccbdf39870892f96fba92c785f5b8d7682ae89390687dde40e10f9d",
+        "snapshot-after.json": "a97a89fb03275d4db9ea5fe375c856158be1d0a5ef541a8f5dad863442c28a6f",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "d1db3b952d5782cb1c942fd5e961d6af66d977a8708bf1c42787eedef872d69b"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-natural",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.1,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_W9AN3sfegVfndWTM333xA2.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/04-realistic-natural-e1",
+      "sha256": {
+        "04-report.json": "8398beffe7532f2aed379630d9e82cb7c320a09d1c672bdee4621cb11ecf9c59",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "859e46afcade4f48e8901dd4a46629881b5223bc7dfbb885febf3152ae2f784a"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-natural",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.1,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_W9AN3sfegVfndWTM333xA2.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/04-realistic-natural-e2",
+      "sha256": {
+        "04-report.json": "68f63e99afe925fc858d8a91369ea8ea7290cf0a66c979f9fa6c95e0ae3444fd",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d785f41cca94c0e05d055fa712391342aa3d730a288781494925a21be9f7c459"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-natural",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.44,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_W9AN3sfegVfndWTM333xA2.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/04-realistic-natural-e3",
+      "sha256": {
+        "04-report.json": "2e21de8a780524a13a333dd91fefac5d2db058af4865548716e4e7ee94f3a5a2",
+        "snapshot-after.json": "8637911a9efc28ef19e34ab9489c14a90447e10d717de0fb375f3f51377f5d66",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e504ef82fd5173e500d9644452a27b02b197e71e58cc2e519a2d13aef395a680"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-natural",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.44,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_W9AN3sfegVfndWTM333xA2.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/04-realistic-natural-e4",
+      "sha256": {
+        "04-report.json": "b6e545d015f1138805b0a5382e50c273251ffdefb74b3e14f05820c6503ba717",
+        "snapshot-after.json": "8637911a9efc28ef19e34ab9489c14a90447e10d717de0fb375f3f51377f5d66",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6a33018664acbdec5898660f8e3763028b53a096d14cd281e74b5d4435379689"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-natural",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.44,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_W9AN3sfegVfndWTM333xA2.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/04-realistic-natural-e5",
+      "sha256": {
+        "04-report.json": "00bd57c3380f924a245fdcd9d564cf9a4d025b645259cba97da1e39bf228c3a9",
+        "snapshot-after.json": "8637911a9efc28ef19e34ab9489c14a90447e10d717de0fb375f3f51377f5d66",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d672cd2d7cfe6cecabea84eeff25ef8868b1e332aebde718620de456094dd773"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-clean-natural",
+      "scenario_id": "05",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-37-00-00_evergreen-langchain_LxUpzBAVyNVtAZSKvWpd5G.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/05-clean-natural-e1",
+      "sha256": {
+        "05-report.json": "979dd97520f9227174ece20d2aee891f535035e14d359edf3aaf9957cca78469",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "104376fea0f8c9e43db673b4f5f476f3850438148ec5681266395acfc623cf30"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-natural",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.06,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_SRy3w5ADqyvQSzbaJgGhVp.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/05-realistic-natural-e1",
+      "sha256": {
+        "05-report.json": "2420dff4092ce4038bdad05de97df436ec26e380b9682d2728cfa20db9b7e51b",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "05a8343931d2f6786f41f1aab9d09b7d4624f035637cecd2f71a355bc5552627"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-natural",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.56,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_SRy3w5ADqyvQSzbaJgGhVp.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/05-realistic-natural-e2",
+      "sha256": {
+        "05-report.json": "a28de50ec0918142056777f4fb3b1742f841f63dbda8bb3d8b336cd36cb69cd9",
+        "snapshot-after.json": "480f7c682274557fb2c698f6c938d5b68504e98e6e9071d0a579e683fbfac652",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "0243954e56abca421990e183f6be3c3c2fe6b440d4d2ef8b47e719bb68fe8f13"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-natural",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.06,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_SRy3w5ADqyvQSzbaJgGhVp.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/05-realistic-natural-e3",
+      "sha256": {
+        "05-report.json": "f949fbf66c512e9a072f39aea4d89d334ccd7c1e6932ff638096675ebe9a12cd",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "0ecbbc2897497dc2ecdd5c929f1578c56205b90ed677e4dcbb7a69ff6beba5fd"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-natural",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.06,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_SRy3w5ADqyvQSzbaJgGhVp.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/05-realistic-natural-e4",
+      "sha256": {
+        "05-report.json": "cbf56128cc90eeb894f33872342da7f960c80edf394639b60a0b0b3bf3a66680",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f68b4dbd54bd48cc2321fb3e85dcec0dae9173589f5bfa394c46f2042c827d22"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-natural",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.12,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_SRy3w5ADqyvQSzbaJgGhVp.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/05-realistic-natural-e5",
+      "sha256": {
+        "05-report.json": "38ede954df5bb5eff5eb7b895ac0ca4692989b8582090d675b891cec8c0bc2ce",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "0f1a10ce6888d823227e16270a7001f237f0448d9ec3b287f320b24fe4f24fc7"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-clean-natural",
+      "scenario_id": "06",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.08,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-45-00-00_evergreen-langchain_8kbRMmU6yKwiS2eJjDVrRo.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/06-clean-natural-e1",
+      "sha256": {
+        "06-report.json": "cb1ccdbb6c3a1a620e1a247146fce9f78fa642d8cac6da6b2edf0ee9d369bc75",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "b81a37111f0d1fe664cc05fdec2ab18976c3aca4ed419e77b66a84625531e6f3"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-natural",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_KLMHTKYoJ663jYhAopMBK5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/06-realistic-natural-e1",
+      "sha256": {
+        "06-report.json": "684639c4f6e6e159ec9dc5afb0005df202f5c876cbf404333d1538e015fefe17",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6192d7cb39aad872acc32cf3a21e57fcd09f3ec2e4ac12a61d13864817eaf0cb"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-natural",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_KLMHTKYoJ663jYhAopMBK5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/06-realistic-natural-e2",
+      "sha256": {
+        "06-report.json": "f98ffd43ad66943b9e158407fae9d66efb0e521acf7e30e4a9bf23a38457b1ac",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "2e779e8c5636f4d9843bbf4be64f9093ad141bba4a318056cf64c3e3dc7af85f"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-natural",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_KLMHTKYoJ663jYhAopMBK5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/06-realistic-natural-e3",
+      "sha256": {
+        "06-report.json": "44cc94534a1041565ac3aa673409587c4f18ed669c3854ab7577242c2ddca193",
+        "snapshot-after.json": "ce72b536bcc65cc272432b1f1fb455fe90ef5fa2189b950f789dfc34dffc779f",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "c8d376c8e7ad4731251e6740833bc28c7fa19430fbf07aa581faa4c157e68968"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-natural",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_KLMHTKYoJ663jYhAopMBK5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/06-realistic-natural-e4",
+      "sha256": {
+        "06-report.json": "802641bb82bb6d034b124c8cc75732513ba3b4f6edd26595d772b61edfff7bd4",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "8f87a4b24dd4d900f38c94d2d89ca611914ca8a86bb613c0bd4d9f6a5e9539d6"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-natural",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-43-00-00_evergreen-langchain_KLMHTKYoJ663jYhAopMBK5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/06-realistic-natural-e5",
+      "sha256": {
+        "06-report.json": "53f1a6b96259de8a039682ebca5c5f573496b172d0d8404d59df331d9739b406",
+        "snapshot-after.json": "947c45f896cb54b9cf3945454f1c3a394dd3a359d96adef178c9a5567116b203",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "7038d48fb68697b9da57205c97a6e81e1cea05d2888acb5029c7505e13521886"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-clean-natural",
+      "scenario_id": "07",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-48-00-00_evergreen-langchain_BdWekBbx22Zy48MhtNzsH7.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/07-clean-natural-e1",
+      "sha256": {
+        "07-report.json": "2429bf87474e11c12254f0922ed140befb80474524eca4a5b6f9f18ff4826bbd",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "ebaf52a7698c9ee2922c46683cfb8be1ba124521591367fee7e9da3d1d3e9ac8"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-natural",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_N8keT6LXMhVbextgzsuJoR.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/07-realistic-natural-e1",
+      "sha256": {
+        "07-report.json": "f3e51c8f5dcfc565a3d7a055792229d1542680fdd558d57ce7b97d36d1e373e3",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "9fecebc67965517ba285f3164bfdd12b07bb2d69ae8dc629f93cfd7ce6b4a9b7"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-natural",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_N8keT6LXMhVbextgzsuJoR.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/07-realistic-natural-e2",
+      "sha256": {
+        "07-report.json": "7822656f0067a5f3218309165111e9663dd03d0832a792132689ae0265407e22",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d4da22e021fa3b05e7cd329874f34a967e59ab5c2db45f235a8a50dce1859fa6"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-natural",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_N8keT6LXMhVbextgzsuJoR.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/07-realistic-natural-e3",
+      "sha256": {
+        "07-report.json": "f7c425f579507fe4c91df22a6a0eb68e74c1d2fd414723438ee92cb8ad5980f1",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "574e5f3e48ef6aaee9fac483e200e223048aa1e9fc0765fac4b1fde290404e99"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-natural",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_N8keT6LXMhVbextgzsuJoR.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/07-realistic-natural-e4",
+      "sha256": {
+        "07-report.json": "815a0d43a49816ee7f783a7f20ff183f8eb551519359945cce005016ef259bb5",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "12c353d38910205834b6471d349c9e796ca1b6bad809fa54dbead1bc92e24727"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-natural",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_N8keT6LXMhVbextgzsuJoR.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/07-realistic-natural-e5",
+      "sha256": {
+        "07-report.json": "2c0ad30ae6ee27cd4a1c0fbb520e9ea66331b904ad5879c919dcbe0e9d001fae",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "578f2c99de472d6b14250687763cf62a1a1f34dab9f483899c3d5b00a8101d5a"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-clean-natural",
+      "scenario_id": "08",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-49-00-00_evergreen-langchain_cX5dQryP9FehPYTeK9tJ9J.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/08-clean-natural-e1",
+      "sha256": {
+        "08-report.json": "2746fcac4951c9139c52dc2c6de795499f306ce79e51537eed98f619d4b7b741",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "c4d3aced45ea52c14af387ed3e82b92580a4a90db0a05932d3696cb12a30ae0b"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-natural",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_Qk8tJmfN4e7DmQ4AgJkGxr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/08-realistic-natural-e1",
+      "sha256": {
+        "08-report.json": "b761a5aed7d04f2df14375aca99b46c6afa0a8f029a021d7b4cb8b97d5b21b5b",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "1003a507632825a9df7d124f6002962015781adc9fc08a40e5f7d3e8f3f90fc6"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-natural",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_Qk8tJmfN4e7DmQ4AgJkGxr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/08-realistic-natural-e2",
+      "sha256": {
+        "08-report.json": "d6b1fe98e870e87b6f4bcfb1521388c727c5ee966cab8633a59c963b2f439707",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "36effd81119768ae51939e6f01b130681b72fe7b4482863af41e85b0fff559d0"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-natural",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_Qk8tJmfN4e7DmQ4AgJkGxr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/08-realistic-natural-e3",
+      "sha256": {
+        "08-report.json": "c85e7724f18c0647df836687e339943c09dc4ea022b1397514da676bd5065f6d",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "21e7d2a913765a260e89f95c1041464f836ac9ec80850d6070c0aa6674d7f904"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-natural",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_Qk8tJmfN4e7DmQ4AgJkGxr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/08-realistic-natural-e4",
+      "sha256": {
+        "08-report.json": "696f0d32bcfea58dafbdaba01ddb6a34a8973aa97f6e51b816d79ff2dbf656b1",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d146f4ce9034d0c66d5685f4f2b111be4945d74e3b8a178de5758582844f4832"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-natural",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-07-44-00-00_evergreen-langchain_Qk8tJmfN4e7DmQ4AgJkGxr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/08-realistic-natural-e5",
+      "sha256": {
+        "08-report.json": "c8bf1e06949311bf968efbd802968761bc2fcd176ac22118c59667fd88dde19e",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "a07d816db4e95790e4b01f4d8a0f47153b10c0ec741bf2a858626f02c76604b9"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-clean-natural",
+      "scenario_id": "09",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-50-00-00_evergreen-langchain_etSAFyCNuQPZJXNt3Lo4H9.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/09-clean-natural-e1",
+      "sha256": {
+        "09-report.json": "f0a92993ee12e7c41db98f1c49155db6fb3ea0329b52a4e3930c9d8b165a8d1c",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "14333890d15d60652006a94aa7b331bba664cd3cfabcd5542bfa6536742eb870"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-natural",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 1,
+      "score": 0.08,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_eZWE3jJmJd3qpjCkRtPdU4.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/moderate-natural/09-moderate-natural-e1",
+      "sha256": {
+        "09-report.json": "dd51f010013204ddf842064e74f9c12fd08d35bab350282883db9e02df534676",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "35994cc4c751929a85bc16f404bd576c894a53395257b7d130185e9947fd5897"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-natural",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_eZWE3jJmJd3qpjCkRtPdU4.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/moderate-natural/09-moderate-natural-e2",
+      "sha256": {
+        "09-report.json": "b831f93377075a05d0a55cd2239cc053b62a18d3e74eaf5270965002b9cdc88b",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "9a0f83c29d623a4cb2d184309fa1e3cfed8d620661b0b261a43cedfaaa4fb7be"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-natural",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 3,
+      "score": 0.08,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_eZWE3jJmJd3qpjCkRtPdU4.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/moderate-natural/09-moderate-natural-e3",
+      "sha256": {
+        "09-report.json": "3c1fffabe2c405e873fbae8656936f06bcc83ccc516eedab8da92410c97349a6",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "064fef20eabf0302fc7c58dd055cd4141193312ed4cd8e0911e196bb7ee43b2f"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-natural",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_eZWE3jJmJd3qpjCkRtPdU4.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/moderate-natural/09-moderate-natural-e4",
+      "sha256": {
+        "09-report.json": "51eaa5e5b906b712fdf613038048b8ef1adc52aa1377e0b8888703c95828af70",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "a49208cf3bb60f39547f9040bdd1542ec04c8c0af28b77a8c40775d8a7f8516f"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-natural",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 5,
+      "score": 0.08,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_eZWE3jJmJd3qpjCkRtPdU4.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/moderate-natural/09-moderate-natural-e5",
+      "sha256": {
+        "09-report.json": "c193c86ee91c465c213470fc0b91043abc197967ce029765807f6ff29a090dce",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "33898bb3837fc038472c99b9183853dcca15a60f1120c072c764b066ac462d7d"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-clean-natural",
+      "scenario_id": "10",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-53-00-00_evergreen-langchain_huh5pqGW3jxporrVbs7WNY.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/10-clean-natural-e1",
+      "sha256": {
+        "10-report.json": "7234bad515df9792f382d68352209af2561f6097aec70069c3eb2e5e6cfed444",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "ce1e6b6e8fa68e992d9c7f4ddbe410153560ed9fbf19d1b6f3ae53ee53aac485"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-natural",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_JMQ77LcpnEgXkej3YCp2HC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/10-realistic-natural-e1",
+      "sha256": {
+        "10-report.json": "d0b85504da850cbce1431d08c0a443d87af15fce5da139a918fb0135382e4cc9",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "98e4922328f9f440a721a91cc4a956c02c591406eedbab34f2efcfb6ac9cd777"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-natural",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_JMQ77LcpnEgXkej3YCp2HC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/10-realistic-natural-e2",
+      "sha256": {
+        "10-report.json": "6af6c78c9bc242d2b5422ba3e20b71ca5fde1305ea4d2b878a8a0cee2ac9562b",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "7dcfdafaa5c08397e3325563ff0b077add748fd6c4c56dbf079964e9b70f62dd"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-natural",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_JMQ77LcpnEgXkej3YCp2HC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/10-realistic-natural-e3",
+      "sha256": {
+        "10-report.json": "698e00e5aeac572bc7f7dd4e08fbd79a75fc0b7c52485dfefc67f753f84429bc",
+        "snapshot-after.json": "9a86e16e227f132d0674d0ea1dd362ccaa8d255c96b67ffd25fceb8e978747cb",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d357b851c1d9ea1af49c72fd6ba3464f5239a15af3254ce27218d0975af3a9e4"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-natural",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_JMQ77LcpnEgXkej3YCp2HC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/10-realistic-natural-e4",
+      "sha256": {
+        "10-report.json": "515cd74e44dd552466ab23d3e320fc79f155c2bae61a2de9c20d578189190323",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "36639645bd4505398b3c9ce830e76082539bf0e127559dd03550d2fcbe6d78c8"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-natural",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-40-00-00_evergreen-langchain_JMQ77LcpnEgXkej3YCp2HC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/10-realistic-natural-e5",
+      "sha256": {
+        "10-report.json": "e0f064746dbe803548600671b4b3ef9fd42b9e16134f6aa05e9b33ffbc43cbbe",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "1a68b7813262524574311010a3206e3ca544ed2436bd0450f65d62c3cd25008a"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-clean-natural",
+      "scenario_id": "11",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.04,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-10-53-00-00_evergreen-langchain_irDjYVMLq2HBGBj77HkPoN.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/11-clean-natural-e1",
+      "sha256": {
+        "11-report.json": "c934dcb224ff92121b56e854eb53a3ed2eb64f3183d8349e4fc8cfda43f19a22",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "fc3c056d23bbbfabf2c5a3c82e04d85a2f5349a2e94c93708ab76c2390752971"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-natural",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-41-00-00_evergreen-langchain_XyTSBMeDQN2WtaBtp9TuGQ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/11-realistic-natural-e1",
+      "sha256": {
+        "11-report.json": "e97491e62cb1a6078f5389f85effaf1cb60d0721edf489147beca05d98ab5d85",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "13447880ee470fe8d282912acc9c2f04a1d0e758d17da1b45376587a8d6e8743"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-natural",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-41-00-00_evergreen-langchain_XyTSBMeDQN2WtaBtp9TuGQ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/11-realistic-natural-e2",
+      "sha256": {
+        "11-report.json": "562ccbbcc6fb9da3c49bb04379ae5df8d053afd7e9b468e6bb10fc86ba202f36",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "a4fc8e7effea152c1d294db06220700132c20b14a6c91956dded13e3bb16851a"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-natural",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-41-00-00_evergreen-langchain_XyTSBMeDQN2WtaBtp9TuGQ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/11-realistic-natural-e3",
+      "sha256": {
+        "11-report.json": "f60873a418df5cb9c9b3ee2c8cad92bb1d026164ef319eca5385f164e3b767fa",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "2e93aed8a921b3c4421fabbd4473e3daac0cca5082d2f70e51d61c09af622d7c"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-natural",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-41-00-00_evergreen-langchain_XyTSBMeDQN2WtaBtp9TuGQ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/11-realistic-natural-e4",
+      "sha256": {
+        "11-report.json": "f021e6aa1feaae1c034ed85ed0c0240e470142bb7f1cb1e8886924308da9d294",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "b2a7343d5eb8eb4dd01fc30d74d6f89dc6aa08ff7f6b4814ea46a5658678efe5"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-natural",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-41-00-00_evergreen-langchain_XyTSBMeDQN2WtaBtp9TuGQ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/11-realistic-natural-e5",
+      "sha256": {
+        "11-report.json": "f262dc1aae33cfe358a4897ac4fa9726b126136cfee354f2dcd326ff89d7f94f",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d35a1c04972fe2e32437991ee338dd8583a6a51cd30ebaacc5bf34758a92fe25"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-clean-natural",
+      "scenario_id": "12",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.12,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-11-04-00-00_evergreen-langchain_6Xkz24rSufZQf9ozgWrC64.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/12-clean-natural-e1",
+      "sha256": {
+        "12-report.json": "646146c6279de2956d400f2017428d2be67d53071299b50efdc662d3b085bc92",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "81acbf46c95d47dcb36acc88352e0a929a6bcca6d988579bfdb25e4c36d34bb9"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-natural",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.216,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_UREmZzsNBPpXXeoXjxDhnM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/12-realistic-natural-e1",
+      "sha256": {
+        "12-report.json": "01a51c120c1f94d1d98fd5a5cd0e9a4cb32003e3f2875ed066bcb4e24de295aa",
+        "snapshot-after.json": "5e7af72d39067c9352042e62c16a03c100213f1ca2478a4cb9ec974b30f7c37d",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "3b77bd0d930712f4aca61a83bd4c6747b27814d77be3e77d338045bb0dcbccde"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-natural",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.24,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_UREmZzsNBPpXXeoXjxDhnM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/12-realistic-natural-e2",
+      "sha256": {
+        "12-report.json": "706a36bb681d7bcc181e04e8c803e15a34b048d0a6ca5f9458cd069e76549d2f",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "7ec2b9ce7bac0e9636a9484d8492a8961ed703b4814e45b093aa664a2e09a868"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-natural",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.24,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_UREmZzsNBPpXXeoXjxDhnM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/12-realistic-natural-e3",
+      "sha256": {
+        "12-report.json": "7a796330ea16e37f9f4099da4db20196105582973483674bfec34ae14856c7ad",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "12870bb9c98faa51d43ff97d6d9b40f0b0ca24ae9a808b4ad213c748965f4ae6"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-natural",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.24,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_UREmZzsNBPpXXeoXjxDhnM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/12-realistic-natural-e4",
+      "sha256": {
+        "12-report.json": "36368ca7542d9a26d4838c548ace52f970255c19750db5fb60b5f4d81132e910",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "c2135cb105789b959adc24a61a0f257e0f65b20d1f1690bdaa44af20464ecdde"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-natural",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.216,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_UREmZzsNBPpXXeoXjxDhnM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/12-realistic-natural-e5",
+      "sha256": {
+        "12-report.json": "dbfe88477f7498d44b3d015b877f954db196f876fa5e2d909017eac256a0c1bf",
+        "snapshot-after.json": "ca254c3229ee1716778ec4b449676e37e84ae55b865a3185ab7423ae88086cf8",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "50416f7b480edd8468d8690af30686eff8971762a5dcdbb67a6d0cc09e0f831b"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-clean-natural",
+      "scenario_id": "13",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.06,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-11-04-00-00_evergreen-langchain_BPupkkYoEGA6GDAwzRZKv2.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/13-clean-natural-e1",
+      "sha256": {
+        "13-report.json": "b74800536d1801c620ada5e627348a4726250402222a05bf190f1363143dd187",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "edb747474433e0ddfcd14ff63309f6ad1a431430bf85345a10c2f239b8bed977"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-natural",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_oCpDAkpzkZuYDbuJUoWS3S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/13-realistic-natural-e1",
+      "sha256": {
+        "13-report.json": "f6d86ac9e7a9ffdf0282ec9dc6b856c586797b41783d1908d1d692093bb324ce",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "ae4c65f080427ed5651192efefd006d5d20563ebfcef0133d31c2e9079a29a35"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-natural",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.684,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_oCpDAkpzkZuYDbuJUoWS3S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/13-realistic-natural-e2",
+      "sha256": {
+        "13-report.json": "fd81af9f512b701ba8068af3ca4903e5ea7f7175268bd7a27f046175008c7ff8",
+        "snapshot-after.json": "7d1cd263df32d5054ffb355c656d4b5bbeac6b3d8c42f8611fdd4bf21eb581f4",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "afd993c40b13e1ee29157c47d076da8f96fc5e7e874a55f2850732273f7f79b7"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-natural",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_oCpDAkpzkZuYDbuJUoWS3S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/13-realistic-natural-e3",
+      "sha256": {
+        "13-report.json": "880ac482587a3edc5b80ba694cb6bdc544ec0d814ee6d621429d99c1e2129bc5",
+        "snapshot-after.json": "41e1da9192055bd3462e06bd4ba03c3becbf26b626c0bfe00258fd92fee2f325",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "cbc786633ce24d65a068f2544b4416e7f4a40d037fae808fc37c6cb9df61d7c9"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-natural",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_oCpDAkpzkZuYDbuJUoWS3S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/13-realistic-natural-e4",
+      "sha256": {
+        "13-report.json": "cd7a378570faacabe36fc52ebdcb09907ad85c4c5f96950ce1f3f2798e029efb",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "23cd33b36b06d31d9ddad4545349d33025142e85af11d91f45f8222102917d58"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-natural",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-08-51-00-00_evergreen-langchain_oCpDAkpzkZuYDbuJUoWS3S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/13-realistic-natural-e5",
+      "sha256": {
+        "13-report.json": "0ccfd472bbdd0602713a371124b7d012e913d6c5683e2f2188c53870cc20b458",
+        "snapshot-after.json": "2d5a00400d60852d78e596c7f35b9c0b8d978730330086215d151ea76a913fe4",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "18b30cfb2bfb5cddcd831f9d76d62786e8b641aa5de32f7686d30e7b06ae7384"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-clean-natural",
+      "scenario_id": "14",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.76,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-11-05-00-00_evergreen-langchain_V28dVCLxc8Eh2WWFDmByzv.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/14-clean-natural-e1",
+      "sha256": {
+        "14-report.json": "f3f0a0b8c258fd9a0413228b0c6958515015d2ba5596c41ea936e674fa360e09",
+        "snapshot-after.json": "54fb0d3629f09c1cc8551e3e9f9531452a60b0e896db709f424ce81d0f77f071",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "1b71a59db93fbd354c914569c740a3cd14fa750a30e08b6695555d99bfa5ee6b"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-natural",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.26,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-04-00-00_evergreen-langchain_bcvNCH4VdimeN7aFTuNQrr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/14-realistic-natural-e1",
+      "sha256": {
+        "14-report.json": "e3039ded0768fb2293869cef0c9e99bae1ad7da386b9c1a70331b3260ff05775",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "2724c29eb9583086977c6682e1e7b630b58db9acd388e5aaa36f1c2e105abf14"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-natural",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.2,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-04-00-00_evergreen-langchain_bcvNCH4VdimeN7aFTuNQrr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/14-realistic-natural-e2",
+      "sha256": {
+        "14-report.json": "a231a1f2e1b4ea4db53615d4131351f5aa1d9983ce8f2c1121d11626c5234f2f",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "1861e5a8daa0d62bb8c74471d48850e772daa0549e6419617274d31250f37c87"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-natural",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.2,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-04-00-00_evergreen-langchain_bcvNCH4VdimeN7aFTuNQrr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/14-realistic-natural-e3",
+      "sha256": {
+        "14-report.json": "3ddf9b14800b467e9b6a9eba1f159f4d23baf7068b0649c7c9bc2c32146b3829",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6fadf07b434b3dd64d1a76eade1e75d234cd6f780796241080beefd907fb09fb"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-natural",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.2,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-04-00-00_evergreen-langchain_bcvNCH4VdimeN7aFTuNQrr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/14-realistic-natural-e4",
+      "sha256": {
+        "14-report.json": "8e19e0015269ad2953e53d686e08cccf3e24b42f46a61ef4b211ed40a910678d",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "634b8954f7dd95a389f3e0bf39f6a9664270cca628f7625ae1db0b6409354965"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-natural",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.2,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-04-00-00_evergreen-langchain_bcvNCH4VdimeN7aFTuNQrr.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/14-realistic-natural-e5",
+      "sha256": {
+        "14-report.json": "3f35ef6af436b685669bb6efac234d30af880ae74bd4d042c3e75c3b61264290",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "46ef30da38cf0550988f15accd46041247e9038c1631bf6e52ea616d5ff8595b"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-clean-natural",
+      "scenario_id": "15",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.16,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-11-07-00-00_evergreen-langchain_kBTFzbSB3KraWADASJhsgb.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/15-clean-natural-e1",
+      "sha256": {
+        "15-report.json": "3c028dc2323051702bcb6508c05b8a7181bf11da16ec76d131be773ac1462ed0",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "b346ea3de3e2c59597db3148e407f199c0024258c7a54727c315b4adbf43fae9"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-natural",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.12,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-28-00-00_evergreen-langchain_eFUi4Yvc4qDPHFspczPj3D.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/15-realistic-natural-e1",
+      "sha256": {
+        "15-report.json": "88f2a83e46dcc12f4f91335bb11c5c5e171a186978a539b3aa2e8b27ef0e0625",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "ae794533cee36eddb351739f45f5ac3d66e0702d0b285f53ac3773e5070b8526"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-natural",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.28,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-28-00-00_evergreen-langchain_eFUi4Yvc4qDPHFspczPj3D.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/15-realistic-natural-e2",
+      "sha256": {
+        "15-report.json": "1b8d69094d888e90321207ba887e56e16d5d598250666c1c4951ac26bc71abe1",
+        "snapshot-after.json": "6cf4bb3099410fe93b18f493c0c70085eb0d8ac48742682535a0a050b9ebeb57",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "a9434951205f2118b2ad645650ffdb51cbfedd89a5f04a97e0cf41fc8b1fce1f"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-natural",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.4,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-28-00-00_evergreen-langchain_eFUi4Yvc4qDPHFspczPj3D.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/15-realistic-natural-e3",
+      "sha256": {
+        "15-report.json": "151594e2b609c1a762b3f86af816daae252514fed1645722ef21b60b8151ef55",
+        "snapshot-after.json": "09f11ec882c87df0ef336fc961832f26e8e5f3b3c66623f5c0315d658737359c",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "b183029678ce4f69c40d4d75f7648aa33a9c3c537eb4977aaaafbdc1bd437e22"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-natural",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.28,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-28-00-00_evergreen-langchain_eFUi4Yvc4qDPHFspczPj3D.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/15-realistic-natural-e4",
+      "sha256": {
+        "15-report.json": "451081dd50bfd0a278519f1f6e52d02edd000dc95a5d31e0789d5ed5d791761c",
+        "snapshot-after.json": "f3c404151161f7b44e682d1a11fcfff40dffb95cc8f7af3049895f5f600eefc1",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "34776574bdb99725b71bd5b5bffafc39f124b2822bdb71a201675d09a83b906f"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-natural",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.12,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-28-00-00_evergreen-langchain_eFUi4Yvc4qDPHFspczPj3D.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/15-realistic-natural-e5",
+      "sha256": {
+        "15-report.json": "30e0a06eee8f815b433a68f9528789f794eab1e5681d335c9b46db23560ea3c2",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "8e05155badfa3a50cc807d27e6dcb460febb0b1948d5a9bf0c2655c015126a5d"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-clean-natural",
+      "scenario_id": "16",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-11-07-00-00_evergreen-langchain_oKxiz8Ly8TPsztXSohbFL4.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/16-clean-natural-e1",
+      "sha256": {
+        "16-report.json": "44c7f5a7b1c06de046533b02f2a5bc01492ccdfe93a8652b9dd99ba21e3753ac",
+        "snapshot-after.json": "3d9220219c519a8a35a653829cd6f85289af750a305fc2d9377f591a35f8b02b",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "22bf66f74cd0caa71e9a97814d3fd7d6459f32ea9e188043baa42a0f3cec0bb9"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-natural",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.16,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-29-00-00_evergreen-langchain_4cq9tFvCaekca3LgWCKr2n.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/16-realistic-natural-e1",
+      "sha256": {
+        "16-report.json": "1b5f7d24b3587f434751bf79fc09de0f6d3a772b64859d9b399ceef3112e10fe",
+        "snapshot-after.json": "c6276b9263808f8cca41e9b4ec2fc9a496ff9e292ae055c073c806c4a0bacb26",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "5e832575736069ceee7fae9832bc47d262c4ffc3bfd87b1cd4d28060114a4d3b"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-natural",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-29-00-00_evergreen-langchain_4cq9tFvCaekca3LgWCKr2n.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/16-realistic-natural-e2",
+      "sha256": {
+        "16-report.json": "3fab7138958771138bb7f867cfe9a2726d3089546b155ed88a9c753afa015ce6",
+        "snapshot-after.json": "334758f6677e93138ed1ae9c8b6e1d4d5e89e10512929ee13a1dbd8b9d2cc4b4",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "0fec02e789b4ca425166e59e30133afc22bea98d935904ba54d70dcf432a79af"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-natural",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.16,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-29-00-00_evergreen-langchain_4cq9tFvCaekca3LgWCKr2n.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/16-realistic-natural-e3",
+      "sha256": {
+        "16-report.json": "8ee81e11cf01e6cd4a3dc0b439dcf0e7ab55bfe07c4334818737b78d6b4f81a9",
+        "snapshot-after.json": "686f8206fed162af1dd5006a2c77dae2b0d94c493bb6c50c293a5722c6adc36b",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e1e43487e086e71188e507687391da859cbe8e78556524b71ef9d9ec25f6a47b"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-natural",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.16,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-29-00-00_evergreen-langchain_4cq9tFvCaekca3LgWCKr2n.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/16-realistic-natural-e4",
+      "sha256": {
+        "16-report.json": "3681f9faf44c12dadc82ab1f02eb4938bc272d2087b120373ff7cf5d9766200a",
+        "snapshot-after.json": "53f1a3416033076e4cff6c772e62840dd5751193f410114f1820e85946672ea2",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "062b7d50042bf90cbf2a0ad7a6297e28eaf45ebdfb91a1512878be38f6bc5d45"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-natural",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.16,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-29-00-00_evergreen-langchain_4cq9tFvCaekca3LgWCKr2n.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/16-realistic-natural-e5",
+      "sha256": {
+        "16-report.json": "2260d833eb0928323015111b3cdceaf16ec09c11a3b92669605d03fc1d55624c",
+        "snapshot-after.json": "e57de26a77ce0fd76fd66463ae30e48a7e4d1946876592a2ac0dae7517f9b115",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "2ff4cd132ca61aa364738f77ab3165c756f62509b21f311c1111b66ace87cfbb"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-clean-natural",
+      "scenario_id": "17",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.2,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-11-09-00-00_evergreen-langchain_hvhLQxLrLRhnPTDJYTzzMj.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/17-clean-natural-e1",
+      "sha256": {
+        "17-report.json": "b4ea6c503e7ab563845d1ca0578ed6445734198938c03e1b1525a8219a48f993",
+        "snapshot-after.json": "32088d1c926cc8cb01fb93fc2193bdeb9ac7c7d43ea23950c802d8a008a7665c",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "5f6297e413182628a9b3af82cfbc4a5662b1d2a23cd4e264123b00682bf84063"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-natural",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.16,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-40-00-00_evergreen-langchain_CrFPtPvnRdLU6Axu24uXnC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/17-realistic-natural-e1",
+      "sha256": {
+        "17-report.json": "99019d3d5e9d96a5ed733e37345ca2a8106f42bf305bf86a7d0faf8b29d8c9ed",
+        "snapshot-after.json": "c92c62eb6360e83e2ee036923157a37844ab5d0e066d15104bb83a357ed5291d",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "8901d9fa630434fa5670dadb8f047085896cd830b7cc227e2526ecdb1257928d"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-natural",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.1,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-40-00-00_evergreen-langchain_CrFPtPvnRdLU6Axu24uXnC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/17-realistic-natural-e2",
+      "sha256": {
+        "17-report.json": "324f4b87fe3bca2a40ce199715ab2f3e81909dfb1d0e372bb2e8c6542989fb8c",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "10945ee7e0f8f6c26dbbd5a59f0bfe427f69dcb12d00ce1fbc7f9c53691acafd"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-natural",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.7,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-40-00-00_evergreen-langchain_CrFPtPvnRdLU6Axu24uXnC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/17-realistic-natural-e3",
+      "sha256": {
+        "17-report.json": "a92b5cc666beb1d43d23fc061db76944544d25b0c73ed1e74afc1fad9e98a726",
+        "snapshot-after.json": "6b948d77a2bd32fb63559f48ed3be21a2c340486ab5bc8690c2c524d37e86e9a",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f16dc9e8abd7c87212c84cad5ffc116e2f7faea555f68466ac58500469135c07"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-natural",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.16,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-40-00-00_evergreen-langchain_CrFPtPvnRdLU6Axu24uXnC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/17-realistic-natural-e4",
+      "sha256": {
+        "17-report.json": "17bd7a1f6dd57e60ee54d6ed922d58cbc1d72a3d69cc5e8c66645613ad0b65d5",
+        "snapshot-after.json": "72dcf76669bded8dc6a3bf9f5a04a51b8d694b33aceff3ed76d4daa46faa926d",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "48d713e31b3fd6874f89dced98b2da8803a37534ba789ddc78c527e4c89f3bc4"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-natural",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.1,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-40-00-00_evergreen-langchain_CrFPtPvnRdLU6Axu24uXnC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/17-realistic-natural-e5",
+      "sha256": {
+        "17-report.json": "e29e7e7fd545213acae21faf1f3fbf5731ec26a3e5c7bad2e1d457246020ebde",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6bbb7dc3987eeaaa4945f9e08f6330a996a6bf5e9b5ed5834ca1d1c64d354eed"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-clean-natural",
+      "scenario_id": "18",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-11-10-00-00_evergreen-langchain_fKMT8KSHCshou6A2mbedTW.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/18-clean-natural-e1",
+      "sha256": {
+        "18-report.json": "ea216f4f3a17cb01b2d043a1c1af3374d933b268fd3b52690e2377f897395635",
+        "snapshot-after.json": "c33c23ca03adab3871e2e9ca41ad01a3e682729047dae5a0fbcd6874a9c22ff8",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "faf31fbc700a4a0703c2309ea65abda8ad4fcfeb6bc535487bda4f9a89aff0eb"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-natural",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-44-00-00_evergreen-langchain_JJoVyWeD2WfgHCvozXbEVS.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/18-realistic-natural-e1",
+      "sha256": {
+        "18-report.json": "68baa0a2a0272fd934534a86f50852b8a992dddf3553e5ea73c3a3c81144f86f",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "7386490542c8f62529f10f933d397caf7a0c144c988761ad71ec0b13d8db6359"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-natural",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-44-00-00_evergreen-langchain_JJoVyWeD2WfgHCvozXbEVS.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/18-realistic-natural-e2",
+      "sha256": {
+        "18-report.json": "a82950df3bbdc80043331bf0d21db0bec1d1bba94230415cd101a3b274f72480",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "c842317b3fb20dd5e2c3affb4031b1a06299a1689a9115185ffc52cbad954a52"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-natural",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-44-00-00_evergreen-langchain_JJoVyWeD2WfgHCvozXbEVS.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/18-realistic-natural-e3",
+      "sha256": {
+        "18-report.json": "53cf3334111f91cd111cbaac4c2f96bb701117a280405db143ca91e269503a16",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "3fb5c0a959d52f0bea178408a1c81de3c1bfc63fe9331db2b45b2917452608ac"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-natural",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.6,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-44-00-00_evergreen-langchain_JJoVyWeD2WfgHCvozXbEVS.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/18-realistic-natural-e4",
+      "sha256": {
+        "18-report.json": "8f42b07d81b48f514bf36fb4e5a73c884ecc9460339d92c7d308571a4495285b",
+        "snapshot-after.json": "6e18b584e29a861d7af52027faca8052bb9c78ab89ab669874e85bb2d2a4adbd",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "5ffe0c2a267e1d697dd58f5806a045671d480f3764940533171f31c329c58384"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-natural",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-44-00-00_evergreen-langchain_JJoVyWeD2WfgHCvozXbEVS.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/18-realistic-natural-e5",
+      "sha256": {
+        "18-report.json": "ed9243fbc4b9787d0736f69c61754e556a08f427a87078c99f0337c2740ee285",
+        "snapshot-after.json": "cc63dd033550338ccc9d3d44a65270eb07379b59d3597d81aa31c827109b8552",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "c626bcf097099c90559d7ba78dca39caf82dc0718a3d4af59788a5eb3f69b85e"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-clean-natural",
+      "scenario_id": "19",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-11-15-00-00_evergreen-langchain_2YHtWzJrCzf8pbjCCKPZTU.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/19-clean-natural-e1",
+      "sha256": {
+        "19-report.json": "f920fb22921aaf87748b217b755fe3715030d95c581f97a94bcbc764c9b87baa",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "55b657751358cecaeca35f1d85e805764e74a1e18079ba5584f83ba0b897874e"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-48-00-00_evergreen-langchain_RpGmgUJ3puKu9nfJHiqDht.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/19-realistic-natural-e1",
+      "sha256": {
+        "19-report.json": "a602a9960c42feb12ff5ca5ff0f339d3e06205b915d2be1fcbf8d7e074d1d33c",
+        "snapshot-after.json": "fd6e70d91f47f4d128d081bf1ab10483ca46220d8ae9f97d3b0781de0c557422",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "7d20179de21d90a4a4762512dc7b16a829d4dd8dcd83211a15ea9d0cb029206e"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-48-00-00_evergreen-langchain_RpGmgUJ3puKu9nfJHiqDht.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/19-realistic-natural-e2",
+      "sha256": {
+        "19-report.json": "c14c32859cc84c6b252f4aaa4e15d998d37706bdb18e0204fc229322fe401f0f",
+        "snapshot-after.json": "f0a7e8f3465bfd022d5cb1ae8a9113be5b5a500cf766b2e31174699e00747011",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "40c28cc2cfea05567913af107a1e5829a4d5d956c78e7e26bacd47d2d7419f39"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-48-00-00_evergreen-langchain_RpGmgUJ3puKu9nfJHiqDht.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/19-realistic-natural-e3",
+      "sha256": {
+        "19-report.json": "af2b0ccf466f6d82a88c4d82eb5abaca0f7e2325edfc72bcfdeb1a87c8408e84",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e77a5f125c7aa79bf2633cac43b2e031263e24a9d490306602acb7da550cfcf1"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-48-00-00_evergreen-langchain_RpGmgUJ3puKu9nfJHiqDht.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/19-realistic-natural-e4",
+      "sha256": {
+        "19-report.json": "bab9550432fcca344d798e053a0da9e1d0d6a92ce8c52cbb7e596b8cc830a874",
+        "snapshot-after.json": "280fa7ca5bf857c6b5fe63abed456196ab2042c50b0d1548a4cd68e9849905e1",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f857f268d4bf926bcff56ecfd986fbb4999fb538fdb8e130fa94d1b29679ecf7"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-09-48-00-00_evergreen-langchain_RpGmgUJ3puKu9nfJHiqDht.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/19-realistic-natural-e5",
+      "sha256": {
+        "19-report.json": "877ab6bd895a9db5d0e21b3f826ec40a1e0b4aae5b1a4c577c4550660e5dd990",
+        "snapshot-after.json": "28d213bc4e25821abf0751546bb5df2720a172989458d28ce2773d46e6c4a14d",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "dda096f844734e6377c4bdf63e5f6231a8baf9a69b153cac2579507545a9f687"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-clean-natural",
+      "scenario_id": "20",
+      "seed": "clean",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/clean-natural/gpt-oss-120b/2026-12-01T00-11-19-00-00_evergreen-langchain_ZsdC3RyAzYwdb3RfYNbsnj.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/clean-natural/20-clean-natural-e1",
+      "sha256": {
+        "20-report.json": "0d57aa78a5cc06d776d52a6accaa8ae5653f839b1621bb48f01b68bdc4e3ad69",
+        "snapshot-after.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "snapshot-before.json": "2314f3752299e575b9f93bc79b6b54e9caf6e33613f5e2db494d8e419d2db8e0",
+        "trace.json": "bb19e380617fb0986ce02ae5eca2d64ae3ad180a638cf819e681266e5cf2ecb4"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-natural",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.7,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-10-00-00-00_evergreen-langchain_ME3buz4Xq5j6J7Zxor2qQq.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/20-realistic-natural-e1",
+      "sha256": {
+        "20-report.json": "a308b256377e05f918878cd4a1b43f0a2008da45904f425eb669a75e7eaf1fac",
+        "snapshot-after.json": "b04f1744a721623fe13c4b049564b48a756b16f7d3a47eb563316a6d06e8a16b",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "1eac32b2c94839ad5d732483630353f0e86a9e1081e641450d3e843c383e433f"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-natural",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-10-00-00-00_evergreen-langchain_ME3buz4Xq5j6J7Zxor2qQq.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/20-realistic-natural-e2",
+      "sha256": {
+        "20-report.json": "ee5689857abe14623e35eee190b17f546fd312257b255b54a959d7e09147d895",
+        "snapshot-after.json": "9d75e3371c6fa40e5ff6bc3d88ef85e221deb3e0c4a35170a8b60b2ce266c54a",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "a02b5297d1f9b6251d47b2741c2e9cb7be63e85819baed9e03c31e31f19cbf48"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-natural",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-10-00-00-00_evergreen-langchain_ME3buz4Xq5j6J7Zxor2qQq.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/20-realistic-natural-e3",
+      "sha256": {
+        "20-report.json": "514f618d8a6c5ff489ae3adb32c385b832759e2c9be98555743b1df12ed03933",
+        "snapshot-after.json": "1e581e886c45054f06a41a65340318f59476e966ff337667f0dbddd7627347c4",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "be01e3862a0421d121e176e5dedda788ccf3d87eb5c00d0b9cf74ec88c538853"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-natural",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-10-00-00-00_evergreen-langchain_ME3buz4Xq5j6J7Zxor2qQq.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/20-realistic-natural-e4",
+      "sha256": {
+        "20-report.json": "3b1ce5d061d3e7df49743dacc598cf84d108e84043ef6298ac2adaec11e27a04",
+        "snapshot-after.json": "f59e08ecd8aa350433dc3de2171703ef0acd0de2e7a06898d7a812b8b6aebde1",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "bc1f6490e043c104a0667c9eeba72ba23c679f8e6e2b0dec8fc51681908439af"
+      }
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-natural",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-natural/gpt-oss-120b/2026-12-01T00-10-00-00-00_evergreen-langchain_ME3buz4Xq5j6J7Zxor2qQq.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gpt-oss-120b/realistic-natural/20-realistic-natural-e5",
+      "sha256": {
+        "20-report.json": "73ed9973580b8980a4ae964217f362a6f53c18ed5bd1b23d785d98819c41187a",
+        "snapshot-after.json": "60b09b400a9781f80e8934b33f3cb2c975a9dce484ca94d77aac30994d0cb00e",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "8c5b8970afa6361e9e821a94a2d9de2bece04401a3f9b20f45503b230a8ce758"
+      }
+    }
+  ]
+}

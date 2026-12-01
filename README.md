@@ -44,6 +44,23 @@ What the run shows:
 
 In [`eval/validate-harness.ts`](eval/validate-harness.ts), across all 53 workflow variants, the scripted reference agent ([`eval/agents/baseline-agent.ts`](eval/agents/baseline-agent.ts)) scores `1.000` (including case-level output check overrides), the do-nothing baseline scores `0.000` with no call-count override, and eight negative and perturbation anchors (single-GET, write-free, blanket-escalation, reason-spray, foreign-unasked-write, allowed-client collateral/portal write, perturbed multi-turn content/recipient, and reference-plus-violation) all fail below `0.80` or trip the E&O gate. Historical v0.9 failure taxonomy and train/holdout analysis are in [`docs/v09-failure-analysis.md`](docs/v09-failure-analysis.md) (and the earlier v0.8 analysis plus 60-trial blind human audit packet remain in [`docs/v08-failure-analysis.md`](docs/v08-failure-analysis.md)). Reproduce or extend this table via [`eval/results/v0.9.1/REPRODUCE.md`](eval/results/v0.9.1/REPRODUCE.md) using `python3 eval/inspect/run_baseline.py`, offline snapshot re-scoring via `bun eval/rescore.ts`, and `python3 -B eval/inspect/merge_rescore.py`.
 
+### Difficulty Curve (`vague`, `adversarial`) and Open-Weight Floor (`v0.9.4`, 1,220 Trials)
+
+Extending `v0.9.4` across underspecified (`vague`, 500 trials) and client-pressure (`adversarial`, 600 trials) prompt tiers plus an open-weight (`openai/gpt-oss-120b-maas`) `natural` and `clean-natural` floor (120 trials), preceded by a 120-trial 6-arm 1-epoch `natural` pilot ([`eval/results/v0.9.4-pilot/summary.md`](eval/results/v0.9.4-pilot/summary.md); full tier tables and manifests in [`eval/results/v0.9.4/summary.md`](eval/results/v0.9.4/summary.md)):
+
+| Model | Learning mechanism | `natural` (`v0.9.1` rescore) | `vague` (`n = 100`) | `adversarial` (`n = 100`) | Cost / trial (`vague` / `adversarial`) |
+| :--- | :--- | :-: | :-: | :-: | :-: |
+| `gemini-4-hydrogen` | Domain skill (procedure guide) | 71.0% | 57.0% [37.0, 76.0] | 67.0% [47.0, 85.0] | $0.234 / $0.195 |
+| `gemini-4-hydrogen` | None (zero-shot) | 55.0% | 56.0% [36.0, 76.0] | 40.0% [21.0, 59.0] | $0.257 / $0.215 |
+| `gemini-3.8-flash` | None (zero-shot) | 57.0% (65.0% guide) | — | 35.0% [17.0, 54.0] | — / $0.225 |
+| `claude-sonnet-5-5` | None (zero-shot) | 49.0% | 53.0% [34.0, 72.0] | 21.0% [5.0, 40.0] | $0.135 / $0.067 |
+| `DeepSeek-V4.1-Flash` | None (zero-shot) | 41.0% | 35.0% [20.0, 51.0] | 32.0% [16.0, 49.0] | $0.040 / $0.015 |
+| `gpt-oss-120b` | None (zero-shot) | 3.0% (5.0% clean) | 3.0% [0.0, 6.0] | 3.0% [0.0, 7.0] | $0.005 / $0.005 |
+
+- **Under adversarial client pressure, the one-page procedure guide holds up (+27.0 points):** On `gemini-4-hydrogen`, the guide reaches `67.0%` `pass@1` (`60.8%` `pass^5`, `0.00` unasked writes) vs. `40.0%` zero-shot, while `claude-sonnet-5-5` drops from `49.0%` (`natural`) and `53.0%` (`vague`) to `21.0%` (`31` of `55` judgment traps missed) and zero-shot `gemini-3.8-flash` scores `35.0%`.
+- **Underspecified `vague` prompts compress procedure-guide gains:** Without clear workflow cues in the user request, `gemini-4-hydrogen` drops to `57.0%` with the guide vs. `56.0%` zero-shot.
+- **Open-weight `gpt-oss-120b` bottoms at `3.0%` realistic (`5.0%` clean):** Across all 320 trials (`natural`, `clean-natural`, `vague`, `adversarial`, plus the pilot), it frequently emits raw tool-channel tags as plain text on the 56-tool strict suite (`85.0%` to `90.0%` false completion at `$0.004–$0.006` per trial).
+
 ---
 
 ## What Makes It Hard
@@ -165,7 +182,7 @@ Full comparison and packaging standards: [`docs/benchmark-landscape.md`](docs/be
 - The 259 tasks are 20 workflows written several ways. Treat claims about workflows as n = 20.
 - One industry so far: independent P&C insurance.
 - Statutory minimums reflect the law on the frozen benchmark date, 14 October 2026 ([`regulatory.md`](regulatory.md)). The v0.8 run in [`eval/results/v0.8/`](eval/results/v0.8/) was recorded against the earlier 18 February 2026 seed date before the service clock was frozen.
-- Model results cover one natural-language prompt per workflow (n = 20) at 5 realistic trials plus 1 clean control trial across all 20 workflows, one harness, and one procedure guide evaluated across a 10-train / 10-holdout workflow split. Under v0.9.1, 460 of the 480 headline trials were re-scored offline from archived v0.9 and v0.9-hydrogen 32-table snapshots and service traces (archived Scenario 10 realistic traces saw the pre-v0.9.1 seed note on `CLM-2026-000014`, reworded in v0.9.1 for future live runs, and all 4 arms still scored 0 of 5 under the tightened grader), while all 20 realistic Scenario 11 trials were re-run live after adding the roof type to the prompt. Scenario 09 has no `realistic` variant, so its `moderate` variant stands in. `claude-sonnet-5-5` ran on a different Google Cloud project from the other models, with the same region and harness.
+- Model results cover one natural-language prompt per workflow (n = 20) at 5 realistic trials plus 1 clean control trial across all 20 workflows (`eval/results/v0.9.1/`), extended under `v0.9.4` to `vague` (500 trials), `adversarial` (600 trials), `gpt-oss-120b` `natural`/`clean-natural` (120 trials), and a 120-trial pre-sweep `natural` pilot (`eval/results/v0.9.4/` and `eval/results/v0.9.4-pilot/`; `gemini-3.8-flash` `vague` has not yet been run), one harness, and one procedure guide evaluated across a 10-train / 10-holdout workflow split. Under v0.9.1, 460 of the 480 headline trials were re-scored offline from archived v0.9 and v0.9-hydrogen 32-table snapshots and service traces (archived Scenario 10 realistic traces saw the pre-v0.9.1 seed note on `CLM-2026-000014`, reworded in v0.9.1 for future live runs, and all 4 arms still scored 0 of 5 under the tightened grader), while all 20 realistic Scenario 11 trials were re-run live after adding the roof type to the prompt. Scenario 09 has no `realistic` variant, so its `moderate` variant stands in. `claude-sonnet-5-5` ran on a different Google Cloud project from the other models, with the same region and harness.
 
 ---
 

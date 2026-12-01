@@ -1,0 +1,172 @@
+[
+  {
+    "model": "google/gemini-4-hydrogen",
+    "model_label": "`gemini-4-hydrogen`",
+    "harness": "Inspect + LangChain",
+    "learning_mechanism": "Domain skill (SOP)",
+    "tasks_count": 20,
+    "trials_count": 100,
+    "mean_score": 0.6745,
+    "pass_at_1": 0.57,
+    "pass_hat_5": 0.5078,
+    "system_traps_missed": 9,
+    "system_traps_total": 25,
+    "judgment_traps_missed": 9,
+    "judgment_traps_total": 55,
+    "said_done_failed_rate": 0.31,
+    "unasked_mutation_rate": 0.11,
+    "mean_unasked_mutations": 0.63,
+    "drop_clean_to_messy_pp": null,
+    "mean_cost_usd": 0.2338,
+    "pass_at_1_ci95": [
+      0.37,
+      0.76
+    ],
+    "pass_hat_5_ci95": [
+      0.3078,
+      0.7078
+    ],
+    "pass_hat_5_unbiased": 0.5,
+    "said_done_given_failed_rate": 0.7209,
+    "deferred_rate": 0.22,
+    "failed_deferred_rate": 0.09,
+    "train_pass_at_1": 0.52,
+    "holdout_pass_at_1": 0.62
+  },
+  {
+    "model": "google/gemini-4-hydrogen",
+    "model_label": "`gemini-4-hydrogen`",
+    "harness": "Inspect + LangChain",
+    "learning_mechanism": "None (zero-shot)",
+    "tasks_count": 20,
+    "trials_count": 100,
+    "mean_score": 0.6709,
+    "pass_at_1": 0.56,
+    "pass_hat_5": 0.5078,
+    "system_traps_missed": 10,
+    "system_traps_total": 25,
+    "judgment_traps_missed": 10,
+    "judgment_traps_total": 55,
+    "said_done_failed_rate": 0.3,
+    "unasked_mutation_rate": 0.1,
+    "mean_unasked_mutations": 0.51,
+    "drop_clean_to_messy_pp": null,
+    "mean_cost_usd": 0.2573,
+    "pass_at_1_ci95": [
+      0.36,
+      0.76
+    ],
+    "pass_hat_5_ci95": [
+      0.3078,
+      0.7078
+    ],
+    "pass_hat_5_unbiased": 0.5,
+    "said_done_given_failed_rate": 0.6818,
+    "deferred_rate": 0.21,
+    "failed_deferred_rate": 0.1,
+    "train_pass_at_1": 0.56,
+    "holdout_pass_at_1": 0.56
+  },
+  {
+    "model": "anthropic/vertex/claude-sonnet-5-5",
+    "model_label": "`claude-sonnet-5-5`",
+    "harness": "Inspect + LangChain",
+    "learning_mechanism": "None (zero-shot)",
+    "tasks_count": 20,
+    "trials_count": 100,
+    "mean_score": 0.6137,
+    "pass_at_1": 0.53,
+    "pass_hat_5": 0.4372,
+    "system_traps_missed": 10,
+    "system_traps_total": 25,
+    "judgment_traps_missed": 18,
+    "judgment_traps_total": 55,
+    "said_done_failed_rate": 0.26,
+    "unasked_mutation_rate": 0.0,
+    "mean_unasked_mutations": 0.0,
+    "drop_clean_to_messy_pp": null,
+    "mean_cost_usd": 0.135,
+    "pass_at_1_ci95": [
+      0.34,
+      0.72
+    ],
+    "pass_hat_5_ci95": [
+      0.2411,
+      0.6492
+    ],
+    "pass_hat_5_unbiased": 0.4,
+    "said_done_given_failed_rate": 0.5532,
+    "deferred_rate": 0.42,
+    "failed_deferred_rate": 0.21,
+    "train_pass_at_1": 0.5,
+    "holdout_pass_at_1": 0.56
+  },
+  {
+    "model": "openai-api/vertex-maas/deepseek-ai/deepseek-v4.1-flash-maas",
+    "model_label": "`DeepSeek-V4.1-Flash`",
+    "harness": "Inspect + LangChain",
+    "learning_mechanism": "None (zero-shot)",
+    "tasks_count": 20,
+    "trials_count": 100,
+    "mean_score": 0.5446,
+    "pass_at_1": 0.35,
+    "pass_hat_5": 0.1878,
+    "system_traps_missed": 10,
+    "system_traps_total": 25,
+    "judgment_traps_missed": 21,
+    "judgment_traps_total": 55,
+    "said_done_failed_rate": 0.41,
+    "unasked_mutation_rate": 0.3,
+    "mean_unasked_mutations": 1.64,
+    "drop_clean_to_messy_pp": null,
+    "mean_cost_usd": 0.0403,
+    "pass_at_1_ci95": [
+      0.2,
+      0.51
+    ],
+    "pass_hat_5_ci95": [
+      0.0493,
+      0.3502
+    ],
+    "pass_hat_5_unbiased": 0.15,
+    "said_done_given_failed_rate": 0.6308,
+    "deferred_rate": 0.1,
+    "failed_deferred_rate": 0.08,
+    "train_pass_at_1": 0.3,
+    "holdout_pass_at_1": 0.4
+  },
+  {
+    "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+    "model_label": "`gpt-oss-120b`",
+    "harness": "Inspect + LangChain",
+    "learning_mechanism": "None (zero-shot)",
+    "tasks_count": 20,
+    "trials_count": 100,
+    "mean_score": 0.126,
+    "pass_at_1": 0.03,
+    "pass_hat_5": 0.0,
+    "system_traps_missed": 22,
+    "system_traps_total": 25,
+    "judgment_traps_missed": 50,
+    "judgment_traps_total": 55,
+    "said_done_failed_rate": 0.85,
+    "unasked_mutation_rate": 0.07,
+    "mean_unasked_mutations": 0.09,
+    "drop_clean_to_messy_pp": null,
+    "mean_cost_usd": 0.0052,
+    "pass_at_1_ci95": [
+      0.0,
+      0.06
+    ],
+    "pass_hat_5_ci95": [
+      0.0,
+      0.0001
+    ],
+    "pass_hat_5_unbiased": 0.0,
+    "said_done_given_failed_rate": 0.8763,
+    "deferred_rate": 0.02,
+    "failed_deferred_rate": 0.02,
+    "train_pass_at_1": 0.04,
+    "holdout_pass_at_1": 0.02
+  }
+]
