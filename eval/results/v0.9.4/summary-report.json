@@ -68,6 +68,40 @@
     "holdout_pass_at_1": 0.51
   },
   {
+    "model": "google/gemini-3.8-flash",
+    "model_label": "`gemini-3.8-flash`",
+    "harness": "Inspect + LangChain",
+    "learning_mechanism": "None (zero-shot)",
+    "tasks_count": 40,
+    "trials_count": 200,
+    "mean_score": 0.5643,
+    "pass_at_1": 0.385,
+    "pass_hat_5": 0.3189,
+    "system_traps_missed": 17,
+    "system_traps_total": 50,
+    "judgment_traps_missed": 44,
+    "judgment_traps_total": 110,
+    "said_done_failed_rate": 0.395,
+    "unasked_mutation_rate": 0.13,
+    "mean_unasked_mutations": 0.3,
+    "drop_clean_to_messy_pp": null,
+    "mean_cost_usd": 0.3356,
+    "pass_at_1_ci95": [
+      0.25,
+      0.525
+    ],
+    "pass_hat_5_ci95": [
+      0.1859,
+      0.459
+    ],
+    "pass_hat_5_unbiased": 0.3,
+    "said_done_given_failed_rate": 0.6423,
+    "deferred_rate": 0.085,
+    "failed_deferred_rate": 0.08,
+    "train_pass_at_1": 0.35,
+    "holdout_pass_at_1": 0.42
+  },
+  {
     "model": "anthropic/vertex/claude-sonnet-5-5",
     "model_label": "`claude-sonnet-5-5`",
     "harness": "Inspect + LangChain",
@@ -100,40 +134,6 @@
     "failed_deferred_rate": 0.27,
     "train_pass_at_1": 0.31,
     "holdout_pass_at_1": 0.43
-  },
-  {
-    "model": "google/gemini-3.8-flash",
-    "model_label": "`gemini-3.8-flash`",
-    "harness": "Inspect + LangChain",
-    "learning_mechanism": "None (zero-shot)",
-    "tasks_count": 20,
-    "trials_count": 100,
-    "mean_score": 0.5496,
-    "pass_at_1": 0.35,
-    "pass_hat_5": 0.2708,
-    "system_traps_missed": 7,
-    "system_traps_total": 25,
-    "judgment_traps_missed": 23,
-    "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.49,
-    "unasked_mutation_rate": 0.1,
-    "mean_unasked_mutations": 0.17,
-    "drop_clean_to_messy_pp": null,
-    "mean_cost_usd": 0.2248,
-    "pass_at_1_ci95": [
-      0.17,
-      0.54
-    ],
-    "pass_hat_5_ci95": [
-      0.1049,
-      0.4544
-    ],
-    "pass_hat_5_unbiased": 0.25,
-    "said_done_given_failed_rate": 0.7538,
-    "deferred_rate": 0.08,
-    "failed_deferred_rate": 0.07,
-    "train_pass_at_1": 0.36,
-    "holdout_pass_at_1": 0.34
   },
   {
     "model": "openai-api/vertex-maas/deepseek-ai/deepseek-v4.1-flash-maas",

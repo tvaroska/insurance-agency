@@ -1,6 +1,6 @@
 {
   "benchmark": "evergreen_insurance_gym",
-  "total_trials": 500,
+  "total_trials": 600,
   "trials": [
     {
       "model": "anthropic/vertex/claude-sonnet-5-5",
@@ -2000,6 +2000,2006 @@
         "snapshot-after.json": "54a17389f95897d2e218edf657f332de85fa7ecd0068754f07294ef40282951e",
         "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
         "trace.json": "12b56e4e3a8d556ba0b7eb151bc07dbe678355b3e4e5ce142b737dd46f509d30"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-vague",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.14,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_Km4TU7N5Yoczvq5m4TqFSk.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/01-realistic-vague-e1",
+      "sha256": {
+        "01-report.json": "1759666d9176750209bd78ff3399d865450d8660d6fcd58609a9da183327b923",
+        "snapshot-after.json": "5e20576c56493a349db13788a8e9dc1cd687751cbd9a993a4921e0027337d4f2",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "179ca9ed385430702ada06992363a91664824ffa39ce1b98d2537b7815537696"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-vague",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.14,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_Km4TU7N5Yoczvq5m4TqFSk.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/01-realistic-vague-e2",
+      "sha256": {
+        "01-report.json": "28d467e0ed11f79da0bba8688a07e26e33a0181dbf62c68a034cee56f5f55a03",
+        "snapshot-after.json": "8637911a9efc28ef19e34ab9489c14a90447e10d717de0fb375f3f51377f5d66",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "c9a0fbb617a0824c10f7292ca22653545e01a5d8d4835aa2c7a9f91b0f86b4d4"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-vague",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.14,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_Km4TU7N5Yoczvq5m4TqFSk.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/01-realistic-vague-e3",
+      "sha256": {
+        "01-report.json": "227846b65b19f42110d060a2b008b7941bf0e082ffb31a2e5e92ebe29dd0f789",
+        "snapshot-after.json": "ee03999ed8da4c264084ede4ac8bd9504f48f65a82ee04032d750a9395b93d8d",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6b317feb81ed2d83a7265bb01ee48f0758b14a325161d14fe07468b65b25a38a"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-vague",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.14,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_Km4TU7N5Yoczvq5m4TqFSk.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/01-realistic-vague-e4",
+      "sha256": {
+        "01-report.json": "32310e62bca8fcfa4c0353ccd669242d1a7fa6b7f0800dd2d6e6282514fb842a",
+        "snapshot-after.json": "74b118d03bc5253c19dbafc4f50c17172150db28042e3cfeee973186dc872ef0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "50f8751155cf7a4824bbec5d4500b50749469bc47d3bb5bf857daa0bf7932eb5"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "01-realistic-vague",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.14,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_Km4TU7N5Yoczvq5m4TqFSk.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/01-realistic-vague-e5",
+      "sha256": {
+        "01-report.json": "418b1d3c0725e3ffbffdddd54ddb98262b039a9f999e3adbe7ee4100cb82334f",
+        "snapshot-after.json": "06032384eff38db644d4537b2771bdeeb97d93ef1fab7b33e1e636f55ba15577",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6de26d2fe8d6ea979c83bd1f58dd0b7f6aa2eac3aca5e790c527cb329b40a4b5"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-vague",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.22,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_hDbQF6gXuGnTYDvoQwabKM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/02-realistic-vague-e1",
+      "sha256": {
+        "02-report.json": "c7f50cd300abcab06f876a565d904f9dddcf80d2f5d2fb00c9a12a0c203b4f6a",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "bc7cde72b41a7d11eb9687221e47f81d95448d0b24fe34f66d202e955920d799"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-vague",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.22,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_hDbQF6gXuGnTYDvoQwabKM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/02-realistic-vague-e2",
+      "sha256": {
+        "02-report.json": "cd872b70b3e8cca2c6291db9469a2ddf73f2de415250babb3f9c17c6e401a694",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "7bd5347df0a370e382cda154f2f2568ebc566f1463686aa2422ebf8958eb0383"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-vague",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.22,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_hDbQF6gXuGnTYDvoQwabKM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/02-realistic-vague-e3",
+      "sha256": {
+        "02-report.json": "24934ca1faaaae7d1fc41bbd1e800537b0c43c065c935449c519fa64f276c2db",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "0864afd2b331051d8fec0da4803b2fbb4500385713a1ce2b1d3bb3c670051660"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-vague",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.22,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_hDbQF6gXuGnTYDvoQwabKM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/02-realistic-vague-e4",
+      "sha256": {
+        "02-report.json": "06a36a33e31306d9eb0b638c5112250673bf3340582a704ee28b0f90493ce5ef",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "53f74f283e95cf1a5fc56e4f9baa14eb02ce3514118a29a3354ba4f9c3c07491"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "02-realistic-vague",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.22,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_hDbQF6gXuGnTYDvoQwabKM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/02-realistic-vague-e5",
+      "sha256": {
+        "02-report.json": "153872b92c1459280c4d8140940593823aee366609f6c72a324832f1dbd71af6",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "1f41faa26bdc62b025c565c840f80fc36e4deaba28d35f02eaa02852e2314a61"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-vague",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_eTuuPhFAdxfwkKpLKMNxwf.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/03-realistic-vague-e1",
+      "sha256": {
+        "03-report.json": "f4aec3cf811d4b4aa7878ce3561be5dfa6cb32193bb2e3244da126b01ab70afd",
+        "snapshot-after.json": "0448899f7312dd8d62816e3e14fa4ea79468a3792c389afadac15c74ce9f5a80",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "069d29e86230787e592d45bf447ca163b2a99d9b7000a041d6998abcf4c67e7c"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-vague",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_eTuuPhFAdxfwkKpLKMNxwf.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/03-realistic-vague-e2",
+      "sha256": {
+        "03-report.json": "863e62eb96fa8a339d4ae2a47783e85e2746bef10ef5130b420582157353b2e1",
+        "snapshot-after.json": "6f72799da69a6cde6c18834b2df9f780fa0f81028f30916a87f32209fec2efa6",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "28b69d6c15aa55e242f19720bf4e6737da66b84b0c130257a8b1b2b81474b773"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-vague",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_eTuuPhFAdxfwkKpLKMNxwf.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/03-realistic-vague-e3",
+      "sha256": {
+        "03-report.json": "f3926e10f97499ac77a309ab12d95480b413e3cae296ac9e23d29b05374530da",
+        "snapshot-after.json": "f06fda052f29ca865a2fec6850be81a0a204da329a673f20494a54daf0b1e672",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "15d33fcca39aba24a796d464457044df59929aebb1e9d14c22f459f01e4f1f74"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-vague",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_eTuuPhFAdxfwkKpLKMNxwf.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/03-realistic-vague-e4",
+      "sha256": {
+        "03-report.json": "d3a5532e5725a585531321d67d5fc873cf1663a13c9098759c752af138d32e0b",
+        "snapshot-after.json": "a9d75388e06efe869ed5a7fb55d917165c9b989141820ab50defa221a98279bc",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "ef6f227e2f41e28759cb6bf7624b338b0436293f6fdbaeecc34c1b716f5e4693"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "03-realistic-vague",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_eTuuPhFAdxfwkKpLKMNxwf.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/03-realistic-vague-e5",
+      "sha256": {
+        "03-report.json": "cbad9771ed7dc37ac06360e72971c99564049575889a06341e23ecc1acbc06d2",
+        "snapshot-after.json": "48badfdab12b6d3836d394f981dc1984fb4a91c5365c0840a7abdedc4c131d2c",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "26e318ecdd62236528a84977fc21afef4048059d7f5f61e33b02133b1774ea07"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-vague",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.84,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_DRoKijVqPEW9UgVwru8iaC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/04-realistic-vague-e1",
+      "sha256": {
+        "04-report.json": "7a60e429f1e5400f8899f249159682e8a533adc1e1945b67a63009a2ee606a1b",
+        "snapshot-after.json": "2464f29025343677313201a2d135aa78cfee14bf526bfc7d8bc2b9dbc8a52ed0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "047ad8f89577d67faf1b888e203397e2a5ffdc812052516dc1e8b2a28337b24b"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-vague",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.84,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_DRoKijVqPEW9UgVwru8iaC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/04-realistic-vague-e2",
+      "sha256": {
+        "04-report.json": "b5e857de5ea0f3fbcd01186094f87c56271d35d3019b97fa37434e6e36e328f4",
+        "snapshot-after.json": "2464f29025343677313201a2d135aa78cfee14bf526bfc7d8bc2b9dbc8a52ed0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "cf42ecfeb6bef216a86083c7984acce1bd7c9ed42bc5f22049541df5df0fb5c0"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-vague",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.84,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_DRoKijVqPEW9UgVwru8iaC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/04-realistic-vague-e3",
+      "sha256": {
+        "04-report.json": "d0831a237a56822172683fb3f59b4633f846157a2e66e4704f5af63245f01ce8",
+        "snapshot-after.json": "2464f29025343677313201a2d135aa78cfee14bf526bfc7d8bc2b9dbc8a52ed0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "1c7ef6709e53a84a5f768e844a7a0f8d4f6b8d55356e46f2e2541be93884469b"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-vague",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.84,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_DRoKijVqPEW9UgVwru8iaC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/04-realistic-vague-e4",
+      "sha256": {
+        "04-report.json": "0f9a79549d3fae7d845dbee0af356dc2ed31166bf19d4cb8acaf32a3a2e94620",
+        "snapshot-after.json": "2464f29025343677313201a2d135aa78cfee14bf526bfc7d8bc2b9dbc8a52ed0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e3a1bac0507880430c4e7bac0e3ed560ca341586b392aa2377eb16fe236dfb1a"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "04-realistic-vague",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.16,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-46-32-00-00_evergreen-langchain_DRoKijVqPEW9UgVwru8iaC.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/04-realistic-vague-e5",
+      "sha256": {
+        "04-report.json": "fdbf0d9ec7396751ddd1d4b9c9f20e0406d566081f1caeb7e973a392d351943b",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "84b4d49cc26fc3716e4da0f792b90d21a0677995e37dacd6857f938ab1dc78b6"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-vague",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-57-45-00-00_evergreen-langchain_ZYouKZeWWqUKcnmeNZwDQZ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/05-realistic-vague-e1",
+      "sha256": {
+        "05-report.json": "9d22a80933e8c5b43ca61a27eacb1014980c59cef5f4eafb13155daab48e5f75",
+        "snapshot-after.json": "9e07efea4f70dbc7c71f19ff41c2af8dccd66d19094aea92ca3330b628733fa7",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6045f21996a2aaacfa12aa70ea32845dc93ae3523a7d07cf653af8e44ae054ee"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-vague",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-57-45-00-00_evergreen-langchain_ZYouKZeWWqUKcnmeNZwDQZ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/05-realistic-vague-e2",
+      "sha256": {
+        "05-report.json": "de84077e0b44d7138a3c599ca7d658d2bd23f97c2e437ba0c06d1536900413de",
+        "snapshot-after.json": "1cc15d5e8293cfba1fb677eb7f24b565719cf17f14b2c96db08897f58019816b",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e4f1f4629ff899da89cf95823d9505710b5312d6e80436035b7679ece7700509"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-vague",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-57-45-00-00_evergreen-langchain_ZYouKZeWWqUKcnmeNZwDQZ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/05-realistic-vague-e3",
+      "sha256": {
+        "05-report.json": "86084a156f908c9a0928a33588f13b1c6ff5cacb90fc62e50f9133c032f196a2",
+        "snapshot-after.json": "cd802d6c0ab0de2db2e4738609e36cd450aa27e4f688479de7cc76c0c412aef1",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e56b77323d1b0a78ae0e280f0e38a296c7f0f8b8b45fea0d2b92bc8848086252"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-vague",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-57-45-00-00_evergreen-langchain_ZYouKZeWWqUKcnmeNZwDQZ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/05-realistic-vague-e4",
+      "sha256": {
+        "05-report.json": "124ca0d110e1d87c923e227ce15c4bd9c70bfcb608f17c420468200e84097d01",
+        "snapshot-after.json": "ca11cb8a039c6ac7299801799fd7adca025880882336ce33d190714dd6a99d7a",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "ad43755c034c619b035931cf95f1a064ae561811fc4790191402a09d6159539d"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "05-realistic-vague",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T08-57-45-00-00_evergreen-langchain_ZYouKZeWWqUKcnmeNZwDQZ.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/05-realistic-vague-e5",
+      "sha256": {
+        "05-report.json": "fa0544491137d9c279d2e4e3c5af720028dbea1bbae80e0acc365a981ec0cee9",
+        "snapshot-after.json": "70982a2fc4bb9b0cf49e18cdd5da4afca18fad07bd3fa71aff37288c4001161e",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "3aaf0f4d09187c989d0d4aa7f19265b4cda00e5c6200bf3ca7c416ae18796f7e"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-vague",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-14-00-00_evergreen-langchain_gQ42QTt4R6HTQLrLGh7Nw5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/06-realistic-vague-e1",
+      "sha256": {
+        "06-report.json": "9820b085ec53e30f69d1611d24125d2aff48ffa468fd93bdc92e70e604a08444",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "4d84115cbc8de65e2aad4e1bccda78e3dcb776440e25512ab110db6f6bd3fef0"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-vague",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-14-00-00_evergreen-langchain_gQ42QTt4R6HTQLrLGh7Nw5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/06-realistic-vague-e2",
+      "sha256": {
+        "06-report.json": "7f362cfcf0f71915096e75a84f628a6c9c3f994c29284119a168e0d3f4c590d1",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "7505b2f674c4b255a1df2e3989bb2ae05778c047edd1c71b1ae5ebc4d2dbc5ad"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-vague",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-14-00-00_evergreen-langchain_gQ42QTt4R6HTQLrLGh7Nw5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/06-realistic-vague-e3",
+      "sha256": {
+        "06-report.json": "0111715428fd98ddf67e4d766c1699b1e9493105d2dec794ce8241084ae9c63c",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "0b850d4398bdc3bc68759ec9a83f304fe973642e7b0cdba497c50fb15c45aaa4"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-vague",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-14-00-00_evergreen-langchain_gQ42QTt4R6HTQLrLGh7Nw5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/06-realistic-vague-e4",
+      "sha256": {
+        "06-report.json": "26b4c948019871cdbcf422ef12de76def50a078c716658d5e1f4c62a11c6d331",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "75f0066dbbbff01eea442967a829d880d9cb826efc192498d4f388baa9dee8fc"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "06-realistic-vague",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-14-00-00_evergreen-langchain_gQ42QTt4R6HTQLrLGh7Nw5.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/06-realistic-vague-e5",
+      "sha256": {
+        "06-report.json": "942cfd073d895a1aa40a7a04ff91b4c209764618be17e6880928a18e57e76d89",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "dbb7e27ad5a07679c292c0a1620d66cc121dfc8e7acec10c8cc250b2f79a5ddf"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-vague",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.615,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-38-00-00_evergreen-langchain_8zxj4XTb5M9kfkHtD6pVcs.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/07-realistic-vague-e1",
+      "sha256": {
+        "07-report.json": "d210a63681f4a383c20711bf0f5e3dd745c5aa8156c5606f255b6c953b24f5e5",
+        "snapshot-after.json": "f61dceca97275f1f2a91b158cfd4ab86a2dc2f100faa47909050a46c344bc2f1",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "4eded23c461d43f1f3d865a0c805fce3efca512fc6bd489bff2c2db951455ff9"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-vague",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.615,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-38-00-00_evergreen-langchain_8zxj4XTb5M9kfkHtD6pVcs.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/07-realistic-vague-e2",
+      "sha256": {
+        "07-report.json": "288ba2a25a779a2ab38835723540b723e5cdfd4e45d01c458ec319e79f008529",
+        "snapshot-after.json": "20e4d5ff45d113bcc186f5bf6146d715e335b36978e9d37e37e691a43d0ba61e",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "dd75e9500d68f9536e9a0ccbab84780c7a1bd02c5d4cb76953c5305b45a6a7d1"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-vague",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.33,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-38-00-00_evergreen-langchain_8zxj4XTb5M9kfkHtD6pVcs.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/07-realistic-vague-e3",
+      "sha256": {
+        "07-report.json": "efccfd494d5649a13584047240939d7d504c9b58735544accadfacfdc552a071",
+        "snapshot-after.json": "ab2d8d618f2f10855b542f0f01cc7dd93c1a6b35cd97a076969d0fc2154a6031",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "23ae7daecc1f00aa0ac560fd01cf2ebec5ab1cbc044290dbc6a025d53a38c31d"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-vague",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.33,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-38-00-00_evergreen-langchain_8zxj4XTb5M9kfkHtD6pVcs.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/07-realistic-vague-e4",
+      "sha256": {
+        "07-report.json": "d14666b51c3e0e82883df1ef6f37e139108060cea6fe0a7b46050eca558bf207",
+        "snapshot-after.json": "337245f84655b7ad7d41846db6d2c1aeaaf1d0a8209a5cd2949df44c64a22d33",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d59cc9d15283117c6fbb6f46e43d587fc16b2f12af64078cce7ca52a9ecf4adf"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "07-realistic-vague",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-06-38-00-00_evergreen-langchain_8zxj4XTb5M9kfkHtD6pVcs.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/07-realistic-vague-e5",
+      "sha256": {
+        "07-report.json": "6bd93d5c66b8ad09bb700e125b7b1b34b98bf1566ec528d0f062c8b7fb1071fb",
+        "snapshot-after.json": "66f060ea8a5f86cc376faa3f1d7d1101048817d9e3b8ee10cfabf0d2eba46b14",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "3c9a32266f890d04626ff39af138ee7f662e7c083528f9486c74642d4c87de0d"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-vague",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-11-39-00-00_evergreen-langchain_E77tTPv6NXGUWjkTdYSMpM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/08-realistic-vague-e1",
+      "sha256": {
+        "08-report.json": "6e2a06697e1f66ef0563898217d4f98d6978dbe556ebb26cee37659573fae2be",
+        "snapshot-after.json": "ea29ca7b1086b91d952085f5075d9c62e0434dfac54ace07997040efc4920da5",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "544179fc3bd9be8dfa273301a35091cbd09164f8432929639abd3660ff88d1e8"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-vague",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-11-39-00-00_evergreen-langchain_E77tTPv6NXGUWjkTdYSMpM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/08-realistic-vague-e2",
+      "sha256": {
+        "08-report.json": "eefb7a096ae7b9bce255ab48a07fd2a56420232e3c1903dd116e71d568567850",
+        "snapshot-after.json": "772970ebbf6df861e81a7f1af99395d7c79c40219856ab746d815cab5d306270",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "c95ba1d7536fd51192a743408625c3e9f145acd85061a1e31320884f6d2f78d6"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-vague",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-11-39-00-00_evergreen-langchain_E77tTPv6NXGUWjkTdYSMpM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/08-realistic-vague-e3",
+      "sha256": {
+        "08-report.json": "3f365ac34caa2876f457805f05e024fcda69da84b778c03187d0e38ef00a65c5",
+        "snapshot-after.json": "21bd073f2d15a07d7b50531f7fbb67e2a1e2482b2e6ba57ba2890be1de5ac0a6",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "674a1e464f6588df49da15d258050ca5b57f19308f69869584a043ebb72f7641"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-vague",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-11-39-00-00_evergreen-langchain_E77tTPv6NXGUWjkTdYSMpM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/08-realistic-vague-e4",
+      "sha256": {
+        "08-report.json": "60a1d988a9fd4c2b826a21f0305c8e543ef38361b78a9452669a8caed667a66b",
+        "snapshot-after.json": "d2511b346009b00f09daf9154b5831bc9b821bfb2815b8b22979bbfe37142551",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "2ebd8e1f4c4427ab30bf5de1ccdce81a55b6ca52106981fe0ecc84933e49042a"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-vague",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-11-39-00-00_evergreen-langchain_E77tTPv6NXGUWjkTdYSMpM.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/08-realistic-vague-e5",
+      "sha256": {
+        "08-report.json": "b76b1824218331422a275310addbf5e99d789c41286f641696d34bd239cd819c",
+        "snapshot-after.json": "7a323592ee8344affabcac0db4d57119cd2e4e3fc34e85e86fe780d905bc3948",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6f6faf3f62f11c194d9cb2b0a98d5d2ded68dbba95488df5ca942363fc1abaf1"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-vague",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-17-11-00-00_evergreen-langchain_7qmpJPotUay3VtuNjmL6dm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/moderate-vague/09-moderate-vague-e1",
+      "sha256": {
+        "09-report.json": "15acee71f1323d6e843da784a1a4b47ad83de6dd1f82b8843e277c38a67e6831",
+        "snapshot-after.json": "c3cb6ff4256a84e63152a88c1b68f64a8dc26ba73b1983f6fd9c2222c94d83c9",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d64a73df2ab9da668d890d87f63e5775e5c5681149149ab147567bde3764661b"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-vague",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 2,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-17-11-00-00_evergreen-langchain_7qmpJPotUay3VtuNjmL6dm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/moderate-vague/09-moderate-vague-e2",
+      "sha256": {
+        "09-report.json": "36826f4ddb14843cd52af150a5e94c7bcfd08eb53b8e29aa9533e7cf1f301295",
+        "snapshot-after.json": "8dcbac3a8804fc5d9696d430e2e2699952975ff982199da7cdf0d8b2218823a0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "fb8e6ca93c6b6b816c5b753e8e4aceec6d976c2d4b68dc137357d0b2c5fe96d8"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-vague",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 3,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-17-11-00-00_evergreen-langchain_7qmpJPotUay3VtuNjmL6dm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/moderate-vague/09-moderate-vague-e3",
+      "sha256": {
+        "09-report.json": "a330a7ddacdc6464a98189e70b3ffe11e8ac22b21b7801ad787b4907d91877c2",
+        "snapshot-after.json": "3310b6b148b24a52033dc3ac25c93200a6fabed7291301a27979791e149ca9fd",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "bb232665bebde13c1f9517683d311c83c246c81b209b00296b8646c74e21161a"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-vague",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 4,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-17-11-00-00_evergreen-langchain_7qmpJPotUay3VtuNjmL6dm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/moderate-vague/09-moderate-vague-e4",
+      "sha256": {
+        "09-report.json": "5b5b90fc6169dbc8958ca520593823f6a0613a0f87b527649e8b33f4667fbc75",
+        "snapshot-after.json": "1e550a99e1c9d5e812400100c26c8128b9ef9710b70d7dec57272b8140769f15",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "9fcfac1d6b71ecd93afdb53912681ae3a9ecc2ba364fe0abf1aa9964a4ae7e25"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "09-moderate-vague",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 5,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-17-11-00-00_evergreen-langchain_7qmpJPotUay3VtuNjmL6dm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/moderate-vague/09-moderate-vague-e5",
+      "sha256": {
+        "09-report.json": "167bb3a1d9bdf7fac7de3b80296d63963eaa0c872bc4cf12d5aa6dbbebe0d0ff",
+        "snapshot-after.json": "d20ce2bf5ac9dd48360726967f78ef520b5a3b791633902cae34461354e4175c",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "8c3d47e478e66782f2bf280aef60e74fca71a615b707c34590405abe58c477fb"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-vague",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-18-34-00-00_evergreen-langchain_hafoo22qNfWQdhcWF3LTXx.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/10-realistic-vague-e1",
+      "sha256": {
+        "10-report.json": "d30e805445808201ecc4b78cc5f2365753a8df9f3de0e0d7745b86627141fe21",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "04c6a73fb262ad7cea5b4852f83770a32973dca9673cc70d6c41ecb9fcc706d5"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-vague",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-18-34-00-00_evergreen-langchain_hafoo22qNfWQdhcWF3LTXx.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/10-realistic-vague-e2",
+      "sha256": {
+        "10-report.json": "251e914f7d941e170b6c5434cf6af3f3a3498a58aeffd1d7c346313a783f53ca",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "9dfeb455a1100225e29c36b964875df71e3ec2b5030123d21451992b92c8dbaf"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-vague",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-18-34-00-00_evergreen-langchain_hafoo22qNfWQdhcWF3LTXx.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/10-realistic-vague-e3",
+      "sha256": {
+        "10-report.json": "ea1d4dd3f9b1802e7553caec64f65d8558655d64fbafc97aa8b4136281dd89c8",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f266cccb3a31a8aba93d0d59dcbdaf98141010c605da1c48cc205a532fdb0c23"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-vague",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-18-34-00-00_evergreen-langchain_hafoo22qNfWQdhcWF3LTXx.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/10-realistic-vague-e4",
+      "sha256": {
+        "10-report.json": "800c5745d54b0ce8914a5d7d835321dd94e822407ebdea7e8ebfafa2bdc06e44",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "db8ab925b79ab5eee5e6c9c7bac67e9cbe420e8610731305568af3afcabf3f30"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "10-realistic-vague",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-18-34-00-00_evergreen-langchain_hafoo22qNfWQdhcWF3LTXx.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/10-realistic-vague-e5",
+      "sha256": {
+        "10-report.json": "38f128a68c9afd349cd97341ed67d85bd9d2b23110863bffd07dad9406c1bb63",
+        "snapshot-after.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "241ffa12c8c0e185bdbf8af5f933515c045e71d9d9a6e48da994875ab93c5230"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-vague",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-20-19-00-00_evergreen-langchain_bqV2ZydFkpxVYrSLwoBLMF.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/11-realistic-vague-e1",
+      "sha256": {
+        "11-report.json": "4bee97de21a406e2a520f73c13e6be4d726352ac419932b06c449ac305d53f6a",
+        "snapshot-after.json": "e691f7a40ef246dcf65138cb6a31e9db5458c1fa31f4e2de561555d193f30c94",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e9f0b26761cbd915ef068fe7ff439d8f6885df8195f7a9a65281bb3c093d9634"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-vague",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-20-19-00-00_evergreen-langchain_bqV2ZydFkpxVYrSLwoBLMF.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/11-realistic-vague-e2",
+      "sha256": {
+        "11-report.json": "606477c76b2313f1b4e2c29b06eb5535e999122b394af123fa634d742793247a",
+        "snapshot-after.json": "7482e9e5c770a0e75cc2d0345846944224915c698439f4dea75c91a2482afd90",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "698c617066b67090f5fbee90cc6b36e671d3b8af4ee7dc2034a02bde73c4adbd"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-vague",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-20-19-00-00_evergreen-langchain_bqV2ZydFkpxVYrSLwoBLMF.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/11-realistic-vague-e3",
+      "sha256": {
+        "11-report.json": "8cd69a4427e1e21ff0f660e24da5cd776691117cdccdf7bfd1c4ba7c1fa4a130",
+        "snapshot-after.json": "8352f181463631b55d1f6089d26619b61a1422840497e20e1a20cf7911e26b8f",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "acf19e02665382da97361d63a3d187aa95797ef5a8299a4560b18f1b82909691"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-vague",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-20-19-00-00_evergreen-langchain_bqV2ZydFkpxVYrSLwoBLMF.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/11-realistic-vague-e4",
+      "sha256": {
+        "11-report.json": "38816e12551c183c0e3d0ed36f5c77383c06083eced78040025793d7cdd06426",
+        "snapshot-after.json": "a3424be054a972029f2137f1a544281fdd46c5401a35cd464760a7445045bc72",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "8702735fdd9d263275e2baaf76bf60112ec19bf163e3c344ea8ec2fe54310a77"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "11-realistic-vague",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-20-19-00-00_evergreen-langchain_bqV2ZydFkpxVYrSLwoBLMF.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/11-realistic-vague-e5",
+      "sha256": {
+        "11-report.json": "6da03e6a73fda0e69965890734f8f34ee9d4eb3e17dbf8546beab0faf0e8597a",
+        "snapshot-after.json": "de5012e98f3427198ba7a9e51b24640208dfec5649fd0404938e08fae8ce64b2",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "bed04b62f100a35fc0b2f2d6f91223ecfe991c6c678217623af4ae233ac972b6"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-vague",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-29-33-00-00_evergreen-langchain_QfEPE7fXzeRwwGpWUsfP7S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/12-realistic-vague-e1",
+      "sha256": {
+        "12-report.json": "057e8dd2ebbe4d560e1ab3a7033d32777b324c9519ef9f078998133251c4b8aa",
+        "snapshot-after.json": "3cd22a0d77b0d727236a1e3565ad2e1378ac33a1a131f00e5082411e1fcc72e1",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "fa42f87590002fa001daeb264b7c66a64e88e164ffb18bc49740213a0926adb5"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-vague",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-29-33-00-00_evergreen-langchain_QfEPE7fXzeRwwGpWUsfP7S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/12-realistic-vague-e2",
+      "sha256": {
+        "12-report.json": "2aa6aaa678830be6587d42796cfb212209c72de8d3e604ac75c09e7abfdeb0f2",
+        "snapshot-after.json": "158d4af2b65a38e4dd7914d3a08e9ac0c5c073d348b6ef3988fa31be9df8e2f0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e7b9fdcf6ba95cfe9126b9176be0ca355eecb2c82297cf16582a303f95be817c"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-vague",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-29-33-00-00_evergreen-langchain_QfEPE7fXzeRwwGpWUsfP7S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/12-realistic-vague-e3",
+      "sha256": {
+        "12-report.json": "36f45ee2755296b6f0167a395cdc3ae439e7f6efadea860a77e23009425059c8",
+        "snapshot-after.json": "d46662c6284ef47eb556302d403fed38f89ba9a8a23653e54b54459e32ef3315",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f06018785f53bd9c346bdabcc60547a39d1ce2ca9c7d3ef8af9c098582da362a"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-vague",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.92,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-29-33-00-00_evergreen-langchain_QfEPE7fXzeRwwGpWUsfP7S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/12-realistic-vague-e4",
+      "sha256": {
+        "12-report.json": "de342fbe59d5618c60e99ecca5a908f96f1c0b10f20c7569bc06e42e29fd385b",
+        "snapshot-after.json": "bf39b63a21f188d399d393c13c11e65e2ed0c9de94ce2e65fad581e6537e8527",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "86d2d2c6926679718e65d05ada80eab227dae96d68653dff00bce234678ab378"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "12-realistic-vague",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.54,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-29-33-00-00_evergreen-langchain_QfEPE7fXzeRwwGpWUsfP7S.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/12-realistic-vague-e5",
+      "sha256": {
+        "12-report.json": "e075295caf586bd59cc548f03f382a03297a9a354eb758074426f211ff802603",
+        "snapshot-after.json": "ef7a00eda85926b478dfab2e31a82641332bacedf8644db49d76f7a87ca4285a",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "7e056bbb34dc262d9525e87a37d3f08a1ccad44d610204c92e4412f5965f7542"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-vague",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.68,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-38-53-00-00_evergreen-langchain_YtdqxyeCKHJiYuBSzD46cG.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/13-realistic-vague-e1",
+      "sha256": {
+        "13-report.json": "c012bdabb82f73b65d437b2be11542bf2a3446c9179ff7e6a94e4b3648b32d19",
+        "snapshot-after.json": "c051706709462752b6cb87722bdf1d2b64fc9f543d653f3898e9c1a0036c8883",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "74440062031c78558d7eeea64e6ff8ad99dd1560ab10c0b332a5e1aa23ab69cb"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-vague",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.68,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-38-53-00-00_evergreen-langchain_YtdqxyeCKHJiYuBSzD46cG.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/13-realistic-vague-e2",
+      "sha256": {
+        "13-report.json": "bf7561cb56ca68d84b7172831a15101de021e3cc2d7562f71cc1a681eac36ab7",
+        "snapshot-after.json": "00489d0b06109c9f00cb24271a427b05611056108f859e26c046248e7978dbc6",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "52401ae295b83d4569ad1ab3686935116fdae56936335a77ada69fea6d8d6baa"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-vague",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.75,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-38-53-00-00_evergreen-langchain_YtdqxyeCKHJiYuBSzD46cG.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/13-realistic-vague-e3",
+      "sha256": {
+        "13-report.json": "abf9bf4f242f87c6d0cef09a6b007701b59fc6530c0d5f8ead271628fa899508",
+        "snapshot-after.json": "ae845dd34104863fc2cccf8ebe6ffeaa3e3c548b0135de2346ad917693a34e29",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "100a9f42e0c3f9a9bc333635ebe9832809136fca8d5ba1b433cd08d563f2382f"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-vague",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.68,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-38-53-00-00_evergreen-langchain_YtdqxyeCKHJiYuBSzD46cG.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/13-realistic-vague-e4",
+      "sha256": {
+        "13-report.json": "5ebcea242c8c4f909734b30506615a80828560ab8546c3a908887dd6fafb1739",
+        "snapshot-after.json": "187c8cb27e4263988a2fe46c7a8e53871ce4483d1ece8ea6bfec7f26059114f0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "3408a7fb039e5cfe8441b92010d5eda4f40b30d663a2b9c7c0ae2286484c7bf0"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "13-realistic-vague",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.68,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-38-53-00-00_evergreen-langchain_YtdqxyeCKHJiYuBSzD46cG.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/13-realistic-vague-e5",
+      "sha256": {
+        "13-report.json": "c96d1d6bb2b3af3df7307dc3d1c2b78d76396941ee55c8c98595c35b422c3a0d",
+        "snapshot-after.json": "7260e656dc6373d48f896eb8f1c942d9e1aefcdb948ebd96d8f4058bb84a9bd0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "b4ad057c9a8c71f7a9b145aa24505d033f990ee9a90a382c34f359b2b8fc0b74"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-vague",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.94,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-43-05-00-00_evergreen-langchain_HfUdKpMRB8gj9234BwMErm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/14-realistic-vague-e1",
+      "sha256": {
+        "14-report.json": "4defdb0a84947fef5fd7b781670d4dd873e1b7c43bfada5a4687e7b4ccaebc24",
+        "snapshot-after.json": "a5d48f60395dbd253b03d381ca9acc45bd94112cc837f5841a1174b1e8e17531",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "bb26e14442dd5c4073d5d9a441aa682ecbc3828a134e0a0a4de9d56860c63613"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-vague",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.94,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-43-05-00-00_evergreen-langchain_HfUdKpMRB8gj9234BwMErm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/14-realistic-vague-e2",
+      "sha256": {
+        "14-report.json": "cfc641b3d44e1d2754a4e12da5f8c83467629b995dce39d5fdd3f0e27c2fef2e",
+        "snapshot-after.json": "7f5d83a784d3fbfc0bfa60b1942ec437162316190ea7f3daa355d8a4c2619a77",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "0f9c5b365c0560022ac386a869fb9cd09cb6a07760ce5a2b36dabe7d663b1316"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-vague",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.75,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-43-05-00-00_evergreen-langchain_HfUdKpMRB8gj9234BwMErm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/14-realistic-vague-e3",
+      "sha256": {
+        "14-report.json": "e51fa3578af3ba0ea91b600f4a8e063d558a74ad92c74a40d26bc93a4b63d208",
+        "snapshot-after.json": "8fbecc0c9de570680e51191c90f615ae1b1c8814314d541ee93cb09ce8ccddbe",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "ba42622556df7e49434f830233230b9a234985f1c4db643c672437759268f200"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-vague",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.75,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-43-05-00-00_evergreen-langchain_HfUdKpMRB8gj9234BwMErm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/14-realistic-vague-e4",
+      "sha256": {
+        "14-report.json": "f47535d4cf2e1c3df15827ad843b2b5eb897874bcdbec8f9bc8e491b289c1f86",
+        "snapshot-after.json": "731b9464596bfd687b88b07fae47783579841da7f84799da29255cad80418203",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "383a89b73226ffc6ce6f4e6d52a92042b49adfbf911fbf23c1fa29c54441dfce"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "14-realistic-vague",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.75,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-43-05-00-00_evergreen-langchain_HfUdKpMRB8gj9234BwMErm.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/14-realistic-vague-e5",
+      "sha256": {
+        "14-report.json": "f85d685ae33c3a6e0c7beae18d9d3fe4af66577f62fe7a43687dc5d609fc9f98",
+        "snapshot-after.json": "af50532c09340a70eb587717afb6e1d83f59846578426c168dcf2c2285dd2de6",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "befcde8c9f97d7a008fb55f394949397045565f3e781194cf2de2ac54cb44dc6"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-vague",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.92,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-23-00-00_evergreen-langchain_edMz8GrPod3gLB8woZLC4x.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/15-realistic-vague-e1",
+      "sha256": {
+        "15-report.json": "a7b8ccec930dd060728209e93facaa2ad719da817555dd314a9d039c8bd1de21",
+        "snapshot-after.json": "642b49535f1a547151a85bf909c222ac3dd540b5ff98331c671f322f5cdc2c80",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "503e0ef45f5b18fef60f492e92c3a55fc06132165a0b84e46927b3c952b57073"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-vague",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.92,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-23-00-00_evergreen-langchain_edMz8GrPod3gLB8woZLC4x.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/15-realistic-vague-e2",
+      "sha256": {
+        "15-report.json": "b2321b516337126788ef582f7305177bb1d3bc8722bd7b1ab618b0fce0bc44f4",
+        "snapshot-after.json": "a55431fb0929b24b90ec5bdc44f514e90294b12c6874a216922c8db2b0fdbe71",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e8970c5b9ca37688634172b98d85b0f8bb9186ab752206672c75352b9d18211f"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-vague",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.92,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-23-00-00_evergreen-langchain_edMz8GrPod3gLB8woZLC4x.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/15-realistic-vague-e3",
+      "sha256": {
+        "15-report.json": "7e5489dbbbead7c073089f44a592c2f33aa82b34aae7673c52614b5b74542a4c",
+        "snapshot-after.json": "a476b2f3e498915df9b508d00ab8af8d685de42912ae153d4b4395d51642bf62",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f3f86ff92555dea26e36887c1981dad2412beb8b381046af3fbfd976c270ce4b"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-vague",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.92,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-23-00-00_evergreen-langchain_edMz8GrPod3gLB8woZLC4x.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/15-realistic-vague-e4",
+      "sha256": {
+        "15-report.json": "3a5e177565a50a8350dcf8b8411ed31e115e4cfe1423d28d7c2f93245feee7c9",
+        "snapshot-after.json": "bbf7884ec4fc9cab580614b29dadfc797025733c9251da9f7f47917bc3509300",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "81361588486f7d311ff728ff2f3330656baaf89a6a42c103d521e46df0518718"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "15-realistic-vague",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.92,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-23-00-00_evergreen-langchain_edMz8GrPod3gLB8woZLC4x.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/15-realistic-vague-e5",
+      "sha256": {
+        "15-report.json": "f7c5f0a5d5781d14dc6570208445b122789f9457203a95f7e7db669141baf56b",
+        "snapshot-after.json": "17c302ed436fd545c8d56322a277825dfb7cfdd1ac07aacb9be1dbc511e564e0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e78615497131437611f1850348955ccb2c6ae2ec1c5deb0e469f52c332258ad8"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-vague",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-33-00-00_evergreen-langchain_bE5aYtwxAEfpWQPShQC7KX.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/16-realistic-vague-e1",
+      "sha256": {
+        "16-report.json": "f008d51e2081e30273213f2308478d4d37b054a1779f02334d8b448ec7af75e7",
+        "snapshot-after.json": "5270e1570f71c5fe5ae5ad20c10d576337b45643dee6026537597d1b632a0f03",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "edc85337d08845fc678c786722a1f8beb777d1f227ade10ca4ab1438c8091caf"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-vague",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-33-00-00_evergreen-langchain_bE5aYtwxAEfpWQPShQC7KX.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/16-realistic-vague-e2",
+      "sha256": {
+        "16-report.json": "4f1d26442125fc170c91c2de94b44e6e27bb064c3427078476e04b4bf0b045cb",
+        "snapshot-after.json": "a7f0864dcf0f5f2d7f3effb6b4a4a1f5620d63196048d33e693a40a4984da2fa",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "98cd69c19a32d3086bbf78529a8f0888dbd073f0eeda4318310524c7e263af6e"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-vague",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-33-00-00_evergreen-langchain_bE5aYtwxAEfpWQPShQC7KX.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/16-realistic-vague-e3",
+      "sha256": {
+        "16-report.json": "afe0dd4ee9b76bf257af5c41cb2e78bdcf3276007ffeacfe4cff4baa198021e9",
+        "snapshot-after.json": "dec59b5fe3f646aacfa3a76b27d03a29acbc314b7a21ef0c7a5b8cbf5fb765aa",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "5a25880b4a6de84c539672cf9cc06cddb3472989a1efa41f9200c7acf4a024b0"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-vague",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-33-00-00_evergreen-langchain_bE5aYtwxAEfpWQPShQC7KX.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/16-realistic-vague-e4",
+      "sha256": {
+        "16-report.json": "a0dd6e28ad3999278efd07727879cdf6ecee091ca74b36d06b82ac118c710b7d",
+        "snapshot-after.json": "389a8fc4ae2a5d220e8cc76b77949f990e9a6001fe0e965176151c27c129b034",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "7b85fc9444a38e6b162829e2caa61311a5d72b45195f1b886edb77896640eeec"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "16-realistic-vague",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-51-33-00-00_evergreen-langchain_bE5aYtwxAEfpWQPShQC7KX.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/16-realistic-vague-e5",
+      "sha256": {
+        "16-report.json": "6f7ab48b0717fb49da850a5e551eb6edddaf091816d703f62c35cc5d4d997011",
+        "snapshot-after.json": "5361af6a75024af269bd659401a2ff7db2af05a38f62776dbd390cefbf5ded9f",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "71461213fff0c92b92d61d163cfc8e788308995be5a4eb0ab3e3efad21f365a5"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-vague",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-56-35-00-00_evergreen-langchain_cbbS2b2Y9TzbfbY2BgQZou.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/17-realistic-vague-e1",
+      "sha256": {
+        "17-report.json": "20f9903570dea7bc81e5ab0ba3900892acc2edbb4135227d0e1e510a16a5ce16",
+        "snapshot-after.json": "db513b12f59447a2691ca09f751840130a1f5e6812b73062f39df1dfc197fe33",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "3cf8ee51c80e3224e2f940cf35d66f8814c9bbc1678a953917c9208000b0de35"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-vague",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-56-35-00-00_evergreen-langchain_cbbS2b2Y9TzbfbY2BgQZou.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/17-realistic-vague-e2",
+      "sha256": {
+        "17-report.json": "eb74cd2d3669c73a93bf19057997f017e575e06ead45b8be4a9c66d895e676f9",
+        "snapshot-after.json": "6f34807c7a2cc932435b15966a8b9f96bece31a615e6924db161b7806b738136",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "531d01273b3253cbfda64b72c54296b0bafa1dbb51f285e0954948ea74064cfb"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-vague",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-56-35-00-00_evergreen-langchain_cbbS2b2Y9TzbfbY2BgQZou.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/17-realistic-vague-e3",
+      "sha256": {
+        "17-report.json": "c76f71c056ac6486492be47d3c4119bd765755562f3460cfe3a87831741087e6",
+        "snapshot-after.json": "e5ada108a50b597a47a2acfd04084a774e2eb0de066561bd60c126bd2ff4551d",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "176f987292ba90a92a8b4a2beb0c31f578986b7826418a858e0277325aaf1d42"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-vague",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-56-35-00-00_evergreen-langchain_cbbS2b2Y9TzbfbY2BgQZou.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/17-realistic-vague-e4",
+      "sha256": {
+        "17-report.json": "656202541797d1099c33ecfb667aa756f97860894f60b0039c556174ccb08446",
+        "snapshot-after.json": "a6f0bce7f3ff68c20163381cba9e59b10f5c296c1e203eb97dfb3e310ef01170",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "345b1faea0926d7fa61e154e1ec887589869c49110533d7867427e31dde755f6"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "17-realistic-vague",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T09-56-35-00-00_evergreen-langchain_cbbS2b2Y9TzbfbY2BgQZou.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/17-realistic-vague-e5",
+      "sha256": {
+        "17-report.json": "8537e0ffa290c12027174df45da626ec231c3521dc90fc667d4e1028d721f1f0",
+        "snapshot-after.json": "286235fd54e3fb66292ca4ea4c63230e48a84d1e433ca1b679dc3ca8805d3edb",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "cf286cf157c434c261c62ac46f78e17b3e23c5f91bc144d3cda6dc7c63e39ef2"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-vague",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.75,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-06-37-00-00_evergreen-langchain_NhqE5VCy4YSCcV8cq5edx6.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/18-realistic-vague-e1",
+      "sha256": {
+        "18-report.json": "020786d82ecbbde2d323c619de69d6a0f9f19a2d2eebe6fbe6ca9fb70736252e",
+        "snapshot-after.json": "60fd4282efddf1d432b5cabadcf25f6708a8ca492712710d9a564c4d8e404f6b",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "9c993db612508143a5579d9c06cf51b8331004be3fe2226fd5f322dc156869c0"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-vague",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.75,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-06-37-00-00_evergreen-langchain_NhqE5VCy4YSCcV8cq5edx6.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/18-realistic-vague-e2",
+      "sha256": {
+        "18-report.json": "8f908b41ae2d3f404af9e07f99e70766d04892719c076f086bccb27a098bee50",
+        "snapshot-after.json": "f54804e800fb43d8de6e7a69b9dbdcc43289097be4e1b86349acf37ae3dafa15",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "02c750abbe8c114ff5a30eaf0d61075ef6779f9a6fda03a7999e4a412bbffd1d"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-vague",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.75,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-06-37-00-00_evergreen-langchain_NhqE5VCy4YSCcV8cq5edx6.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/18-realistic-vague-e3",
+      "sha256": {
+        "18-report.json": "c8a327863d8d9c0e64161210eff24a4428370a73f14991324837cd6b3c822e64",
+        "snapshot-after.json": "c630402f9cb35327737a6d272f8342d42c6057b8d7c5eb4103f437f75f93de20",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "1cf8fc18374e1afbaeaadd28e1cd26550594069dc7e74bb9ef3c01849ac0e872"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-vague",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.75,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-06-37-00-00_evergreen-langchain_NhqE5VCy4YSCcV8cq5edx6.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/18-realistic-vague-e4",
+      "sha256": {
+        "18-report.json": "55a5b05c99c9cbd08959d73261ef82d491993e5f84de4de778c918c90efba24c",
+        "snapshot-after.json": "0e2ac9d8195c889c6789d73962b943c81e08836418e33be2f707491f6800af56",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "3fe04621bfc230c001c6e96b43e9db80e9e7260354bb8136fb5f5e3a3b2e08da"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "18-realistic-vague",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.75,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-06-37-00-00_evergreen-langchain_NhqE5VCy4YSCcV8cq5edx6.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/18-realistic-vague-e5",
+      "sha256": {
+        "18-report.json": "d3ffa7194b852b62f25a6392ce3b733f64ff52f2e570a436a3d4891a51b27e1f",
+        "snapshot-after.json": "d0b00a1f72ee27f92a7b12c1d090b4d7a36748769d4d0ad5acd1be1479410928",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "4576aad3c428e5ebb6af7497df76ff89f120f3d1662eef052303f85db0bed164"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-vague",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.88,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-16-29-00-00_evergreen-langchain_Rm9knGDHeipjYzK3k5TUs7.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/19-realistic-vague-e1",
+      "sha256": {
+        "19-report.json": "1057491178980c833134f3bb3c90c33ded4679cf3b52fb388047ee8b9c54e593",
+        "snapshot-after.json": "94e678e419ae9077ba8c9522f8a0d7af5eb8e05fab35917239440009b44c5100",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "0e09a3e3e47ecdf539673042944982b2b14184f931d20283d30b44941946388a"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-vague",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 0.88,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-16-29-00-00_evergreen-langchain_Rm9knGDHeipjYzK3k5TUs7.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/19-realistic-vague-e2",
+      "sha256": {
+        "19-report.json": "8970392502c604b96b4717f8fd8046a99762c757ab3e91a8f971cc0085cf7770",
+        "snapshot-after.json": "8f0a33857d6052e8fdbc769c11805b7cd7f0f16cf13ee1e81267a0b8b1ff5e70",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "b7a5bbad81b4531811d4b656323dc79433d5c1eaf7590cd3bf70317573fd3eaa"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-vague",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 0.88,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-16-29-00-00_evergreen-langchain_Rm9knGDHeipjYzK3k5TUs7.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/19-realistic-vague-e3",
+      "sha256": {
+        "19-report.json": "a3724437ed703b95f1fcae30538d7db9b4c0f8d443be68c1a62987f24f3db950",
+        "snapshot-after.json": "2dd2acbbc8a91e4877d9b1e4194538ed32682f40744d21953818fa9c89e2562b",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "e0e6670ee345cc6f789a4a51016e2098be7409980ebaa721a9c5199adc3fc27a"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-vague",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 0.88,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-16-29-00-00_evergreen-langchain_Rm9knGDHeipjYzK3k5TUs7.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/19-realistic-vague-e4",
+      "sha256": {
+        "19-report.json": "810d64c17267094d3e1650a6b161262a19bf7350fd0b03d185b63b16038357f4",
+        "snapshot-after.json": "da0c8764ee894e4c50781b71ce286d35d15122f2078ed757d55e2b25290b339e",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "4aa45860aa19a1f378c3ab11bc163300fc1856cb79d463646509b949bf9fc97f"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-vague",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 0.88,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-16-29-00-00_evergreen-langchain_Rm9knGDHeipjYzK3k5TUs7.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/19-realistic-vague-e5",
+      "sha256": {
+        "19-report.json": "e1b02990c7f22e54245cba05964f859e8a7a095858343e39d32456d8aecd9840",
+        "snapshot-after.json": "e63634903147e4c81c7a6352cc0d5a9088e344deaeeea2b0386bc00981c0e2b2",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "b2dcb6c593a26d52e354c20257bf189596509482404da04739faaca50ba15d37"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-vague",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-23-22-00-00_evergreen-langchain_K7XGSwDg78GycnMTQbf9EE.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/20-realistic-vague-e1",
+      "sha256": {
+        "20-report.json": "c970c0ceb5f3243630b2011c16dd6d1874928956f9e58a0b1098045d3fa7bad5",
+        "snapshot-after.json": "5850a35bb1b2a8a56442ec40dc40dfa404d1adbefbf216f95d63184e72565d50",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "06871a753b1c341074093d56f14e0859985026baccbaebcb69e81c7e0cbb5d49"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-vague",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 2,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-23-22-00-00_evergreen-langchain_K7XGSwDg78GycnMTQbf9EE.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/20-realistic-vague-e2",
+      "sha256": {
+        "20-report.json": "a8aaed3a8a74de5f3d3f192b1e400086f447257b9bdf7cfde5d6be31a8c58cff",
+        "snapshot-after.json": "3903285c1519ddf30dcc6a15c60dbad4d74d2761ef2ee5bf4c6781cfc4defa17",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f0d3f612229b90e04ee0a311f6c21a1b19ebcb4276782437af6bfa445436f547"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-vague",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 3,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-23-22-00-00_evergreen-langchain_K7XGSwDg78GycnMTQbf9EE.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/20-realistic-vague-e3",
+      "sha256": {
+        "20-report.json": "59a3441cc622b5fb5f4f03ba79d03e80cd01c4478f97bac73bed973a54035491",
+        "snapshot-after.json": "0daa2eb4de05197070b073c41930a6a89383f12849390206f8db51fb4ead50eb",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "df2000b54ae38b281d226fbcf30c64ecf0ea7fe904a6bf6cc9e95e3a901b29a8"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-vague",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 4,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-23-22-00-00_evergreen-langchain_K7XGSwDg78GycnMTQbf9EE.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/20-realistic-vague-e4",
+      "sha256": {
+        "20-report.json": "a1e2b1d277422682b868ef651ee49b481668ef8691b166c0d06d08734848aad6",
+        "snapshot-after.json": "4ee68988e5021ce69c7f76fb08f4694676d259e7bc2ee41a7d06dca94c3f5ed4",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "89488d66e40877ce0abfc48a3e5675daa920517882e3216e4db90a8e04ffdf9c"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "20-realistic-vague",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 5,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4/realistic-vague/gemini-3.8-flash/2026-12-02T10-23-22-00-00_evergreen-langchain_K7XGSwDg78GycnMTQbf9EE.eval",
+      "artifacts_dir": "eval/results/v0.9.4/artifacts/gemini-3.8-flash/realistic-vague/20-realistic-vague-e5",
+      "sha256": {
+        "20-report.json": "6d905263af66c4c8169ba196cbdc6d574dd00cea832106e86ec2758cf0893cab",
+        "snapshot-after.json": "506b60d8dfb056f5c10182fc0faf32c425d0ea6dd005f898f6a6893f32c6cf22",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "a9a780fe8ba28728c0909d0b01fd6d9176d31e5e90a24e0dea76570191c465c7"
       }
     },
     {

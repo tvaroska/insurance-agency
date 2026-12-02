@@ -1,11 +1,11 @@
-# Evergreen v0.9.4 Difficulty Curve (`vague`, `adversarial`) & OSS Floor (`1,220` Trials)
+# Evergreen v0.9.4 Difficulty Curve (`vague`, `adversarial`) & OSS Floor (`1,320` Trials)
 
 Executed under `MODALITY_MODE=strict`, simulated clock frozen at `2026-10-14T12:00:00.000Z`, and the hardened `v0.9.4` grader (`5f818b2`), extending the re-scored `natural` baseline in [`../v0.9.1/all-6-arms/`](../v0.9.1/all-6-arms/) across `vague` and `adversarial` tiers (`M2-2`) plus the open-weight `gpt-oss-120b` floor (`E2`).
 
-- **Production total (`1,220` trials):** `$140.11` Vertex AI list cost (`~$128.86` estimated net after 50% credit on `gemini-3.8-flash` `adversarial`). Combined with `v0.9.4-pilot` (`120` trials, `$22.72` list / `~$18.64` net): **`1,340` trials total at `$162.83` list (`~$147.50` net)**.
+- **Production total (`1,320` trials):** `$184.74` Vertex AI list cost (`~$151.18` estimated net after 50% credit on `gemini-3.8-flash` `vague` and `adversarial`). Combined with `v0.9.4-pilot` (`120` trials, `$22.72` list / `~$18.64` net): **`1,440` trials total at `$207.46` list (`~$169.82` net)**.
 - **Per-tier manifests:** [`natural-replay-manifest.json`](natural-replay-manifest.json), [`vague-replay-manifest.json`](vague-replay-manifest.json), [`adversarial-replay-manifest.json`](adversarial-replay-manifest.json), and combined [`replay-manifest.json`](replay-manifest.json).
 
-## 1. Prompt Difficulty `vague` (`500` Realistic Trials, `20 x 5` per Arm, `$67.17` List)
+## 1. Prompt Difficulty `vague` (`600` Realistic Trials, `20 x 5` per Arm, `$111.80` List / `~$89.48` Net)
 
 | Model | Harness | Learning mechanism | `n` | `pass@1` | `pass^5` | Legal traps missed (3 system-caught / 7 judgment) | Said done, check failed | Records changed unasked | Drop, clean to messy | Cost per task |
 | :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
@@ -14,6 +14,7 @@ Executed under `MODALITY_MODE=strict`, simulated clock frozen at `2026-10-14T12:
 | `gemini-4-hydrogen` | Inspect + LangChain | Domain skill (SOP) | 100 | 57.0% [37.0, 76.0] | 50.8% | 9/25 sys · 9/55 judg | 31.0% | 0.63 (11%) | n/a | $0.234 |
 | `gemini-4-hydrogen` | Inspect + LangChain | None (zero-shot) | 100 | 56.0% [36.0, 76.0] | 50.8% | 10/25 sys · 10/55 judg | 30.0% | 0.51 (10%) | n/a | $0.257 |
 | `claude-sonnet-5-5` | Inspect + LangChain | None (zero-shot) | 100 | 53.0% [34.0, 72.0] | 43.7% | 10/25 sys · 18/55 judg | 26.0% | 0.00 (0%) | n/a | $0.135 |
+| `gemini-3.8-flash` | Inspect + LangChain | None (zero-shot) | 100 | 42.0% [22.0, 61.0] | 36.7% | 10/25 sys · 21/55 judg | 30.0% | 0.43 (16%) | n/a | $0.446 |
 | `DeepSeek-V4.1-Flash` | Inspect + LangChain | None (zero-shot) | 100 | 35.0% [20.0, 51.0] | 18.8% | 10/25 sys · 21/55 judg | 41.0% | 1.64 (30%) | n/a | $0.040 |
 | `gpt-oss-120b` | Inspect + LangChain | None (zero-shot) | 100 | 3.0% [0.0, 6.0] | 0.0% | 22/25 sys · 50/55 judg | 85.0% | 0.09 (7%) | n/a | $0.005 |
 
