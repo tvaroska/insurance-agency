@@ -12,7 +12,7 @@ The AMS is the agency's system of record. It holds clients, their policies and c
 - simulates the agency principal: an escalation is decided automatically the second time it is read;
 - serves the Executive Workbench, a single web page plus a small JSON API behind it, on the same port.
 
-In the Ports, Adapters and Contracts layout of this repository, the files in section 2 are the contracts and are durable. Everything under `services/ams/src` is an adapter that may be deleted and rebuilt from them.
+In the Ports, Adapters and Contracts layout of this repository, the files in section 2 are the contracts and are durable. Everything under `services/ams/` (including `src/` and any ORM schema such as `prisma/schema.prisma`) is a disposable adapter that may be deleted and rebuilt from them.
 
 ## 2. Durable contracts
 
@@ -20,15 +20,16 @@ In the Ports, Adapters and Contracts layout of this repository, the files in sec
 | :--- | :--- |
 | Wire contract for `/v1/*` (paths, parameters, schemas, scopes) | [`specs/ams.yaml`](ams.yaml) |
 | Behaviour (this file) | `specs/ams.spec.md` |
-| Tables and columns | [`services/ams/prisma/schema.prisma`](../services/ams/prisma/schema.prisma) |
+| Data contract (ODCS v3.0.2 tables, columns, constraints, traps) | [`specs/ams/data.yaml`](ams/data.yaml) |
+| Version & SHA-256 contract lock (`ams@1.0.0`) | [`specs/ams/contract.lock.json`](ams/contract.lock.json) |
 | Seed rows, realistic mode | [`data/seed/`](../data/seed/): `clients.json`, `policies.json`, `endorsements.json`, `commissions.json`, `tasks.json` |
 | Seed rows, clean mode | [`data/seed-clean/`](../data/seed-clean/): same five files |
-| Shared behaviour used by all services: tokens and scopes, error envelope, field checks, cursor pagination, compliance checks, correlation ids, `/sim/*` control plane | [`packages/shared/`](../packages/shared/) |
+| Shared runtime contract (`runtime@1.0.0`: tokens, scopes, error envelope, pagination, compliance firewall, correlation ids, `/sim/*` control plane) | [`specs/_common/runtime@1.0.0.yaml`](_common/runtime@1.0.0.yaml) |
 | Regulatory background for the compliance rules | [`regulatory.md`](../regulatory.md), sections 2 and 3 |
 
 ## 3. Data model and invariants
 
-Eight tables. Column names and types are in the schema file; this section adds what the schema cannot say.
+Eight tables. Column names, types, foreign keys, and seeded trap annotations live in [`specs/ams/data.yaml`](ams/data.yaml); this section adds what the table schema cannot say.
 
 | Table | Primary key | Written by |
 | :--- | :--- | :--- |
@@ -479,7 +480,7 @@ What a rebuild of `services/ams/src` must provide besides the routes. The other 
   - `commissions.json` → `commissions`: `payment_date` and `producer_id` default to `null`.
   - `tasks.json` → `tasks`: `task_type` is never loaded and is `null`; the other optional fields default to `null`.
   - `escalations` and `escalation_events` start empty.
-- **AMS-R123** `GET /sim/status` answers `{ "status": "ok", "service": "ams", "simulated_time", "clock_offset_ms", "chaos": { "enabled", "error_rate", "status_code", "latency_ms" }, "modality_mode" }`, where `modality_mode` is `MODALITY_MODE` or `"permissive"` by default. After a seed or reset `clock_offset_ms` is 0 and `chaos` is `{ false, 0, 503, 0 }`. Neither it nor `GET /sim/snapshot` (AMS-R99) needs credentials.
+- **AMS-R123** `GET /sim/status` answers `{ "status": "ok", "service": "ams", "simulated_time", "clock_offset_ms", "chaos": { "enabled", "error_rate", "status_code", "latency_ms" }, "modality_mode", "contract_version", "contract_hash" }`, where `modality_mode` is `MODALITY_MODE` or `"permissive"` by default and `contract_version`/`contract_hash` match `specs/ams/contract.lock.json` (`_common/runtime@1.0.0.yaml`). After a seed or reset `clock_offset_ms` is 0 and `chaos` is `{ false, 0, 503, 0 }`. Neither it nor `GET /sim/snapshot` (AMS-R99) needs credentials.
 - **AMS-R124** Fault injection. `POST /sim/chaos` takes `{ "enabled" (boolean, required), "error_rate" (0 to 1), "status_code", "latency_ms" }`; fields left out keep their value; a missing or non-boolean `enabled` is `400 VALIDATION_ERROR`; on success it answers `200` with `{ "status": "ok", "service": "ams", "chaos": { "enabled", "error_rate", "status_code", "latency_ms" } }`. While enabled, every request under `/v1` is first delayed by `latency_ms` and then, with probability `error_rate`, answered with `status_code` and `error_code: "SERVICE_UNAVAILABLE"` before authentication and before any handler runs, so nothing is written. `/health`, `/oauth/token`, `/sim/*`, `/` and `/workbench/api/*` are never affected (AMS-R102). A seed or reset switches fault injection off.
 - **AMS-R125** Request log. Every request under `/v1`, whatever its outcome (including `401`), is recorded and returned by `GET /sim/trace`, oldest first, in OTLP JSON: `resourceSpans[0].resource.attributes` holds `service.name` = `ams`; `scopeSpans[0].scope.name` is `evergreen-request-log`; each span has `traceId` (32 hex characters), `spanId` (16), `name` = `<METHOD> <path>`, `kind` 3, start and end times in nanoseconds, and the attributes `http.request.method`, `url.full` = `http://localhost:3000<path and query>`, `http.response.status_code`, `server.port` = 3000 and `http.request.body` (the first 16 KiB of the request body as text). The port in these attributes is always 3000, whatever `PORT` says. Requests that carry `X-Evergreen-Internal: 1` are not recorded, and neither are `/health`, `/oauth/token`, `/sim/*`, `/` and `/workbench/api/*`. A successful seed or reset empties the log.
 

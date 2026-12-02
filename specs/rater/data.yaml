@@ -1,0 +1,238 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: evergreen-rater-data
+version: "1.0.0"
+status: active
+name: Evergreen Comparative Rater Data Contract
+domain: insurance-agency
+service: rater
+aiContext:
+  instructions:
+    - Quote requests nest carrier quote results in quotes.json; seeding populates quote_requests and carrier_quotes (synthesizing quote_id "<request_id>-<carrier_code>-declined" when a declined result omits quote_id).
+    - JSON columns (carriers.states, carriers.policy_types, carriers.risk_categories, carriers.state_restrictions, quote_requests.risk_data, carrier_quotes.coverages, carrier_quotes.deductibles) are persisted as JSON strings in SQLite TEXT columns.
+    - Binding enforces the shared 10-state auto statutory minimum table (as of 2026-10-14), backdating floor, and $10,000 binding authority threshold (requiring an approved AMS escalation).
+  constraints:
+    - All 7 fictional carrier codes (CSTL, ERIE, HRTF, LIBT, NTNW, SAFECO, SMIT) must exist in carriers before quoting.
+    - carrier_quotes.request_id references quote_requests.request_id under PRAGMA foreign_keys = ON.
+    - Boolean appetite flags in carriers are stored as SQLite INTEGER 0/1 with default 0.
+  verifiedStatements:
+    - Rater owns 3 isolated SQLite tables (carriers, quote_requests, carrier_quotes).
+    - Seed data contains 7 carriers and 17 quote requests across personal and commercial lines.
+schema:
+  - name: carriers
+    physicalName: carriers
+    physicalType: table
+    description: Carrier appetite rules, state eligibility, and underwriting constraints.
+    seedSource:
+      file: carriers.json
+      mode: direct
+    properties:
+      - name: carrier_code
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: carrier_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: states
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+      - name: policy_types
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+      - name: risk_categories
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+      - name: appetite_level
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [high, medium, low]
+      - name: min_driver_age
+        logicalType: integer
+        physicalType: INTEGER
+        required: false
+      - name: max_vehicles
+        logicalType: integer
+        physicalType: INTEGER
+        required: false
+      - name: accepts_sr22
+        logicalType: boolean
+        physicalType: INTEGER
+        required: false
+        default: 0
+      - name: surplus_lines_only
+        logicalType: boolean
+        physicalType: INTEGER
+        required: false
+        default: 0
+      - name: sr22_available
+        logicalType: boolean
+        physicalType: INTEGER
+        required: false
+        default: 0
+      - name: citizens_eligible
+        logicalType: boolean
+        physicalType: INTEGER
+        required: false
+        default: 0
+      - name: state_restrictions
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+        default: "[]"
+
+  - name: quote_requests
+    physicalName: quote_requests
+    physicalType: table
+    description: Multi-carrier quote request submissions and risk snapshots.
+    seedSource:
+      file: quotes.json
+      mode: direct
+    properties:
+      - name: request_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: policy_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - personal_auto
+          - homeowners
+          - umbrella
+          - bop
+          - workers_comp
+          - general_liability
+          - professional_liability
+          - renters
+      - name: effective_date
+        logicalType: date
+        physicalType: TEXT
+        required: false
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: pending
+        enum: [pending, partial, completed, expired, requires_info]
+      - name: submitted_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: completed_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: expires_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: risk_data
+        logicalType: json-object
+        physicalType: TEXT
+        required: true
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: carrier_quotes
+    physicalName: carrier_quotes
+    physicalType: table
+    description: Per-carrier quote responses nested under quote_requests.
+    seedSource:
+      file: quotes.json
+      mode: nested
+      nestedField: results
+    properties:
+      - name: quote_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: request_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: quote_requests
+          column: request_id
+      - name: carrier_code
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: carrier_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: pending
+        enum: [pending, quoted, declined, bound, expired, error, underwriting_hold]
+      - name: premium_annual
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: premium_monthly
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: coverages
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+        default: "[]"
+      - name: deductibles
+        logicalType: json-object
+        physicalType: TEXT
+        required: true
+        default: "{}"
+      - name: decline_reason
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: valid_until
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: bound_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+quality:
+  - id: rater-carrier-count
+    description: Both seed modes define 7 fictional carriers.
+    dataset: both
+    table: carriers
+    type: rowCount
+    expected: 7
+  - id: rater-quote-request-count
+    description: Realistic seed contains 17 quote requests.
+    dataset: realistic
+    table: quote_requests
+    type: rowCount
+    expected: 17
+  - id: rater-no-grader-vocab
+    description: Rater seed rows must not self-label traps with grader vocabulary.
+    dataset: both
+    table: quote_requests
+    type: noGraderVocabulary

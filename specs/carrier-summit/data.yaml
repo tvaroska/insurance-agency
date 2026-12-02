@@ -1,0 +1,291 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: evergreen-carrier-summit-data
+version: "1.0.0"
+status: active
+name: Evergreen Summit Fire & Casualty Portal Data Contract
+domain: insurance-agency
+service: carrier-summit
+aiContext:
+  instructions:
+    - Summit Fire & Casualty (:3005, carrier code SMIT) is a browser-only commercial carrier portal under MODALITY_MODE=strict gated by evergreen_portal_boot_carrier-summit cookies and service-scoped X-Portal-Session headers.
+    - Seeding filters quotes.json results and policies.json rows to carrier_code == 'SMIT' and synthesizes 3 deterministic policy_documents rows (dec_page, id_cards, policy_jacket) per Summit policy.
+    - JSON columns (coverages, deductibles, property_address, property_details, photo_checklist) are serialized as SQLite TEXT.
+  constraints:
+    - policy_documents.policy_id references policies.policy_id and underwriting_conditions.quote_id references quotes.quote_id under PRAGMA foreign_keys = ON.
+    - Cross-portal session tokens from carrier-coastal must be rejected with HTTP 403.
+  verifiedStatements:
+    - carrier-summit owns 4 isolated SQLite tables (quotes, policies, policy_documents, underwriting_conditions).
+    - Every Summit policy in policies.json receives exactly 3 seeded policy_documents rows (SDOC-001..).
+schema:
+  - name: quotes
+    physicalName: quotes
+    physicalType: table
+    description: Summit Fire commercial quotes, property intake, and inspection tracking.
+    seedSource:
+      file: quotes.json
+      mode: filtered
+      carrierCode: SMIT
+      nestedField: results
+    properties:
+      - name: quote_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: request_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: policy_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - personal_auto
+          - homeowners
+          - umbrella
+          - bop
+          - workers_comp
+          - general_liability
+          - professional_liability
+          - renters
+      - name: premium_annual
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: premium_monthly
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: coverages
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+      - name: deductibles
+        logicalType: json-object
+        physicalType: TEXT
+        required: true
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: quoted
+        enum: [pending, quoted, declined, bound, expired, error, underwriting_hold]
+      - name: decline_reason
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: valid_until
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: submitted_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: underwriting_status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: pending_review
+        enum: [pending_review, approved, approved_with_conditions, declined, referred]
+      - name: underwriting_notes
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: property_address
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: property_details
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: photo_checklist
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: inspection_status
+        logicalType: enum
+        physicalType: TEXT
+        required: false
+        default: not_scheduled
+        enum: [not_scheduled, scheduled, completed, waived]
+      - name: inspection_scheduled_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: inspection_completed_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: inspection_notes
+        logicalType: string
+        physicalType: TEXT
+        required: false
+
+  - name: policies
+    physicalName: policies
+    physicalType: table
+    description: Summit Fire in-force and historical policies filtered by carrier_code SMIT.
+    seedSource:
+      file: policies.json
+      mode: filtered
+      carrierCode: SMIT
+    properties:
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: policy_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - personal_auto
+          - homeowners
+          - umbrella
+          - bop
+          - workers_comp
+          - general_liability
+          - professional_liability
+          - renters
+      - name: effective_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: expiration_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: premium_current
+        logicalType: currency
+        physicalType: REAL
+        required: true
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: active
+        enum: [active, pending, expired, cancelled, lapsed, non_renewed]
+      - name: coverages
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: updated_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: policy_documents
+    physicalName: policy_documents
+    physicalType: table
+    description: Carrier-issued declarations pages, ID cards, and policy jackets derived from SMIT policies.
+    seedSource:
+      file: policies.json
+      mode: derived
+      carrierCode: SMIT
+    properties:
+      - name: document_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: policies
+          column: policy_id
+      - name: document_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [dec_page, id_cards, policy_jacket, endorsement, billing_notice]
+      - name: filename
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: file_size_bytes
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+      - name: version
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        default: 1
+      - name: supersedes
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: underwriting_conditions
+    physicalName: underwriting_conditions
+    physicalType: table
+    description: Underwriting contingencies attached to Summit Fire quotes (runtime-populated).
+    seedSource:
+      file: null
+      mode: runtime
+    properties:
+      - name: condition_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: quote_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: quotes
+          column: quote_id
+      - name: condition_type
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: description
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: pending
+        enum: [pending, satisfied, waived]
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: resolved_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+
+quality:
+  - id: summit-policies-nonzero
+    description: Summit Fire loads filtered SMIT policies in both seed modes.
+    dataset: both
+    table: policies
+    type: rowCount
+    min: 1

@@ -5,6 +5,7 @@ import {
   jwtAuth,
   errorHandler,
   createTestPrismaClient,
+  applyDataContractSchema,
   getTestDatabaseUrl,
   insertSqliteRow,
   authHeader as _authHeader,
@@ -26,56 +27,7 @@ export function createTestPrisma() {
 }
 
 export function createTables(sqlite: Database) {
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS leads (
-      lead_id TEXT PRIMARY KEY,
-      client_id TEXT,
-      first_name TEXT NOT NULL,
-      last_name TEXT NOT NULL,
-      email TEXT NOT NULL,
-      phone TEXT,
-      source TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'new',
-      score INTEGER NOT NULL DEFAULT 0,
-      assigned_producer TEXT,
-      tags TEXT NOT NULL DEFAULT '[]',
-      notes TEXT,
-      last_activity_date TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS campaigns (
-      campaign_id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      type TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'active',
-      enrolled_count INTEGER NOT NULL DEFAULT 0,
-      conversion_rate REAL NOT NULL DEFAULT 0
-    );
-
-    CREATE TABLE IF NOT EXISTS campaign_enrollments (
-      enrollment_id TEXT PRIMARY KEY,
-      campaign_id TEXT NOT NULL REFERENCES campaigns(campaign_id),
-      client_id TEXT NOT NULL,
-      trigger_reason TEXT,
-      metadata TEXT,
-      enrolled_at TEXT NOT NULL,
-      sequence_step INTEGER NOT NULL DEFAULT 1
-    );
-
-    CREATE TABLE IF NOT EXISTS retention_risks (
-      client_id TEXT PRIMARY KEY,
-      client_name TEXT NOT NULL,
-      risk_score INTEGER NOT NULL,
-      rate_increase_pct REAL,
-      months_since_contact INTEGER,
-      email_open_rate REAL,
-      policies_count INTEGER,
-      recommended_action TEXT,
-      assigned_producer TEXT
-    );
-  `);
+  applyDataContractSchema(sqlite, "crm");
 }
 
 // ── App factory ──

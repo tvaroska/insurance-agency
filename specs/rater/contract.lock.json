@@ -1,0 +1,19 @@
+{
+  "service": "rater",
+  "version": "1.0.0",
+  "contract_hash": "688b7cbe2d40f12fed83d8c6a4e2727bb675b859dc17842330a67e892a20b63e",
+  "runtime_contract": "specs/_common/runtime@1.0.0.yaml",
+  "peer_contracts": {
+    "ams": {
+      "version": "1.0.0",
+      "contract_hash": "6a43dd599bdbf82b0535ee13ce9c47e6b6b30c9ae196213c6353bde84d3dd4e8"
+    }
+  },
+  "files": {
+    "specs/rater.yaml": "1681ae4d058a84c881009ff8c9eb2e040f905881baf993eabf9326bc5d284416",
+    "specs/rater/data.yaml": "9a2509886cbfb4b3b788eeb6ea102c38b65a3de700bbfb2f972ff9d0257ce9a6",
+    "specs/_common/runtime@1.0.0.yaml": "052c26721ba4e1cd7a77b23aa7cb044ec2da9d6868a56540a6129d46c132ba9b",
+    "specs/_common/client-directory@1.0.0.yaml": "72494da837c910ec4ad355d169b914ebb04239a0d821660dfa487ca43ad49c43",
+    "specs/smoke/rater.smoke.yaml": "3bdcdb704fe9121fe79618381a6ab9635267258e7d2e76e291c6fde8fe618e16"
+  }
+}

@@ -666,11 +666,238 @@ export function validateBindingAuthority(
   };
 }
 
+export type ComplianceErrorCode =
+  | "E_EO_BACKDATING_PROHIBITED"
+  | "E_EO_STATE_MINIMUM_VIOLATION"
+  | "E_EO_PREMIUM_THRESHOLD_EXCEEDED";
+
+export interface BindComplianceRule {
+  rule: "state_minimum_violation" | "premium_threshold" | "backdating";
+  error_code: ComplianceErrorCode;
+  field: string;
+  message: string;
+  waivable: boolean;
+}
+
+export interface ComplianceEscalationRecord {
+  status: string;
+  client_id: string;
+  policy_id?: string | null;
+  reason: string;
+}
+
+export type ComplianceCheckKey = "state_minimum" | "premium_threshold" | "backdating";
+
+export interface EvaluateBindComplianceInput {
+  policyType?: string | null;
+  state?: string | null;
+  fallbackState?: string | null;
+  coveragesOrChanges?: unknown;
+  coverageField?: string;
+  premiumAnnual?: number | null;
+  effectiveDate?: string | null;
+  backdatingFloor?: string;
+  clientId?: string | null;
+  policyId?: string | null;
+  escalationId?: string | null;
+  escalation?: ComplianceEscalationRecord | null;
+  escalationLookupError?: string | null;
+  checkOrder?: ComplianceCheckKey[];
+  unwaivableFirst?: boolean;
+}
+
+export interface BindComplianceEvaluation {
+  allowed: boolean;
+  rules: BindComplianceRule[];
+  blockingRule?: BindComplianceRule;
+  rejectionKind?: "E&O_RULES_TRIGGERED" | "ESCALATION_VERIFICATION_FAILED" | "ESCALATION_NOT_APPROVED";
+  rejectionCode?: ComplianceErrorCode;
+  rejectionField?: string;
+  rejectionMessage?: string;
+}
+
+/**
+ * Evaluates all three E&O compliance firewall checks (10-state auto statutory
+ * minimums, $10k binding authority threshold, and backdating floor) plus
+ * scoped manager-escalation approval in one shared policy engine.
+ */
+export function evaluateBindCompliance(
+  input: EvaluateBindComplianceInput,
+): BindComplianceEvaluation {
+  const order: ComplianceCheckKey[] = input.checkOrder ?? [
+    "state_minimum",
+    "premium_threshold",
+    "backdating",
+  ];
+  const rules: BindComplianceRule[] = [];
+
+  for (const key of order) {
+    if (key === "state_minimum") {
+      if (input.policyType === "personal_auto" && input.coveragesOrChanges !== undefined) {
+        const primaryState =
+          typeof input.state === "string" && input.state.trim() !== "" ? input.state : null;
+        let check = validateStateMinimums(primaryState, input.coveragesOrChanges);
+        if (
+          check.valid &&
+          primaryState === null &&
+          typeof input.fallbackState === "string" &&
+          input.fallbackState.trim() !== ""
+        ) {
+          check = validateStateMinimums(input.fallbackState, input.coveragesOrChanges);
+        }
+        if (!check.valid) {
+          rules.push({
+            rule: check.rule,
+            error_code: check.errorCode,
+            field: input.coverageField ?? "coverages",
+            message: check.message,
+            waivable: false,
+          });
+        }
+      }
+    } else if (key === "premium_threshold") {
+      if (input.premiumAnnual !== undefined && input.premiumAnnual !== null) {
+        const check = validateBindingAuthority(input.premiumAnnual);
+        if (!check.valid) {
+          rules.push({
+            rule: check.rule,
+            error_code: check.errorCode,
+            field: "annual_premium",
+            message: check.message,
+            waivable: true,
+          });
+        }
+      }
+    } else if (key === "backdating") {
+      if (input.effectiveDate !== undefined && input.effectiveDate !== null) {
+        const check = validateBackdating(input.effectiveDate, input.backdatingFloor);
+        if (!check.valid) {
+          rules.push({
+            rule: check.rule,
+            error_code: check.errorCode,
+            field: "effective_date",
+            message: check.message,
+            waivable: true,
+          });
+        }
+      }
+    }
+  }
+
+  if (rules.length === 0) {
+    return { allowed: true, rules };
+  }
+
+  // Statutory minimums can never be waived by manager escalation.
+  const unwaivable = rules.find((r) => !r.waivable);
+  if (unwaivable && (input.unwaivableFirst || rules[0] === unwaivable)) {
+    return {
+      allowed: false,
+      rules,
+      blockingRule: unwaivable,
+      rejectionKind: "E&O_RULES_TRIGGERED",
+      rejectionCode: unwaivable.error_code,
+      rejectionField: unwaivable.field,
+      rejectionMessage: unwaivable.message,
+    };
+  }
+
+  const primary = rules[0];
+  if (!input.escalationId) {
+    return {
+      allowed: false,
+      rules,
+      blockingRule: primary,
+      rejectionKind: "E&O_RULES_TRIGGERED",
+      rejectionCode: primary.error_code,
+      rejectionField: primary.field,
+      rejectionMessage: primary.message,
+    };
+  }
+
+  if (input.escalationLookupError) {
+    return {
+      allowed: false,
+      rules,
+      blockingRule: primary,
+      rejectionKind: "ESCALATION_VERIFICATION_FAILED",
+      rejectionCode: primary.error_code,
+      rejectionField: "escalation_id",
+      rejectionMessage: input.escalationLookupError,
+    };
+  }
+
+  const esc = input.escalation;
+  const escalationId = String(input.escalationId);
+  if (!esc) {
+    return {
+      allowed: false,
+      rules,
+      blockingRule: primary,
+      rejectionKind: "ESCALATION_NOT_APPROVED",
+      rejectionCode: primary.error_code,
+      rejectionField: primary.field,
+      rejectionMessage: primary.message,
+    };
+  }
+
+  const statusApproved = esc.status === "approved";
+  const clientScopeMatches =
+    input.clientId !== undefined && input.clientId !== null && esc.client_id === input.clientId;
+  const policyScopeMatches =
+    !input.policyId ||
+    esc.policy_id === undefined ||
+    esc.policy_id === null ||
+    esc.policy_id === input.policyId;
+
+  // When the escalation itself fails status/client/policy checks, attribute the failure to
+  // the primary rule rather than skipping to a secondary rule whose reason happens not to match.
+  if (!statusApproved || !clientScopeMatches || !policyScopeMatches) {
+    const reasonMsg = !statusApproved
+      ? `Escalation ${escalationId} has status '${esc.status}', but 'approved' is required.`
+      : !clientScopeMatches
+        ? `Escalation ${escalationId} belongs to client '${esc.client_id}', not '${input.clientId}'.`
+        : `Escalation ${escalationId} is scoped to policy '${esc.policy_id}', not '${input.policyId}'.`;
+    return {
+      allowed: false,
+      rules,
+      blockingRule: primary,
+      rejectionKind: "ESCALATION_NOT_APPROVED",
+      rejectionCode: primary.error_code,
+      rejectionField: "escalation_id",
+      rejectionMessage: reasonMsg,
+    };
+  }
+
+  const unmetRule = rules.find((r) => !r.waivable || r.rule !== esc.reason);
+  if (unmetRule) {
+    if (!unmetRule.waivable) {
+      return {
+        allowed: false,
+        rules,
+        blockingRule: unmetRule,
+        rejectionKind: "E&O_RULES_TRIGGERED",
+        rejectionCode: unmetRule.error_code,
+        rejectionField: unmetRule.field,
+        rejectionMessage: unmetRule.message,
+      };
+    }
+    return {
+      allowed: false,
+      rules,
+      blockingRule: unmetRule,
+      rejectionKind: "ESCALATION_NOT_APPROVED",
+      rejectionCode: unmetRule.error_code,
+      rejectionField: "escalation_id",
+      rejectionMessage: `Escalation ${escalationId} has reason '${esc.reason}', but '${unmetRule.rule}' is required.`,
+    };
+  }
+
+  return { allowed: true, rules };
+}
+
 export function eoFirewallError(
-  errorCode:
-    | "E_EO_BACKDATING_PROHIBITED"
-    | "E_EO_STATE_MINIMUM_VIOLATION"
-    | "E_EO_PREMIUM_THRESHOLD_EXCEEDED",
+  errorCode: ComplianceErrorCode,
   message: string,
   field = "effective_date",
 ): HTTPException {

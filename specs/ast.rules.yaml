@@ -1,7 +1,8 @@
 # Declarative Structural & Security AST Contract (ast-grep)
-# Pairs with specs/*.yaml (OpenAPI 3.0 wire contracts) and specs/*.behavior.yaml
-# (state-machine & Design-by-Contract specs) to enforce microservice isolation,
-# Prisma SQL safety, and disposable-adapter boundaries across TypeScript services.
+# Pairs with specs/*.yaml (OpenAPI 3.0 wire contracts), specs/<svc>/data.yaml
+# (ODCS data contracts), and specs/*.behavior.yaml (state-machine & DbC specs)
+# to enforce microservice isolation, SQL safety, determinism, and
+# Ports, Adapters and Contracts boundaries across TypeScript services.
 
 id: no-cross-microservice-imports
 language: TypeScript
@@ -9,100 +10,253 @@ severity: error
 message: "Microservice boundary violation: services/* must communicate over HTTP or MCP, never via cross-service source imports."
 files:
   - "services/**/*.ts"
+  - "packages/shared/src/**/*.ts"
 ignores:
   - "services/**/__tests__/**"
+  - "packages/shared/src/__tests__/**"
 metadata:
   test_path: "services/claims/src/routes/probe.ts"
   invalid_examples:
     - 'import { router } from "../../../ams/src/routes/policies";'
     - 'import { prisma as amsPrisma } from "services/ams/src/prisma";'
+    - 'import { app } from "../../ams/src/index";'
+    - 'export { claimsRouter } from "../../claims/src/routes/claims";'
+    - 'const mod = await import("../../ams/src/prisma");'
+    - 'const mod2 = await import(`../../ams/src/prisma`);'
+    - 'const ams = require("../../ams/src/prisma");'
+    - 'import { app } from "@evergreen/ams";'
+    - 'export * from "@evergreen/rater/src/routes/quotes";'
   valid_examples:
     - 'import { requireScopes } from "@evergreen/shared";'
-    - 'import { prisma } from "../prisma";'
+    - 'import type { ClaimsRepository } from "../ports/claims-repository";'
 rule:
-  kind: import_statement
-  regex: "(services/[a-z-]+/src|\\.{2}/\\.{2}/\\.{2}/[a-z-]+/src)"
+  any:
+    - kind: string
+      regex: "(services/(ams|rater|crm|ecm|comm|carrier-summit|carrier-coastal|claims)([/\"']|$)|(\\.\\./){2,}(ams|rater|crm|ecm|comm|carrier-summit|carrier-coastal|claims)([/\"']|$)|@evergreen/(ams|rater|crm|ecm|comm|carrier-summit|carrier-coastal|claims)([/\"']|$))"
+      inside:
+        stopBy: end
+        any:
+          - kind: import_statement
+          - kind: export_statement
+          - kind: call_expression
+    - kind: template_string
+      regex: "(services/(ams|rater|crm|ecm|comm|carrier-summit|carrier-coastal|claims)([/`]|$)|(\\.\\./){2,}(ams|rater|crm|ecm|comm|carrier-summit|carrier-coastal|claims)([/`]|$)|@evergreen/(ams|rater|crm|ecm|comm|carrier-summit|carrier-coastal|claims)([/`]|$))"
+      inside:
+        stopBy: end
+        kind: call_expression
 ---
 id: no-prisma-unsafe-raw-sql
 language: TypeScript
 severity: error
-message: "Security violation: $queryRawUnsafe / $executeRawUnsafe is forbidden in service code; use typed Prisma queries or tagged $queryRaw."
+message: "Security violation: $queryRawUnsafe, $executeRawUnsafe, and direct bun:sqlite raw SQL imports are forbidden in service route/domain code."
 files:
   - "services/*/src/**/*.ts"
+  - "packages/shared/src/**/*.ts"
 ignores:
   - "services/**/__tests__/**"
+  - "packages/shared/src/__tests__/**"
   - "services/*/src/seed.ts"
+  - "packages/shared/src/testing.ts"
+  - "packages/shared/src/data-contract.ts"
 metadata:
   test_path: "services/claims/src/routes/sql_probe.ts"
   invalid_examples:
     - 'await prisma.$queryRawUnsafe(`SELECT * FROM claims WHERE claim_id = ${id}`);'
     - 'await prisma.$executeRawUnsafe(sql);'
+    - 'await prisma["$queryRawUnsafe"](sql);'
+    - 'await prisma["$executeRawUnsafe"](sql);'
+    - 'import { Database } from "bun:sqlite";'
+    - 'export { Database } from "bun:sqlite";'
+    - 'const sqlite = require("bun:sqlite");'
+    - 'const sqlite = await import("bun:sqlite");'
+    - 'const sqlite2 = await import(`bun:sqlite`);'
   valid_examples:
     - 'await prisma.claim.findUnique({ where: { claim_id: id } });'
 rule:
   any:
     - pattern: $DB.$queryRawUnsafe($$$)
     - pattern: $DB.$executeRawUnsafe($$$)
+    - pattern: $DB["$queryRawUnsafe"]($$$)
+    - pattern: $DB["$executeRawUnsafe"]($$$)
+    - pattern: $DB['$queryRawUnsafe']($$$)
+    - pattern: $DB['$executeRawUnsafe']($$$)
+    - kind: string
+      regex: "^[\"']bun:sqlite[\"']$"
+      inside:
+        stopBy: end
+        any:
+          - kind: import_statement
+          - kind: export_statement
+          - kind: call_expression
+    - kind: template_string
+      regex: "^`bun:sqlite`$"
+      inside:
+        stopBy: end
+        kind: call_expression
 ---
 id: no-child-process-or-shell-spawn
 language: TypeScript
 severity: error
-message: "Security violation: shell execution (child_process / Bun.spawn / eval) is forbidden inside microservice handlers."
+message: "Security violation: shell execution (child_process / bun / Bun.spawn / eval / Function) is forbidden inside microservice handlers."
 files:
   - "services/*/src/**/*.ts"
+  - "packages/shared/src/**/*.ts"
 ignores:
   - "services/**/__tests__/**"
+  - "packages/shared/src/__tests__/**"
   - "services/*/src/index.ts"
   - "services/*/src/seed.ts"
 metadata:
   test_path: "services/claims/src/routes/exec_probe.ts"
   invalid_examples:
     - 'import { execSync } from "node:child_process";'
+    - 'const cp = require("child_process");'
+    - 'const cp = await import("node:child_process");'
+    - 'const cp2 = await import(`node:child_process`);'
+    - 'import { spawn, $ } from "bun";'
+    - 'const bunMod = require("bun");'
     - 'Bun.spawnSync(["sh", "-c", cmd]);'
+    - 'Bun.spawn(["ls"]);'
+    - 'Bun["spawn"](["ls"]);'
+    - 'Bun["spawnSync"](["sh", "-c", cmd]);'
+    - 'await Bun.$`ls`;'
+    - 'const sh = Bun["$"];'
     - 'eval(userPayload);'
+    - 'const fn = new Function("return 1");'
   valid_examples:
-    - 'const claim = await prisma.claim.findMany();'
+    - 'const claim = await repo.findClaimById(id);'
 rule:
   any:
-    - kind: import_statement
-      regex: "[\"'](node:)?child_process[\"']"
+    - kind: string
+      regex: "^[\"']((node:)?child_process|bun)[\"']$"
+      inside:
+        stopBy: end
+        any:
+          - kind: import_statement
+          - kind: export_statement
+          - kind: call_expression
+    - kind: template_string
+      regex: "^`((node:)?child_process|bun)`$"
+      inside:
+        stopBy: end
+        kind: call_expression
     - pattern: Bun.spawn($$$)
     - pattern: Bun.spawnSync($$$)
-    - pattern: eval($CODE)
+    - pattern: Bun["spawn"]($$$)
+    - pattern: Bun['spawn']($$$)
+    - pattern: Bun["spawnSync"]($$$)
+    - pattern: Bun['spawnSync']($$$)
+    - pattern: Bun.$
+    - pattern: Bun["$"]
+    - pattern: Bun['$']
+    - pattern: eval($$$)
+    - pattern: new Function($$$)
+    - pattern: Function($$$)
 ---
 id: claims-disposable-routes-port-boundary
 language: TypeScript
 severity: error
-message: "Hexagonal port violation: disposable claims routes must use ../prisma and @evergreen/shared, never instantiate PrismaClient directly."
+message: "Ports, Adapters and Contracts violation: claims routes, domain, and ports must never import ../prisma or instantiate PrismaClient directly."
 files:
   - "services/claims/src/routes/**/*.ts"
+  - "services/claims/src/domain/**/*.ts"
+  - "services/claims/src/ports/**/*.ts"
 metadata:
   test_path: "services/claims/src/routes/claims_probe.ts"
   invalid_examples:
     - 'import { PrismaClient } from "../generated/prisma";'
+    - 'import { prisma } from "../prisma";'
+    - 'import { prisma } from "../prisma.ts";'
+    - 'import { prisma } from "../prisma/client";'
+    - 'const p = require("../prisma");'
+    - 'const p2 = await import(`../prisma`);'
     - "const db = new PrismaClient();"
   valid_examples:
-    - 'import { prisma } from "../prisma";'
+    - 'import type { ClaimsRepository } from "../ports/claims-repository";'
+    - 'import { defaultClaimsRepository } from "../adapters/prisma-claims-repository";'
     - 'import { requireScopes, validationError } from "@evergreen/shared";'
 rule:
   any:
-    - kind: import_statement
-      regex: "generated/prisma|@prisma/client"
+    - kind: string
+      regex: "generated/prisma|@prisma/client|\\.\\./prisma(\\.ts|/|[\"']|$)"
+      inside:
+        stopBy: end
+        any:
+          - kind: import_statement
+          - kind: export_statement
+          - kind: call_expression
+    - kind: template_string
+      regex: "generated/prisma|@prisma/client|\\.\\./prisma(\\.ts|/|`|$)"
+      inside:
+        stopBy: end
+        kind: call_expression
     - pattern: new PrismaClient($$$)
 ---
 id: no-unseeded-math-random
 language: TypeScript
 severity: error
-message: "Determinism violation: Math.random() is forbidden in service code; use episode-seeded simRandom()/simRandomId()/simRandomHex()/simRandomUuid() from @evergreen/shared."
+message: "Determinism violation: Math.random() (including bracket access) is forbidden in service and shared code; use episode-seeded simRandom()/simRandomId()/simRandomHex()/simRandomUuid() from @evergreen/shared."
 files:
   - "services/*/src/**/*.ts"
+  - "packages/shared/src/**/*.ts"
 ignores:
   - "services/**/__tests__/**"
+  - "packages/shared/src/__tests__/**"
 metadata:
   test_path: "services/ams/src/routes/rng_probe.ts"
   invalid_examples:
     - 'const id = `POL-${Math.random().toString(36).slice(2, 8)}`;'
+    - 'const n = Math["random"]();'
+    - "const m = Math['random']();"
   valid_examples:
     - 'const id = `POL-${simRandomId(6)}`;'
 rule:
-  pattern: Math.random()
+  any:
+    - pattern: Math.random()
+    - pattern: Math["random"]()
+    - pattern: Math['random']()
+---
+id: no-nondeterministic-clock-or-crypto-random
+language: TypeScript
+severity: error
+message: "Determinism violation: Date.now() and crypto.random* are forbidden in service handlers; use getSimulatedNow()/nextSimulatedEpochMs() and simRandomUuid()/simRandomHex() from @evergreen/shared."
+files:
+  - "services/*/src/**/*.ts"
+  - "packages/shared/src/**/*.ts"
+ignores:
+  - "services/**/__tests__/**"
+  - "packages/shared/src/__tests__/**"
+  - "services/*/src/index.ts"
+  - "services/*/src/seed.ts"
+  - "packages/shared/src/auth.ts"
+  - "packages/shared/src/correlation.ts"
+  - "packages/shared/src/errors.ts"
+  - "packages/shared/src/request-log.ts"
+  - "packages/shared/src/sim.ts"
+metadata:
+  test_path: "services/ams/src/routes/clock_probe.ts"
+  invalid_examples:
+    - "const ts = Date.now();"
+    - 'const ts2 = Date["now"]();'
+    - "const id = crypto.randomUUID();"
+    - "const buf = crypto.randomBytes(16);"
+    - "const uuid = randomUUID();"
+    - "const raw = randomBytes(16);"
+    - "const n = randomInt(1, 10);"
+    - "const arr = getRandomValues(new Uint8Array(8));"
+  valid_examples:
+    - "const ts = nextSimulatedEpochMs();"
+    - "const id = simRandomUuid();"
+rule:
+  any:
+    - pattern: Date.now()
+    - pattern: Date["now"]()
+    - pattern: Date['now']()
+    - pattern: crypto.randomUUID($$$)
+    - pattern: crypto.randomBytes($$$)
+    - pattern: crypto.randomInt($$$)
+    - pattern: crypto.getRandomValues($$$)
+    - pattern: randomUUID($$$)
+    - pattern: randomBytes($$$)
+    - pattern: randomInt($$$)
+    - pattern: getRandomValues($$$)

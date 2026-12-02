@@ -85,7 +85,9 @@ app.route("/v1", api);
 app.use("/mcp", jwtAuth);
 app.all("/mcp", async (c) => {
   const transport = new WebStandardStreamableHTTPServerTransport();
-  const server = createServer(prisma);
+  const payload = c.get("jwtPayload");
+  const grantedScopes = (payload?.scope ?? "").split(/\s+/).filter(Boolean);
+  const server = createServer(prisma, grantedScopes);
   await server.connect(transport);
   return transport.handleRequest(c.req.raw);
 });

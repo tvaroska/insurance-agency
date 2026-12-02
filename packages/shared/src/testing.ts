@@ -1,11 +1,31 @@
 import { Database } from "bun:sqlite";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { mkdtempSync, rmSync } from "fs";
+import { tmpdir } from "os";
 import { join } from "path";
 import { generateDevToken, type AuthVariables } from "./auth";
 import type { CorrelationVariables } from "./correlation";
+import { applyDataContractSchema } from "./data-contract";
 
 export type AppVariables = CorrelationVariables & AuthVariables;
+
+const activeTempDirs = new Set<string>();
+let exitHookRegistered = false;
+
+function registerTempCleanupHook() {
+  if (exitHookRegistered) return;
+  exitHookRegistered = true;
+  process.once("exit", () => {
+    for (const dir of activeTempDirs) {
+      try {
+        rmSync(dir, { recursive: true, force: true });
+      } catch {
+        // ignore fs cleanup errors at exit
+      }
+    }
+    activeTempDirs.clear();
+  });
+}
 
 /**
  * Resolves the database URL for testing, preferring TEST_DATABASE_URL if set.
@@ -17,10 +37,12 @@ export function getTestDatabaseUrl(defaultDbPath: string): string {
 /**
  * Creates an isolated Prisma Client backed by a temporary SQLite database
  * (or TEST_DATABASE_URL when set) alongside a bun:sqlite handle.
+ * When `serviceName` is provided, creates tables directly from `specs/<serviceName>/data.yaml`.
  */
 export function createTestPrismaClient<T>(
   PrismaClientClass: new (opts: any) => T,
   defaultPrefix = "test-prisma-",
+  serviceName?: string,
 ): {
   prisma: T;
   sqlite: Database;
@@ -28,7 +50,9 @@ export function createTestPrismaClient<T>(
   url: string;
   cleanup: () => Promise<void>;
 } {
-  const tmpDir = mkdtempSync(join("/tmp", defaultPrefix));
+  registerTempCleanupHook();
+  const tmpDir = mkdtempSync(join(tmpdir(), defaultPrefix));
+  activeTempDirs.add(tmpDir);
   const defaultDbPath = join(tmpDir, "test.db");
   const url = getTestDatabaseUrl(defaultDbPath);
   const sqlitePath = url.startsWith("file:") ? url.slice("file:".length) : defaultDbPath;
@@ -36,6 +60,9 @@ export function createTestPrismaClient<T>(
   const sqlite = new Database(sqlitePath);
   sqlite.exec("PRAGMA journal_mode = WAL;");
   sqlite.exec("PRAGMA foreign_keys = ON;");
+  if (serviceName) {
+    applyDataContractSchema(sqlite, serviceName);
+  }
 
   const adapter = new PrismaLibSql({ url });
   const prisma = new PrismaClientClass({ adapter });
@@ -53,6 +80,7 @@ export function createTestPrismaClient<T>(
     }
     try {
       rmSync(tmpDir, { recursive: true, force: true });
+      activeTempDirs.delete(tmpDir);
     } catch {
       // ignore fs cleanup errors
     }

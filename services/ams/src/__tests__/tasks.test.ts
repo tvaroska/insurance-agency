@@ -1,20 +1,12 @@
-import { mock } from "bun:test";
-import { Database } from "bun:sqlite";
-import { insertSqliteRow } from "@evergreen/shared";
+import { afterAll, mock } from "bun:test";
+import { createTestPrismaClient, insertSqliteRow } from "@evergreen/shared";
 import { PrismaClient } from "../generated/prisma/client";
-import { PrismaLibSql } from "@prisma/adapter-libsql";
-import { mkdtempSync } from "fs";
-import { join } from "path";
 
-const tmpDir = mkdtempSync("/tmp/test-ams-");
-const dbPath = join(tmpDir, "test.db");
-const testSqlite = new Database(dbPath);
-testSqlite.exec("PRAGMA journal_mode = WAL;");
-testSqlite.exec("PRAGMA foreign_keys = ON;");
-
-const testAdapter = new PrismaLibSql({ url: `file:${dbPath}` });
-const testPrisma = new PrismaClient({ adapter: testAdapter });
+const testDb = createTestPrismaClient(PrismaClient, "test-ams-");
+const testSqlite = testDb.sqlite;
+const testPrisma = testDb.prisma;
 mock.module("../prisma", () => ({ prisma: testPrisma }));
+afterAll(() => testDb.cleanup());
 
 import { describe, expect, test, beforeAll, beforeEach } from "bun:test";
 import { tasksRouter } from "../routes/tasks";

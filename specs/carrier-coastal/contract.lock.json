@@ -1,0 +1,13 @@
+{
+  "service": "carrier-coastal",
+  "version": "1.0.0",
+  "contract_hash": "d5cefb61a9500b23515094d6d918b94769a3f0e59482caf9f08f37bd7fbb7a14",
+  "runtime_contract": "specs/_common/runtime@1.0.0.yaml",
+  "peer_contracts": {},
+  "files": {
+    "specs/carrier-coastal.yaml": "d795ea42871e9401eadf3575fbd9eee13c43da14822a6fc4902952717b36d9b7",
+    "specs/carrier-coastal/data.yaml": "8c2cc530dc1f01308b434625edc214c168016c9362c80b44c10661c68587d4f7",
+    "specs/_common/runtime@1.0.0.yaml": "052c26721ba4e1cd7a77b23aa7cb044ec2da9d6868a56540a6129d46c132ba9b",
+    "specs/smoke/carrier-coastal.smoke.yaml": "08b30b51bf04ed78e1f89a573554cb7888b777d2245e9ab7464ee5842a7a57e3"
+  }
+}

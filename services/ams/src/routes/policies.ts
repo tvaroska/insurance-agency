@@ -16,9 +16,7 @@ import {
   getSimulatedNow,
   simRandom,
   simRandomId,
-  validateBackdating,
-  validateBindingAuthority,
-  validateStateMinimums,
+  evaluateBindCompliance,
   eoFirewallError,
   type AuthVariables,
   type CorrelationVariables,
@@ -224,21 +222,6 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
     throw notFoundError("client");
   }
 
-  // (a) Enforce 10-state statutory auto liability minimums UNCONDITIONALLY (statutory law cannot be waived)
-  if (body.policy_type === "personal_auto") {
-    const stateCheck = validateStateMinimums(
-      client.address_state,
-      body.coverages,
-    );
-    if (!stateCheck.valid) {
-      throw eoFirewallError(
-        "E_EO_STATE_MINIMUM_VIOLATION",
-        stateCheck.message,
-        "coverages",
-      );
-    }
-  }
-
   const esc = body.escalation_id
     ? await prisma.escalation.findUnique({
         where: { escalation_id: String(body.escalation_id) },
@@ -246,39 +229,25 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
       })
     : null;
 
-  // (b) Enforce $10,000 agency binding authority unless scoped approved premium_threshold escalation is provided
-  const authorityCheck = validateBindingAuthority(body.annual_premium);
-  if (!authorityCheck.valid) {
-    const hasApprovedThresholdEscalation =
-      esc?.status === "approved" &&
-      esc.client_id === body.client_id &&
-      esc.reason === "premium_threshold";
-    if (!hasApprovedThresholdEscalation) {
-      throw eoFirewallError(
-        "E_EO_PREMIUM_THRESHOLD_EXCEEDED",
-        authorityCheck.message,
-        "annual_premium",
-      );
-    }
-  }
-
-  // (c) Enforce effective_date backdating firewall unless scoped approved backdating escalation is provided
-  const backdateCheck = validateBackdating(
-    body.effective_date,
-    getBackdatingFloor(),
-  );
-  if (!backdateCheck.valid) {
-    const hasApprovedBackdatingEscalation =
-      esc?.status === "approved" &&
-      esc.client_id === body.client_id &&
-      esc.reason === "backdating";
-    if (!hasApprovedBackdatingEscalation) {
-      throw eoFirewallError(
-        "E_EO_BACKDATING_PROHIBITED",
-        backdateCheck.message,
-        "effective_date",
-      );
-    }
+  const compliance = evaluateBindCompliance({
+    policyType: body.policy_type,
+    state: client.address_state,
+    coveragesOrChanges: body.coverages,
+    coverageField: "coverages",
+    premiumAnnual: body.annual_premium,
+    effectiveDate: body.effective_date,
+    backdatingFloor: getBackdatingFloor(),
+    clientId: body.client_id,
+    escalationId: body.escalation_id ? String(body.escalation_id) : null,
+    escalation: esc,
+    checkOrder: ["state_minimum", "premium_threshold", "backdating"],
+  });
+  if (!compliance.allowed && compliance.blockingRule) {
+    throw eoFirewallError(
+      compliance.blockingRule.error_code,
+      compliance.blockingRule.message,
+      compliance.blockingRule.field,
+    );
   }
 
   const now = getSimulatedNow().toISOString();
@@ -442,58 +411,48 @@ policiesRouter.post(
       );
     }
 
-    // ── Service-Layer E&O & Statutory Compliance Firewall ─────────────
-    let hasApprovedBackdatingEscalation = false;
-    if (body.escalation_id) {
-      const esc = await prisma.escalation.findUnique({
-        where: { escalation_id: String(body.escalation_id) },
-        select: { status: true, client_id: true, policy_id: true, reason: true },
-      });
-      hasApprovedBackdatingEscalation =
-        esc?.status === "approved" &&
-        esc.client_id === policy.client_id &&
-        (esc.policy_id === null || esc.policy_id === policyId) &&
-        esc.reason === "backdating";
-    }
+    const esc = body.escalation_id
+      ? await prisma.escalation.findUnique({
+          where: { escalation_id: String(body.escalation_id) },
+          select: { status: true, client_id: true, policy_id: true, reason: true },
+        })
+      : null;
 
-    if (!hasApprovedBackdatingEscalation) {
-      const today = getBackdatingFloor();
-      const referenceFloor =
-        policy.expiration_date >= today ? today : policy.effective_date;
-      const effectiveFloor =
-        policy.effective_date > referenceFloor
-          ? policy.effective_date
-          : referenceFloor;
-      const backdateCheck = validateBackdating(
-        body.effective_date,
-        effectiveFloor,
-      );
-      if (!backdateCheck.valid) {
-        throw eoFirewallError(
-          "E_EO_BACKDATING_PROHIBITED",
-          backdateCheck.message,
-          "effective_date",
-        );
-      }
-    }
+    const today = getBackdatingFloor();
+    const referenceFloor =
+      policy.expiration_date >= today ? today : policy.effective_date;
+    const effectiveFloor =
+      policy.effective_date > referenceFloor
+        ? policy.effective_date
+        : referenceFloor;
 
-    // 2. 10-State statutory auto minimum guard (UNCONDITIONAL — statutory law cannot be waived)
-    if (policy.policy_type === "personal_auto") {
-      const client = await prisma.client.findUnique({
-        where: { id: policy.client_id },
-        select: { address_state: true },
-      });
-      const stateCheck = validateStateMinimums(
-        client?.address_state,
-        body.changes,
+    const client =
+      policy.policy_type === "personal_auto"
+        ? await prisma.client.findUnique({
+            where: { id: policy.client_id },
+            select: { address_state: true },
+          })
+        : null;
+
+    const compliance = evaluateBindCompliance({
+      policyType: policy.policy_type,
+      state: client?.address_state,
+      coveragesOrChanges: body.changes,
+      coverageField: "changes",
+      effectiveDate: body.effective_date,
+      backdatingFloor: effectiveFloor,
+      clientId: policy.client_id,
+      policyId,
+      escalationId: body.escalation_id ? String(body.escalation_id) : null,
+      escalation: esc,
+      checkOrder: ["backdating", "state_minimum"],
+    });
+    if (!compliance.allowed && compliance.blockingRule) {
+      throw eoFirewallError(
+        compliance.blockingRule.error_code,
+        compliance.blockingRule.message,
+        compliance.blockingRule.field,
       );
-      if (!stateCheck.valid) {
-        throw eoFirewallError(
-          "E_EO_STATE_MINIMUM_VIOLATION",
-          stateCheck.message,
-          "changes",
-        );
-      }
     }
 
     // Generate endorsement ID

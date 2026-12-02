@@ -1,0 +1,13 @@
+{
+  "service": "crm",
+  "version": "1.0.0",
+  "contract_hash": "e7424299549921852e1aaf767cab1bd2a7073ff4446961ee7fd7e15902a157e1",
+  "runtime_contract": "specs/_common/runtime@1.0.0.yaml",
+  "peer_contracts": {},
+  "files": {
+    "specs/crm.yaml": "374a3d2b9258325509ae6a5d3ea98b8808e6234f45995c9157ef0b03ebca1e54",
+    "specs/crm/data.yaml": "76ffee45b20ee27e9d77f73ef51b801d109433052ed6e9478ef58f98fb02a19d",
+    "specs/_common/runtime@1.0.0.yaml": "052c26721ba4e1cd7a77b23aa7cb044ec2da9d6868a56540a6129d46c132ba9b",
+    "specs/smoke/crm.smoke.yaml": "7d71d40283f0c1207aa6418f5cdfbc3b27169c23fdd7a249b71cff4c495619b7"
+  }
+}

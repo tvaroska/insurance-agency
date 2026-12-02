@@ -250,19 +250,74 @@ describe("authentication on /mcp", () => {
     expect(diff).toEqual({});
   });
 
-  test("COMM-R8: any valid token may call any tool, whatever its scopes", async () => {
+  test("COMM-R8: /mcp enforces per-tool OAuth scopes and rejects unauthorized tool calls without writing", async () => {
     const callsOnly = await ctx.svc.client({ scopes: ["comm:calls:read"] });
-    expect((await tool(callsOnly, "get_inbox", {})).data.length).toBeGreaterThan(0);
-    const sent = await tool(callsOnly, "send_message", { to: "+15550000003", channel: "sms", body: "over MCP" });
-    expect(sent.status).toBe("queued");
-    const hook = await tool(callsOnly, "manage_webhook", {
+    const inboxOnly = await ctx.svc.client({ scopes: ["comm:messages:read"] });
+    const readonly = await ctx.svc.client({ clientId: "agent-readonly" });
+    const csr = await ctx.svc.client({ clientId: "agent-csr" });
+
+    // callsOnly can read transcripts, but cannot read inbox, send messages, or manage webhooks
+    expect((await tool(callsOnly, "get_transcript", { call_id: "CALL-A" })).call_id).toBe("CALL-A");
+
+    const deniedCases: Array<{
+      client: typeof callsOnly;
+      name: string;
+      args: Record<string, unknown>;
+      missingScope: string;
+    }> = [
+      { client: callsOnly, name: "get_inbox", args: {}, missingScope: "comm:messages:read" },
+      { client: callsOnly, name: "comm_list_inbox", args: {}, missingScope: "comm:messages:read" },
+      { client: inboxOnly, name: "get_transcript", args: { call_id: "CALL-A" }, missingScope: "comm:calls:read" },
+      { client: inboxOnly, name: "comm_get_transcript", args: { call_id: "CALL-A" }, missingScope: "comm:calls:read" },
+      {
+        client: readonly,
+        name: "send_message",
+        args: { to: "+15550000004", channel: "sms", body: "x" },
+        missingScope: "comm:messages:send",
+      },
+      {
+        client: readonly,
+        name: "comm_send_message",
+        args: { to: "+15550000004", channel: "sms", body: "x" },
+        missingScope: "comm:messages:send",
+      },
+      {
+        client: csr,
+        name: "manage_webhook",
+        args: { action: "subscribe", url: "https://hooks.example.com/b", events: ["message.failed"] },
+        missingScope: "comm:webhooks:manage",
+      },
+      {
+        client: csr,
+        name: "comm_register_webhook",
+        args: { action: "subscribe", url: "https://hooks.example.com/b", events: ["message.failed"] },
+        missingScope: "comm:webhooks:manage",
+      },
+    ];
+
+    for (const tc of deniedCases) {
+      const { result, diff } = await ctx.svc.changes(() => callTool(tc.client, tc.name, tc.args));
+      expect(result.http.status).toBe(200);
+      expect(result.isError).toBe(true);
+      expect(result.json).toEqual({
+        error_code: "FORBIDDEN",
+        message: `Missing required scope(s): ${tc.missingScope}`,
+      });
+      expect(diff).toEqual({});
+    }
+
+    // Properly scoped tokens succeed
+    expect((await tool(readonly, "get_inbox", {})).data.length).toBeGreaterThan(0);
+    expect((await tool(csr, "send_message", { to: "+15550000003", channel: "sms", body: "over MCP" })).status).toBe(
+      "queued",
+    );
+    const full = await ctx.svc.client({ scopes: ["comm:webhooks:manage"] });
+    const hook = await tool(full, "manage_webhook", {
       action: "subscribe",
       url: "https://hooks.example.com/b",
       events: ["message.failed"],
     });
     expect(hook.secret).toStartWith("whsec_");
-    const readonly = await ctx.svc.client({ clientId: "agent-readonly" });
-    expect((await tool(readonly, "send_message", { to: "+15550000004", channel: "sms", body: "x" })).status).toBe("queued");
   });
 });
 

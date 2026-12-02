@@ -1,0 +1,14 @@
+{
+  "service": "claims",
+  "version": "1.0.0",
+  "contract_hash": "38b1c054bb8cec063fd2ff8819ff57c8f6119eaeb823bc87c60bf75964c378b0",
+  "runtime_contract": "specs/_common/runtime@1.0.0.yaml",
+  "peer_contracts": {},
+  "files": {
+    "specs/claims.yaml": "da3676439d643155e4b7b801e9e807d72474c0f715ee471e92d6ae26916275f8",
+    "specs/claims/data.yaml": "45988b0e6bf1cdcef2158ddc4f3b0d0e2de80d474ec960cff0b241b927148dd0",
+    "specs/_common/runtime@1.0.0.yaml": "052c26721ba4e1cd7a77b23aa7cb044ec2da9d6868a56540a6129d46c132ba9b",
+    "specs/smoke/claims.smoke.yaml": "ba9e66e2a2336db4dd246eeabbbde92fa61337d0d3c9f427005d1880b8e52366",
+    "specs/claims.behavior.yaml": "6343018eeb5f312959be9aa95d13d705541ca30cc667ff9982ca61b92f3ba5a2"
+  }
+}

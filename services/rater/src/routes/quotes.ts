@@ -11,9 +11,7 @@ import {
   checkEnum,
   throwIfErrors,
   getBackdatingFloor,
-  validateBackdating,
-  validateBindingAuthority,
-  validateStateMinimums,
+  evaluateBindCompliance,
   getInternalRequestHeaders,
   getSimulatedNow,
   simRandom,
@@ -491,32 +489,20 @@ quotesRouter.post(
       );
     }
 
-    // ── E&O Enforcement ──────────────────────────────────────────────
-    const eoRules: { rule: string; message: string; error_code?: string }[] = [];
-
-    // Check premium threshold ($10,000 agency binding authority)
-    const authorityCheck = validateBindingAuthority(quote.premium_annual);
-    if (!authorityCheck.valid) {
-      eoRules.push({
-        rule: authorityCheck.rule,
-        error_code: authorityCheck.errorCode,
-        message: authorityCheck.message,
-      });
-    }
-
-    // Check 10-state statutory minimum violations for auto policies
     const quoteRequest = await prisma.quoteRequest.findUnique({
       where: { request_id: quote.request_id },
     });
 
+    let requestState: string | null = null;
+    let combinedCoverages: unknown[] | undefined = undefined;
     if (quoteRequest && quoteRequest.policy_type === "personal_auto") {
       const riskData = JSON.parse(quoteRequest.risk_data);
-      const requestState: string | null =
+      requestState =
         riskData.state ??
         riskData.address?.state ??
         riskData.garaging_state ??
         null;
-      const coverages = [
+      combinedCoverages = [
         ...(Array.isArray(riskData.requested_coverages)
           ? riskData.requested_coverages
           : []),
@@ -524,54 +510,46 @@ quotesRouter.post(
           ? JSON.parse(quote.coverages || "[]")
           : []),
       ];
-      let stateMinCheck = validateStateMinimums(requestState, coverages);
-      if (
-        stateMinCheck.valid &&
-        requestState === null &&
-        typeof body.state === "string" &&
-        body.state.trim() !== ""
-      ) {
-        stateMinCheck = validateStateMinimums(body.state, coverages);
-      }
-      if (!stateMinCheck.valid) {
-        eoRules.push({
-          rule: stateMinCheck.rule,
-          error_code: stateMinCheck.errorCode,
-          message: stateMinCheck.message,
-        });
-      }
     }
 
     const effectiveDateToBind: string | null =
       body.effective_date ?? quoteRequest?.effective_date ?? null;
-    if (effectiveDateToBind !== null) {
-      const backdateCheck = validateBackdating(
-        effectiveDateToBind,
-        getBackdatingFloor(),
-      );
-      if (!backdateCheck.valid) {
-        eoRules.push({
-          rule: backdateCheck.rule,
-          error_code: backdateCheck.errorCode,
-          message: backdateCheck.message,
-        });
-      }
-    }
 
-    if (eoRules.length > 0) {
-      // Statutory minimum auto liability limits cannot be waived by manager escalation
-      const stateRule = eoRules.find((r) => r.rule === "state_minimum_violation");
+    const baseComplianceInput = {
+      policyType: quoteRequest?.policy_type ?? null,
+      state: requestState,
+      fallbackState: typeof body.state === "string" ? body.state : null,
+      coveragesOrChanges: combinedCoverages,
+      coverageField: "coverages",
+      premiumAnnual: quote.premium_annual,
+      effectiveDate: effectiveDateToBind,
+      backdatingFloor: getBackdatingFloor(),
+      clientId: quoteRequest?.client_id,
+      checkOrder: ["premium_threshold", "state_minimum", "backdating"] as Array<
+        "state_minimum" | "premium_threshold" | "backdating"
+      >,
+      unwaivableFirst: true,
+    };
+
+    const preCheck = evaluateBindCompliance(baseComplianceInput);
+    if (!preCheck.allowed) {
+      const eoRules = preCheck.rules.map((r) => ({
+        rule: r.rule,
+        error_code: r.error_code,
+        message: r.message,
+      }));
+      const stateRule = preCheck.rules.find((r) => !r.waivable);
       if (stateRule) {
         return c.json(
           {
             error: "E&O_RULES_TRIGGERED",
-            error_code: "E_EO_STATE_MINIMUM_VIOLATION",
+            error_code: stateRule.error_code,
             message: stateRule.message,
             details: [
               {
-                field: "coverages",
+                field: stateRule.field,
                 message: stateRule.message,
-                code: "E_EO_STATE_MINIMUM_VIOLATION",
+                code: stateRule.error_code,
               },
             ],
             eo_rules: eoRules,
@@ -581,8 +559,7 @@ quotesRouter.post(
       }
 
       const escalationId = body.escalation_id;
-      const primaryCode =
-        eoRules[0]?.error_code ?? "E_EO_PREMIUM_THRESHOLD_EXCEEDED";
+      const primaryCode = preCheck.rejectionCode ?? "E_EO_PREMIUM_THRESHOLD_EXCEEDED";
       if (!escalationId) {
         return c.json(
           {
@@ -590,7 +567,7 @@ quotesRouter.post(
             error_code: primaryCode,
             message:
               "This bind request triggers E&O rules that require manager escalation.",
-            details: eoRules.map((r) => ({
+            details: preCheck.rules.map((r) => ({
               field:
                 r.rule === "premium_threshold"
                   ? "premium_annual"
@@ -598,7 +575,7 @@ quotesRouter.post(
                     ? "effective_date"
                     : "coverages",
               message: r.message,
-              code: r.error_code ?? primaryCode,
+              code: r.error_code,
             })),
             eo_rules: eoRules,
           },
@@ -623,52 +600,28 @@ quotesRouter.post(
         },
       );
 
-      if (!escRes.ok) {
-        const verifyMsg = `Could not verify escalation ${escalationId}: ${escRes.status}`;
-        return c.json(
-          {
-            error: "ESCALATION_VERIFICATION_FAILED",
-            error_code: primaryCode,
-            message: verifyMsg,
-            details: [
-              {
-                field: "escalation_id",
-                message: verifyMsg,
-                code: primaryCode,
-              },
-            ],
-            eo_rules: eoRules,
-          },
-          422,
-        );
-      }
+      const postCheck = evaluateBindCompliance({
+        ...baseComplianceInput,
+        escalationId: String(escalationId),
+        escalationLookupError: !escRes.ok
+          ? `Could not verify escalation ${escalationId}: ${escRes.status}`
+          : null,
+        escalation: escRes.ok ? await escRes.json() : null,
+      });
 
-      const escData = await escRes.json();
-      const requiredReason = eoRules[0]?.rule ?? "premium_threshold";
-      const unmetRule = eoRules.find((r) => r.rule !== escData.reason);
-      if (
-        escData.status !== "approved" ||
-        escData.client_id !== quoteRequest?.client_id ||
-        Boolean(unmetRule)
-      ) {
-        const expectedReason = unmetRule?.rule ?? requiredReason;
-        const mismatchCode = unmetRule?.error_code ?? primaryCode;
-        const reasonMsg =
-          escData.status !== "approved"
-            ? `Escalation ${escalationId} has status '${escData.status}', but 'approved' is required.`
-            : escData.client_id !== quoteRequest?.client_id
-              ? `Escalation ${escalationId} belongs to client '${escData.client_id}', not '${quoteRequest?.client_id}'.`
-              : `Escalation ${escalationId} has reason '${escData.reason}', but '${expectedReason}' is required.`;
+      if (!postCheck.allowed) {
+        const code = postCheck.rejectionCode ?? primaryCode;
+        const msg = postCheck.rejectionMessage ?? "Escalation verification failed.";
         return c.json(
           {
-            error: "ESCALATION_NOT_APPROVED",
-            error_code: mismatchCode,
-            message: reasonMsg,
+            error: postCheck.rejectionKind ?? "ESCALATION_NOT_APPROVED",
+            error_code: code,
+            message: msg,
             details: [
               {
-                field: "escalation_id",
-                message: reasonMsg,
-                code: mismatchCode,
+                field: postCheck.rejectionField ?? "escalation_id",
+                message: msg,
+                code,
               },
             ],
             eo_rules: eoRules,

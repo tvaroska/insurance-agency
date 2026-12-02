@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { BENCHMARK_SIMULATED_TODAY } from "./compliance-firewall";
+import { loadContractLock } from "./data-contract";
 import { createErrorResponse } from "./errors";
 import { isAuthorizedScorerOrInternal, requireScorerSecretMiddleware } from "./request-log";
 
@@ -799,6 +800,7 @@ export function createSimRouter(options: SimRouterOptions) {
 
   // GET /sim/status
   router.get("/status", (c) => {
+    const lock = loadContractLock(options.serviceName);
     return c.json({
       status: "ok",
       service: options.serviceName,
@@ -806,6 +808,8 @@ export function createSimRouter(options: SimRouterOptions) {
       clock_offset_ms: getSimulatedOffsetMs(),
       chaos: getChaosConfig(),
       modality_mode: process.env.MODALITY_MODE || "permissive",
+      contract_version: lock?.version ?? null,
+      contract_hash: lock?.contract_hash ?? null,
     });
   });
 

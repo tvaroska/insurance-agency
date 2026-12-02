@@ -5,6 +5,7 @@ import {
   jwtAuth,
   errorHandler,
   createTestPrismaClient,
+  applyDataContractSchema,
   getTestDatabaseUrl,
   insertSqliteRow,
   authHeader as _authHeader,
@@ -26,52 +27,7 @@ export function createTestPrisma() {
 }
 
 export function createTables(sqlite: Database) {
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS quote_requests (
-      request_id TEXT PRIMARY KEY,
-      client_id TEXT NOT NULL,
-      policy_type TEXT NOT NULL,
-      effective_date TEXT,
-      status TEXT NOT NULL DEFAULT 'pending',
-      submitted_at TEXT NOT NULL,
-      completed_at TEXT,
-      expires_at TEXT,
-      risk_data TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS carrier_quotes (
-      quote_id TEXT PRIMARY KEY,
-      request_id TEXT NOT NULL REFERENCES quote_requests(request_id),
-      carrier_code TEXT NOT NULL,
-      carrier_name TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending',
-      premium_annual REAL,
-      premium_monthly REAL,
-      coverages TEXT NOT NULL DEFAULT '[]',
-      deductibles TEXT NOT NULL DEFAULT '{}',
-      decline_reason TEXT,
-      valid_until TEXT,
-      bound_at TEXT,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS carriers (
-      carrier_code TEXT PRIMARY KEY,
-      carrier_name TEXT NOT NULL,
-      states TEXT NOT NULL,
-      policy_types TEXT NOT NULL,
-      risk_categories TEXT NOT NULL,
-      appetite_level TEXT NOT NULL,
-      min_driver_age INTEGER,
-      max_vehicles INTEGER,
-      accepts_sr22 INTEGER DEFAULT 0,
-      surplus_lines_only INTEGER DEFAULT 0,
-      sr22_available INTEGER DEFAULT 0,
-      citizens_eligible INTEGER DEFAULT 0,
-      state_restrictions TEXT NOT NULL DEFAULT '[]'
-    );
-  `);
+  applyDataContractSchema(sqlite, "rater");
 }
 
 // ── App factory ──

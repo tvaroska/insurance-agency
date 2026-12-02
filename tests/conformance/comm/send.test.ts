@@ -2,7 +2,6 @@ import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { loadContract } from "../harness";
 import {
   callTool,
-  ERROR_ENVELOPE_GAP,
   ISO_TIME,
   messageRow,
   replyScript,

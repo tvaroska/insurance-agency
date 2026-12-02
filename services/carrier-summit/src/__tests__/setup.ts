@@ -5,6 +5,7 @@ import {
   jwtAuth,
   errorHandler,
   createTestPrismaClient,
+  applyDataContractSchema,
   getTestDatabaseUrl,
   insertSqliteRow,
   authHeader as _authHeader,
@@ -28,65 +29,7 @@ export function createTestPrisma() {
 }
 
 export function createTables(sqlite: Database) {
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS quotes (
-      quote_id TEXT PRIMARY KEY,
-      request_id TEXT NOT NULL,
-      client_id TEXT NOT NULL,
-      policy_type TEXT NOT NULL,
-      premium_annual REAL,
-      premium_monthly REAL,
-      coverages TEXT NOT NULL,
-      deductibles TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'quoted',
-      decline_reason TEXT,
-      valid_until TEXT,
-      submitted_at TEXT NOT NULL,
-      underwriting_status TEXT NOT NULL DEFAULT 'pending_review',
-      underwriting_notes TEXT,
-      property_address TEXT,
-      property_details TEXT,
-      photo_checklist TEXT,
-      inspection_status TEXT DEFAULT 'not_scheduled',
-      inspection_scheduled_at TEXT,
-      inspection_completed_at TEXT,
-      inspection_notes TEXT
-    );
-
-    CREATE TABLE IF NOT EXISTS policies (
-      policy_id TEXT PRIMARY KEY,
-      client_id TEXT NOT NULL,
-      policy_type TEXT NOT NULL,
-      effective_date TEXT NOT NULL,
-      expiration_date TEXT NOT NULL,
-      premium_current REAL NOT NULL,
-      status TEXT NOT NULL DEFAULT 'active',
-      coverages TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS policy_documents (
-      document_id TEXT PRIMARY KEY,
-      policy_id TEXT NOT NULL REFERENCES policies(policy_id),
-      document_type TEXT NOT NULL,
-      filename TEXT NOT NULL,
-      file_size_bytes INTEGER NOT NULL,
-      created_at TEXT NOT NULL,
-      version INTEGER NOT NULL DEFAULT 1,
-      supersedes TEXT
-    );
-
-    CREATE TABLE IF NOT EXISTS underwriting_conditions (
-      condition_id TEXT PRIMARY KEY,
-      quote_id TEXT NOT NULL,
-      condition_type TEXT NOT NULL,
-      description TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending',
-      created_at TEXT NOT NULL,
-      resolved_at TEXT
-    );
-  `);
+  applyDataContractSchema(sqlite, "carrier-summit");
 }
 
 // ── App factory ──

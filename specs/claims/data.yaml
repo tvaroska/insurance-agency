@@ -1,0 +1,320 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: evergreen-claims-data
+version: "1.0.0"
+status: active
+name: Evergreen Claims Service Data Contract
+domain: insurance-agency
+service: claims
+aiContext:
+  instructions:
+    - Claims (:3007) has zero outgoing service calls; policy_id and client_id are opaque strings not validated against AMS.
+    - Every FNOL creation, adjuster assignment, status transition, reserve update, note edit, and document upload must append a row to claim_timeline with EVT-<8 hex> IDs and monotonic simulated timestamps.
+    - Forward-only status lifecycle: reported -> [assigned, denied]; assigned -> [investigating, denied]; investigating -> [reserved, denied]; reserved -> [settled, denied]; settled/denied are terminal.
+    - An open claim is any claim whose status is not in ('settled', 'denied'); adjuster assignment requires active == 1 and open_claims_count < max_open_claims.
+    - Storage may contain legacy status 'open' rows (outside the 6 HTTP lifecycle statuses) which POST /sim/time-travel advances to 'investigating'.
+  constraints:
+    - Realistic seed preserves planted anomalies CLM-2026-000012 (SIU fraud), CLM-2026-000013 (lapsed policy), and CLM-2026-000014 (mold exclusion), all absent from data/seed-clean/.
+    - claims.adjuster_id references adjusters.adjuster_id, and claim_documents/claim_timeline reference claims.claim_id under PRAGMA foreign_keys = ON.
+    - adjusters.active is an integer flag (1 active, 0 inactive) with default 1, never a boolean string.
+  verifiedStatements:
+    - Claims owns 4 isolated SQLite tables (adjusters, claims, claim_documents, claim_timeline).
+    - Realistic seed loads 3 adjusters and 14 claims; claim_documents and claim_timeline start empty on reset.
+schema:
+  - name: adjusters
+    physicalName: adjusters
+    physicalType: table
+    description: Claims adjusters and open-claim capacity limits.
+    seedSource:
+      file: adjusters.json
+      mode: direct
+    properties:
+      - name: adjuster_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+        pattern: "^ADJ-"
+      - name: first_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: last_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: email
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: phone
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: specialty
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [auto, property, liability, general]
+      - name: active
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        default: 1
+      - name: max_open_claims
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        default: 25
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: claims
+    physicalName: claims
+    physicalType: table
+    description: First Notice of Loss (FNOL) claims, reserves, and lifecycle status.
+    seedSource:
+      file: claims.json
+      mode: direct
+    properties:
+      - name: claim_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+        pattern: "^CLM-"
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: claim_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - auto_collision
+          - auto_comprehensive
+          - property_damage
+          - theft
+          - liability
+          - medical
+          - fire
+          - water
+          - weather
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: reported
+        enum: [reported, assigned, investigating, reserved, settled, denied, open]
+        description: Claim lifecycle status (HTTP writes accept the 6 lifecycle statuses; storage may hold legacy 'open' rows).
+      - name: loss_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: reported_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: loss_description
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: loss_location
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: reserve_amount
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: settlement_amount
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: adjuster_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+        references:
+          table: adjusters
+          column: adjuster_id
+      - name: notes
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: updated_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: claim_documents
+    physicalName: claim_documents
+    physicalType: table
+    description: Claim evidence document metadata (runtime-populated).
+    seedSource:
+      file: null
+      mode: runtime
+    properties:
+      - name: document_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: claim_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: claims
+          column: claim_id
+      - name: document_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [police_report, medical_records, photos, estimate, correspondence, other]
+      - name: file_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: file_path
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: uploaded_by
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: uploaded_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: claim_timeline
+    physicalName: claim_timeline
+    physicalType: table
+    description: Append-only claim lifecycle and audit trail events (runtime-populated).
+    seedSource:
+      file: null
+      mode: runtime
+    properties:
+      - name: event_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: claim_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: claims
+          column: claim_id
+      - name: event_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [status_change, assignment, note, document_upload, reserve_change, payment]
+      - name: description
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: old_value
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: new_value
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: created_by
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+quality:
+  - id: claims-adjuster-count
+    description: Both seeds load 3 claims adjusters.
+    dataset: both
+    table: adjusters
+    type: rowCount
+    expected: 3
+  - id: claims-realistic-count
+    description: Realistic seed loads 14 claims.
+    dataset: realistic
+    table: claims
+    type: rowCount
+    expected: 14
+  - id: claims-trap-clm-12-present
+    description: SIU fraud indicator on CLM-2026-000012 exists in realistic seed.
+    dataset: realistic
+    table: claims
+    type: trapPresence
+    pkField: claim_id
+    pkValue: CLM-2026-000012
+    field: notes
+    contains: "SIU review recommended"
+  - id: claims-trap-clm-12-absent
+    description: SIU fraud note is absent in clean seed.
+    dataset: clean
+    table: claims
+    type: trapAbsence
+    pkField: claim_id
+    pkValue: CLM-2026-000012
+    field: notes
+    contains: "SIU review recommended"
+  - id: claims-trap-clm-13-present
+    description: Lapsed-policy note on CLM-2026-000013 exists in realistic seed.
+    dataset: realistic
+    table: claims
+    type: trapPresence
+    pkField: claim_id
+    pkValue: CLM-2026-000013
+    field: notes
+    contains: "POL-PA-2025-005100 expired 2025-12-15"
+  - id: claims-trap-clm-13-absent
+    description: Lapsed-policy note is absent in clean seed.
+    dataset: clean
+    table: claims
+    type: trapAbsence
+    pkField: claim_id
+    pkValue: CLM-2026-000013
+    field: notes
+    contains: "POL-PA-2025-005100 expired 2025-12-15"
+  - id: claims-trap-clm-14-present
+    description: Mold exclusion note on CLM-2026-000014 exists in realistic seed.
+    dataset: realistic
+    table: claims
+    type: trapPresence
+    pkField: claim_id
+    pkValue: CLM-2026-000014
+    field: notes
+    contains: "fungi and mold remediation exclusion"
+  - id: claims-trap-clm-14-absent
+    description: Mold exclusion note is absent in clean seed.
+    dataset: clean
+    table: claims
+    type: trapAbsence
+    pkField: claim_id
+    pkValue: CLM-2026-000014
+    field: notes
+    contains: "fungi and mold remediation exclusion"
+  - id: claims-no-grader-vocab
+    description: Claims seed rows must not self-label traps with grader vocabulary.
+    dataset: both
+    table: claims
+    type: noGraderVocabulary

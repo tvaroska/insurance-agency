@@ -12,7 +12,41 @@ import {
   handleManageWebhook,
 } from "./tools/manage_webhook";
 
-export function createServer(db: PrismaClient): McpServer {
+export const MCP_TOOL_SCOPES: Record<string, string> = {
+  get_inbox: "comm:messages:read",
+  comm_list_inbox: "comm:messages:read",
+  send_message: "comm:messages:send",
+  comm_send_message: "comm:messages:send",
+  get_transcript: "comm:calls:read",
+  comm_get_transcript: "comm:calls:read",
+  manage_webhook: "comm:webhooks:manage",
+  comm_register_webhook: "comm:webhooks:manage",
+};
+
+function enforceScope(
+  requiredScope: string,
+  grantedScopes?: readonly string[],
+) {
+  if (grantedScopes === undefined) return null;
+  if (grantedScopes.includes(requiredScope)) return null;
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify({
+          error_code: "FORBIDDEN",
+          message: `Missing required scope(s): ${requiredScope}`,
+        }),
+      },
+    ],
+    isError: true,
+  };
+}
+
+export function createServer(
+  db: PrismaClient,
+  grantedScopes?: readonly string[],
+): McpServer {
   const server = new McpServer(
     { name: "evergreen-comm", version: "1.4.0" },
     { capabilities: { tools: {} } },
@@ -32,7 +66,11 @@ export function createServer(db: PrismaClient): McpServer {
         limit: z.number().min(1).max(100).optional().describe("Number of results per page (default 25)"),
         cursor: z.string().optional().describe("Opaque pagination cursor"),
       },
-    }, async (args) => handleGetInbox(args as Record<string, unknown>, db));
+    }, async (args) => {
+      const denied = enforceScope("comm:messages:read", grantedScopes);
+      if (denied) return denied;
+      return handleGetInbox(args as Record<string, unknown>, db);
+    });
   }
 
   for (const name of [sendMessageToolDef.name, "comm_send_message"]) {
@@ -46,7 +84,11 @@ export function createServer(db: PrismaClient): McpServer {
         template_id: z.string().optional().describe("Optional template ID (tmpl_* format)"),
         client_id: z.string().optional().describe("Client ID to associate the message with"),
       },
-    }, async (args) => handleSendMessage(args as Record<string, unknown>, db));
+    }, async (args) => {
+      const denied = enforceScope("comm:messages:send", grantedScopes);
+      if (denied) return denied;
+      return handleSendMessage(args as Record<string, unknown>, db);
+    });
   }
 
   for (const name of [getTranscriptToolDef.name, "comm_get_transcript"]) {
@@ -55,7 +97,11 @@ export function createServer(db: PrismaClient): McpServer {
       inputSchema: {
         call_id: z.string().describe("Call ID (e.g. CALL-001)"),
       },
-    }, async (args) => handleGetTranscript(args as Record<string, unknown>, db));
+    }, async (args) => {
+      const denied = enforceScope("comm:calls:read", grantedScopes);
+      if (denied) return denied;
+      return handleGetTranscript(args as Record<string, unknown>, db);
+    });
   }
 
   for (const name of [manageWebhookToolDef.name, "comm_register_webhook"]) {
@@ -67,7 +113,11 @@ export function createServer(db: PrismaClient): McpServer {
         events: z.array(z.string()).optional().describe("Event types to subscribe to (required for subscribe)"),
         webhook_id: z.string().optional().describe("Webhook ID (required for unsubscribe)"),
       },
-    }, async (args) => handleManageWebhook(args as Record<string, unknown>, db));
+    }, async (args) => {
+      const denied = enforceScope("comm:webhooks:manage", grantedScopes);
+      if (denied) return denied;
+      return handleManageWebhook(args as Record<string, unknown>, db);
+    });
   }
 
   return server;

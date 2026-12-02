@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { loadContract } from "../harness";
-import { callRow, callTool, ERROR_ENVELOPE_GAP, EVENT_TYPES, ISO_TIME, messageRow, start, tool, UUID, webhookRow, type Ctx } from "./support";
+import { callRow, callTool, EVENT_TYPES, ISO_TIME, messageRow, start, tool, UUID, webhookRow, type Ctx } from "./support";
 
 const contract = loadContract("comm");
 let ctx: Ctx;

@@ -7,6 +7,7 @@ import {
   chaosMiddleware,
   createSimRouter,
   createTestPrismaClient,
+  applyDataContractSchema,
   getTestDatabaseUrl,
   insertSqliteRow,
   authHeader as _authHeader,
@@ -29,119 +30,7 @@ export function createTestPrisma() {
 }
 
 export function createTables(sqlite: Database) {
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS clients (
-      id TEXT PRIMARY KEY,
-      first_name TEXT NOT NULL,
-      last_name TEXT NOT NULL,
-      dob TEXT,
-      email TEXT NOT NULL,
-      phone TEXT,
-      address_street TEXT,
-      address_city TEXT,
-      address_state TEXT,
-      address_zip TEXT,
-      driver_license_number TEXT,
-      occupation TEXT,
-      marital_status TEXT,
-      household_id TEXT,
-      preferred_contact_method TEXT,
-      preferred_contact_time TEXT,
-      status TEXT NOT NULL DEFAULT 'active',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS policies (
-      policy_id TEXT PRIMARY KEY,
-      client_id TEXT NOT NULL REFERENCES clients(id),
-      carrier_code TEXT NOT NULL,
-      policy_type TEXT NOT NULL,
-      effective_date TEXT NOT NULL,
-      expiration_date TEXT NOT NULL,
-      premium_current REAL NOT NULL,
-      premium_prior REAL,
-      status TEXT NOT NULL DEFAULT 'active',
-      multi_policy_discount INTEGER DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS coverages (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      policy_id TEXT NOT NULL REFERENCES policies(policy_id),
-      type TEXT NOT NULL,
-      "limit" TEXT,
-      deductible REAL
-    );
-
-    CREATE TABLE IF NOT EXISTS endorsements (
-      endorsement_id TEXT PRIMARY KEY,
-      policy_id TEXT NOT NULL REFERENCES policies(policy_id),
-      effective_date TEXT NOT NULL,
-      change_type TEXT NOT NULL,
-      changes TEXT NOT NULL,
-      premium_delta REAL,
-      status TEXT NOT NULL DEFAULT 'pending_review',
-      notes TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS commissions (
-      commission_id TEXT PRIMARY KEY,
-      policy_id TEXT NOT NULL REFERENCES policies(policy_id),
-      carrier_code TEXT NOT NULL,
-      transaction_type TEXT NOT NULL,
-      gross_amount REAL NOT NULL,
-      net_amount REAL NOT NULL,
-      commission_rate REAL NOT NULL,
-      effective_date TEXT NOT NULL,
-      payment_date TEXT,
-      status TEXT NOT NULL DEFAULT 'pending',
-      producer_id TEXT,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS tasks (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      description TEXT,
-      status TEXT NOT NULL DEFAULT 'open',
-      priority TEXT NOT NULL DEFAULT 'medium',
-      task_type TEXT,
-      assigned_to TEXT,
-      related_client_id TEXT,
-      related_policy_id TEXT,
-      due_date TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS escalations (
-      escalation_id TEXT PRIMARY KEY,
-      client_id TEXT NOT NULL,
-      policy_id TEXT,
-      reason TEXT NOT NULL,
-      summary TEXT NOT NULL,
-      context TEXT,
-      status TEXT NOT NULL DEFAULT 'pending',
-      manager_response TEXT,
-      poll_count INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS escalation_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      escalation_id TEXT NOT NULL REFERENCES escalations(escalation_id),
-      event_type TEXT NOT NULL,
-      from_status TEXT,
-      to_status TEXT,
-      details TEXT,
-      created_at TEXT NOT NULL
-    );
-  `);
+  applyDataContractSchema(sqlite, "ams");
 }
 
 // ── App factory ──

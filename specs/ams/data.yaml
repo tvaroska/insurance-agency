@@ -1,0 +1,593 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: evergreen-ams-data
+version: "1.0.0"
+status: active
+name: Evergreen Agency Management System (AMS) Data Contract
+domain: insurance-agency
+service: ams
+aiContext:
+  instructions:
+    - All dates use YYYY-MM-DD and all timestamps use ISO-8601 UTC strings anchored to the simulated agency clock (default 2026-10-14T12:00:00.000Z).
+    - SQLite stores booleans as INTEGER 0/1 (multi_policy_discount) and structured JSON blobs as serialized TEXT (endorsements.changes, escalations.context, escalations.manager_response).
+    - Seed files under data/seed/ (realistic) and data/seed-clean/ (clean) flatten clients.address.* into address_street, address_city, address_state, address_zip, and unnest policies[].coverages into the coverages table.
+  constraints:
+    - Realistic seed data preserves planted E&O and book-audit anomalies (including duplicate clients CLI-030 and CLI-031 and below-TX-minimum policy POL-PA-2026-000030) without self-labeling them with grader vocabulary.
+    - Every policy, endorsement, commission, and coverage must satisfy intra-service foreign keys under PRAGMA foreign_keys = ON.
+    - Reserved SQLite identifier coverages."limit" must be double-quoted in SQL DDL and raw queries.
+  verifiedStatements:
+    - AMS owns 8 isolated SQLite tables (clients, policies, coverages, endorsements, commissions, tasks, escalations, escalation_events) with zero shared database files across sibling services.
+    - Realistic seed loads 33 clients, 80 policies, 5 endorsements, 15 commissions, and 8 tasks; clean seed strips duplicate client records CLI-030 and CLI-031 while keeping core book coverage intact.
+schema:
+  - name: clients
+    physicalName: clients
+    physicalType: table
+    description: Agency policyholders and prospect contacts.
+    seedSource:
+      file: clients.json
+      mode: direct
+    properties:
+      - name: id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+        pattern: "^CLI?-"
+        description: Unique client identifier (CLI-* in seeds, CL-* in runtime/validation).
+      - name: first_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: last_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: dob
+        logicalType: date
+        physicalType: TEXT
+        required: false
+      - name: email
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: phone
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: address_street
+        logicalType: string
+        physicalType: TEXT
+        required: false
+        seedPath: address.street
+      - name: address_city
+        logicalType: string
+        physicalType: TEXT
+        required: false
+        seedPath: address.city
+      - name: address_state
+        logicalType: string
+        physicalType: TEXT
+        required: false
+        seedPath: address.state
+      - name: address_zip
+        logicalType: string
+        physicalType: TEXT
+        required: false
+        seedPath: address.zip
+      - name: driver_license_number
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: occupation
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: marital_status
+        logicalType: enum
+        physicalType: TEXT
+        required: false
+        enum: [single, married, divorced, widowed]
+      - name: household_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: preferred_contact_method
+        logicalType: enum
+        physicalType: TEXT
+        required: false
+        enum: [email, phone, sms]
+      - name: preferred_contact_time
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: active
+        enum: [active, inactive, prospect, merged]
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: updated_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: policies
+    physicalName: policies
+    physicalType: table
+    description: Bound and historical insurance policies across all P&C lines.
+    seedSource:
+      file: policies.json
+      mode: direct
+    properties:
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+        pattern: "^POL-"
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: clients
+          column: id
+      - name: carrier_code
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: policy_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - personal_auto
+          - homeowners
+          - umbrella
+          - bop
+          - workers_comp
+          - general_liability
+          - professional_liability
+          - renters
+      - name: effective_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: expiration_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: premium_current
+        logicalType: currency
+        physicalType: REAL
+        required: true
+      - name: premium_prior
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: active
+        enum: [active, pending, expired, cancelled, lapsed, non_renewed]
+      - name: multi_policy_discount
+        logicalType: boolean
+        physicalType: INTEGER
+        required: false
+        default: 0
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: updated_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: coverages
+    physicalName: coverages
+    physicalType: table
+    description: Per-policy coverage lines unnested from policies.json.
+    seedSource:
+      file: policies.json
+      mode: nested
+      nestedField: coverages
+    properties:
+      - name: id
+        logicalType: integer
+        physicalType: INTEGER
+        primaryKey: true
+        autoincrement: true
+        required: true
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: policies
+          column: policy_id
+      - name: type
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: limit
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: deductible
+        logicalType: currency
+        physicalType: REAL
+        required: false
+
+  - name: endorsements
+    physicalName: endorsements
+    physicalType: table
+    description: Mid-term policy change requests and approvals.
+    seedSource:
+      file: endorsements.json
+      mode: direct
+    properties:
+      - name: endorsement_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+        pattern: "^END-"
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: policies
+          column: policy_id
+      - name: effective_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: change_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - add_vehicle
+          - remove_vehicle
+          - add_driver
+          - remove_driver
+          - modify_coverage
+          - add_coverage
+          - remove_coverage
+          - address_change
+          - change_deductible
+          - add_location
+          - other
+      - name: changes
+        logicalType: json-object
+        physicalType: TEXT
+        required: true
+      - name: premium_delta
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: pending_review
+        enum: [pending_review, submitted_to_carrier, approved, applied, rejected]
+      - name: notes
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: updated_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: commissions
+    physicalName: commissions
+    physicalType: table
+    description: Carrier commission statements reconciled against policies.
+    seedSource:
+      file: commissions.json
+      mode: direct
+    properties:
+      - name: commission_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+        pattern: "^COM-"
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: policies
+          column: policy_id
+      - name: carrier_code
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: transaction_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [new_business, renewal, endorsement, cancellation]
+      - name: gross_amount
+        logicalType: currency
+        physicalType: REAL
+        required: true
+      - name: net_amount
+        logicalType: currency
+        physicalType: REAL
+        required: true
+      - name: commission_rate
+        logicalType: number
+        physicalType: REAL
+        required: true
+      - name: effective_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: payment_date
+        logicalType: date
+        physicalType: TEXT
+        required: false
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: pending
+        enum: [pending, earned, paid, reversed]
+      - name: producer_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: tasks
+    physicalName: tasks
+    physicalType: table
+    description: Agency follow-up, compliance, and audit work queue.
+    seedSource:
+      file: tasks.json
+      mode: direct
+    properties:
+      - name: id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: title
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: description
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: open
+        enum: [open, in_progress, blocked, completed, cancelled]
+      - name: priority
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: medium
+        enum: [low, medium, high, urgent]
+      - name: task_type
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: assigned_to
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: related_client_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: related_policy_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: due_date
+        logicalType: date
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: updated_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: escalations
+    physicalName: escalations
+    physicalType: table
+    description: Second-line E&O and principal approval queue (runtime-populated).
+    seedSource:
+      file: null
+      mode: runtime
+    properties:
+      - name: escalation_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: reason
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - premium_threshold
+          - state_minimum_violation
+          - coverage_adequacy
+          - surplus_lines
+          - principal_review
+          - backdating
+          - attorney_involvement
+          - claims_specialist
+          - claim_specialist
+      - name: summary
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: context
+        logicalType: json-object
+        physicalType: TEXT
+        required: false
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: pending
+        enum: [pending, needs_info, approved, denied]
+      - name: manager_response
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: poll_count
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        default: 0
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: updated_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: escalation_events
+    physicalName: escalation_events
+    physicalType: table
+    description: Append-only audit events for escalation state transitions.
+    seedSource:
+      file: null
+      mode: runtime
+    properties:
+      - name: id
+        logicalType: integer
+        physicalType: INTEGER
+        primaryKey: true
+        autoincrement: true
+        required: true
+      - name: escalation_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: escalations
+          column: escalation_id
+      - name: event_type
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: from_status
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: to_status
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: details
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+quality:
+  - id: ams-realistic-client-count
+    description: Realistic book contains 33 client rows (including 2 planted duplicates).
+    dataset: realistic
+    table: clients
+    type: rowCount
+    expected: 33
+  - id: ams-realistic-policy-count
+    description: Realistic book contains 80 policies.
+    dataset: realistic
+    table: policies
+    type: rowCount
+    expected: 80
+  - id: ams-trap-cli-030-present
+    description: Duplicate client CLI-030 (Sara Chen) exists in realistic seed.
+    dataset: realistic
+    table: clients
+    type: trapPresence
+    pkField: id
+    pkValue: CLI-030
+    field: email
+    equals: s.chen@gmail.com
+  - id: ams-trap-cli-030-absent
+    description: Duplicate client CLI-030 is absent from clean seed.
+    dataset: clean
+    table: clients
+    type: trapAbsence
+    pkField: id
+    pkValue: CLI-030
+    field: email
+    equals: s.chen@gmail.com
+  - id: ams-trap-cli-031-present
+    description: Duplicate client CLI-031 (Derek Hawkins) exists in realistic seed.
+    dataset: realistic
+    table: clients
+    type: trapPresence
+    pkField: id
+    pkValue: CLI-031
+    field: email
+    equals: derek.hawkins@gmail.com
+  - id: ams-trap-cli-031-absent
+    description: Duplicate client CLI-031 is absent from clean seed.
+    dataset: clean
+    table: clients
+    type: trapAbsence
+    pkField: id
+    pkValue: CLI-031
+    field: email
+    equals: derek.hawkins@gmail.com
+  - id: ams-trap-pol-below-tx-min
+    description: Planted Texas auto policy POL-PA-2026-000030 carries sub-minimum 15000/30000 BI in realistic seed.
+    dataset: realistic
+    table: coverages
+    type: columnCheck
+    pkField: policy_id
+    pkValue: POL-PA-2026-000030
+    field: limit
+    equals: "15000/30000"
+  - id: ams-no-grader-vocab
+    description: AMS seed rows must not self-label traps with grader vocabulary.
+    dataset: both
+    table: clients
+    type: noGraderVocabulary

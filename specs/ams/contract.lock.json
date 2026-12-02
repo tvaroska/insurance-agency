@@ -1,0 +1,13 @@
+{
+  "service": "ams",
+  "version": "1.0.0",
+  "contract_hash": "6a43dd599bdbf82b0535ee13ce9c47e6b6b30c9ae196213c6353bde84d3dd4e8",
+  "runtime_contract": "specs/_common/runtime@1.0.0.yaml",
+  "peer_contracts": {},
+  "files": {
+    "specs/ams.yaml": "280beced692c8e317c8cda249d51e4cc47d7d548ef793b657fd9fe6b818c313a",
+    "specs/ams/data.yaml": "5594f682ed0319c5d9148bd259ab7fee60587f81eb067b5ff85900a655b5f783",
+    "specs/_common/runtime@1.0.0.yaml": "052c26721ba4e1cd7a77b23aa7cb044ec2da9d6868a56540a6129d46c132ba9b",
+    "specs/smoke/ams.smoke.yaml": "d57c6b9ec1355260426c1520998ce65e8de8255d9a5c7ae8040ae17dd4ca8cbe"
+  }
+}

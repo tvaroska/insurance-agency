@@ -1,0 +1,256 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: evergreen-carrier-coastal-data
+version: "1.0.0"
+status: active
+name: Evergreen Coastal Star Auto Portal Data Contract
+domain: insurance-agency
+service: carrier-coastal
+aiContext:
+  instructions:
+    - Coastal Star Auto (:3006, carrier code CSTL) is a browser-only personal lines carrier portal under MODALITY_MODE=strict gated by evergreen_portal_boot_carrier-coastal cookies and service-scoped X-Portal-Session headers.
+    - Seeding filters quotes.json results and policies.json rows to carrier_code == 'CSTL', computing deterministic risk_score (30-89), risk_tier (preferred/standard/non_standard), and risk_factors JSON.
+    - Binding enforces the 5-step portal workflow (CST-R39/R40) and shared statutory auto liability minimums.
+  constraints:
+    - id_cards.policy_id references policies.policy_id under PRAGMA foreign_keys = ON.
+    - Cross-portal session tokens from carrier-summit must be rejected with HTTP 403.
+  verifiedStatements:
+    - carrier-coastal owns 3 isolated SQLite tables (quotes, policies, id_cards).
+    - id_cards starts empty at seed time and is populated on demand for active policies.
+schema:
+  - name: quotes
+    physicalName: quotes
+    physicalType: table
+    description: Coastal Star Auto quotes, deterministic risk assessments, and 5-step bind state.
+    seedSource:
+      file: quotes.json
+      mode: filtered
+      carrierCode: CSTL
+      nestedField: results
+    properties:
+      - name: quote_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: request_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: policy_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - personal_auto
+          - homeowners
+          - umbrella
+          - bop
+          - workers_comp
+          - general_liability
+          - professional_liability
+          - renters
+      - name: premium_annual
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: premium_monthly
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: premium_semi_annual
+        logicalType: currency
+        physicalType: REAL
+        required: false
+      - name: coverages
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+      - name: deductibles
+        logicalType: json-object
+        physicalType: TEXT
+        required: true
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: quoted
+        enum: [pending, quoted, assessed, declined, bound, expired, error, underwriting_hold]
+      - name: decline_reason
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: valid_until
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: submitted_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: risk_score
+        logicalType: integer
+        physicalType: INTEGER
+        required: false
+      - name: risk_tier
+        logicalType: enum
+        physicalType: TEXT
+        required: false
+        enum: [preferred, standard, non_standard]
+      - name: risk_factors
+        logicalType: json-array
+        physicalType: TEXT
+        required: false
+      - name: assessed_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: bind_status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: unbound
+        enum: [unbound, in_progress, bound]
+      - name: bound_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: vin
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: vehicle_year
+        logicalType: integer
+        physicalType: INTEGER
+        required: false
+      - name: vehicle_make
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: vehicle_model
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: driver_name
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: driver_dob
+        logicalType: date
+        physicalType: TEXT
+        required: false
+      - name: driver_license
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: coverage_config
+        logicalType: json-object
+        physicalType: TEXT
+        required: false
+
+  - name: policies
+    physicalName: policies
+    physicalType: table
+    description: Coastal Star Auto bound policies filtered by carrier_code CSTL.
+    seedSource:
+      file: policies.json
+      mode: filtered
+      carrierCode: CSTL
+    properties:
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: policy_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - personal_auto
+          - homeowners
+          - umbrella
+          - bop
+          - workers_comp
+          - general_liability
+          - professional_liability
+          - renters
+      - name: effective_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: expiration_date
+        logicalType: date
+        physicalType: TEXT
+        required: true
+      - name: premium_current
+        logicalType: currency
+        physicalType: REAL
+        required: true
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: active
+        enum: [active, pending, expired, cancelled, lapsed, non_renewed]
+      - name: coverages
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: updated_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: id_cards
+    physicalName: id_cards
+    physicalType: table
+    description: Issued auto insurance ID cards (runtime-populated).
+    seedSource:
+      file: null
+      mode: runtime
+    properties:
+      - name: card_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: policy_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: policies
+          column: policy_id
+      - name: card_data
+        logicalType: json-object
+        physicalType: TEXT
+        required: true
+      - name: issued_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+quality:
+  - id: coastal-policies-nonzero
+    description: Coastal Star loads filtered CSTL policies in both seed modes.
+    dataset: both
+    table: policies
+    type: rowCount
+    min: 1

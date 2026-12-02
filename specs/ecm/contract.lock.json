@@ -1,0 +1,22 @@
+{
+  "service": "ecm",
+  "version": "1.0.0",
+  "contract_hash": "efcef694612601dc218eb7abbba192e6b80dc7af51425cf429d23222e0563069",
+  "runtime_contract": "specs/_common/runtime@1.0.0.yaml",
+  "peer_contracts": {
+    "ams": {
+      "version": "1.0.0",
+      "contract_hash": "6a43dd599bdbf82b0535ee13ce9c47e6b6b30c9ae196213c6353bde84d3dd4e8"
+    },
+    "claims": {
+      "version": "1.0.0",
+      "contract_hash": "38b1c054bb8cec063fd2ff8819ff57c8f6119eaeb823bc87c60bf75964c378b0"
+    }
+  },
+  "files": {
+    "specs/ecm.yaml": "b8813821bafd2219f0fff89342b6879839cf2672535f1162cb389755ab6a703e",
+    "specs/ecm/data.yaml": "b0754c968c25968bed24e1dcadf3586cf12d9bcab6cbe55fb5337fa13f53f14e",
+    "specs/_common/runtime@1.0.0.yaml": "052c26721ba4e1cd7a77b23aa7cb044ec2da9d6868a56540a6129d46c132ba9b",
+    "specs/smoke/ecm.smoke.yaml": "e6072f4a842042118e67b61c238567846ce6c000913b8d889a4b8d7c018ee33f"
+  }
+}

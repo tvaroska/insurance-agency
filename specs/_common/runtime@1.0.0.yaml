@@ -1,0 +1,147 @@
+apiVersion: v1.0.0
+kind: RuntimeContract
+id: evergreen-runtime
+version: "1.0.0"
+status: active
+name: Evergreen Shared Runtime & Control-Plane Contract
+description: >
+  Language-neutral HTTP runtime contract shared by all 8 Evergreen microservices.
+  Replaces implicit references to ../packages/shared/ so any service can be rebuilt
+  in TypeScript, Go, or another stack from a self-contained bundle-spec directory.
+
+auth:
+  oauth_token_endpoint:
+    method: POST
+    path: /oauth/token
+    content_types: [application/json, application/x-www-form-urlencoded]
+    grant_type: client_credentials
+    signing:
+      algorithm: HS256
+      secret_env: JWT_SECRET
+      default_secret: dev-secret
+      expires_in_seconds: 3600
+    clients:
+      - client_id: agent-full
+        client_secret: dev-secret
+        role: all_scopes
+      - client_id: agent-csr
+        client_secret: dev-secret
+        role: csr_scopes
+      - client_id: agent-readonly
+        client_secret: dev-secret
+        role: read_only_scopes
+    errors:
+      unsupported_grant_type: { http_status: 400, error: unsupported_grant_type }
+      invalid_request: { http_status: 400, error: invalid_request }
+      invalid_client: { http_status: 401, error: invalid_client }
+      invalid_scope: { http_status: 400, error: invalid_scope }
+  bearer:
+    header: Authorization
+    prefix: "Bearer "
+    missing_or_invalid: { http_status: 401, error_code: AUTH_ERROR }
+    missing_scope: { http_status: 403, error_code: FORBIDDEN }
+    enforcement_order: "auth -> scope -> json_body -> validation -> persistence"
+
+envelopes:
+  correlation_header: X-Correlation-ID
+  error:
+    fields: [error_code, message, correlation_id, details]
+    validation_error:
+      http_status: 400
+      error_code: VALIDATION_ERROR
+      message: "One or more fields failed validation."
+      detail_codes: [required, invalid_enum, invalid_format, out_of_range, too_long]
+    not_found:
+      http_status: 404
+      error_code: NOT_FOUND
+    conflict:
+      http_status: 409
+      error_code: CONFLICT
+  pagination:
+    cursor_encoding: base64_json
+    invalid_cursor: { http_status: 400, error_code: VALIDATION_ERROR, field: cursor, code: invalid_format }
+
+determinism:
+  simulated_clock:
+    env: SIMULATED_TODAY
+    default_date: "2026-10-14"
+    default_timestamp: "2026-10-14T12:00:00.000Z"
+    monotonic_epoch_reset_on: ["/sim/reset", "/sim/seed"]
+  prng:
+    algorithm: mulberry32
+    seed_key_format: "evergreen:<seedMode>"
+    reset_on: ["/sim/reset", "/sim/seed"]
+
+modality:
+  env: MODALITY_MODE
+  default: permissive
+  values: [permissive, strict]
+  strict_violation:
+    http_status: 403
+    error_code: MODALITY_VIOLATION
+  portal_session:
+    boot_cookie_template: "evergreen_portal_boot_<service>"
+    session_header: X-Portal-Session
+    bootstrap_endpoint: "GET /auth/portal-session"
+    ttl_seconds: 3600
+    cross_portal_reuse_status: 403
+
+control_plane:
+  prefix: /sim
+  secret_env: EVERGREEN_SCORER_SECRET
+  secret_header: X-Evergreen-Scorer-Secret
+  internal_header: X-Evergreen-Internal
+  scorer_bypass_header: X-Eval-Scorer
+  endpoints:
+    - method: GET
+      path: /sim/status
+      response_fields:
+        - status
+        - service
+        - simulated_time
+        - clock_offset_ms
+        - chaos
+        - modality_mode
+        - contract_version
+        - contract_hash
+    - method: GET
+      path: /sim/snapshot
+      description: Returns deterministic sorted rows across all tables owned by the service.
+    - method: POST
+      path: /sim/reset
+      body_fields: [seed_mode, scenario_id]
+      response_fields: [status, service, seed_mode, simulated_time]
+    - method: POST
+      path: /sim/seed
+      body_fields: [base, tables]
+      allowed_bases: [empty, clean, realistic]
+      response_fields: [status, service, base, inserted, simulated_time]
+    - method: POST
+      path: /sim/time-travel
+      body_fields: [days, target_date]
+      response_fields: [status, service, simulated_time, days_advanced, transitions]
+    - method: POST
+      path: /sim/chaos
+      body_fields: [enabled, error_rate, status_code, latency_ms]
+      response_fields: [status, service, chaos]
+    - method: GET
+      path: /sim/trace
+      description: Exports service-side OTLP spans recorded on /v1/* and /mcp calls (excluding internal hops).
+
+compliance_firewall:
+  effective_date: "2026-10-14"
+  http_status: 422
+  binding_authority_cap_usd: 10000
+  backdating_floor: simulated_today
+  state_auto_minimums_thousands:
+    CA: "30/60/15"
+    TX: "30/60/25"
+    FL: "10/20/10"
+    NY: "25/50/10"
+    IL: "25/50/20"
+    PA: "15/30/5"
+    OH: "25/50/25"
+    GA: "25/50/25"
+    NC: "50/100/50"
+    MI: "50/100/10"
+    DEFAULT: "25/50/10"

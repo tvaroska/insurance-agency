@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
+import { EVERGREEN_SERVICES, loadAllDataContracts } from "../packages/shared/src/data-contract";
 
 const ROOT = join(import.meta.dir, "..");
 const FORBIDDEN_HOME_PREFIX = ["", "usr", "local", "google", "home", ""].join("/");
@@ -188,18 +189,26 @@ describe("Repository Hygiene & Governance Spine (ADR-005 & ADR-006)", () => {
     expect(violations).toEqual([]);
   });
 
-  test("32-Table state-diff invariant holds across docs & SVGs with zero stale 35-Table or non-existent table claims", () => {
+  test("32-Table state-diff invariant holds across ODCS data contracts, docs & SVGs with zero stale 35-Table or non-existent table claims", () => {
+    const contracts = loadAllDataContracts(ROOT);
+    let totalContractTables = 0;
+    for (const svc of EVERGREEN_SERVICES) {
+      totalContractTables += contracts[svc].schema.length;
+    }
+    expect(totalContractTables).toBe(32);
+
+    // Prisma schemas are disposable inside services/<svc>/prisma/; verify parity for any present service.
     const servicesDir = join(ROOT, "services");
-    let totalPrismaModels = 0;
-    for (const svc of readdirSync(servicesDir)) {
+    for (const svc of EVERGREEN_SERVICES) {
       const prismaPath = join(servicesDir, svc, "prisma", "schema.prisma");
       if (existsSync(prismaPath)) {
         const schemaText = readFileSync(prismaPath, "utf-8");
         const models = schemaText.match(/^model\s+\w+\s+\{/gm) ?? [];
-        totalPrismaModels += models.length;
+        expect(models.length, `${svc}/prisma/schema.prisma table count drifted from specs/${svc}/data.yaml`).toBe(
+          contracts[svc].schema.length,
+        );
       }
     }
-    expect(totalPrismaModels).toBe(32);
 
     const staleClaims: string[] = [];
     for (const filePath of repoFiles) {

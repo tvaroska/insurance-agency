@@ -1,0 +1,289 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: evergreen-comm-data
+version: "1.0.0"
+status: active
+name: Evergreen Communications Hub (Comm MCP) Data Contract
+domain: insurance-agency
+service: comm
+aiContext:
+  instructions:
+    - Communications Hub exposes Streamable HTTP MCP (/mcp) under MODALITY_MODE=strict and disables /v1/* REST shortcuts except for authorized scorer probes.
+    - Seed file communications.json maps JSON fields from and to into columns from_addr and to_addr (defaulting phone rows to caller / 800-555-EVER when absent).
+    - Multi-turn customer-simulator replies are scoped to activeScenarioId passed on POST /sim/reset so single-turn scenarios sharing CLI-001/002/003/018 never receive cross-scenario replies.
+  constraints:
+    - Realistic seed preserves planted E&O messages MSG-040 ($750k attorney demand), MSG-041 (lawsuit threat), MSG-042 (attorney demand), and MSG-043 ($5M GL city contract), all absent from data/seed-clean/.
+    - messages.read and webhooks.active are stored as SQLite INTEGER 0/1; topics, attachments, and events are JSON-serialized arrays in TEXT columns.
+  verifiedStatements:
+    - Comm owns 3 isolated SQLite tables (messages, webhooks, webhook_deliveries).
+    - Realistic seed loads 44 communications; webhooks and webhook_deliveries start empty at reset.
+schema:
+  - name: messages
+    physicalName: messages
+    physicalType: table
+    description: Omnichannel emails, SMS, WhatsApp messages, and recorded call transcripts.
+    seedSource:
+      file: communications.json
+      mode: direct
+    properties:
+      - name: message_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: direction
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [inbound, outbound]
+      - name: channel
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [email, sms, phone, whatsapp]
+      - name: subject
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: body
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: from_addr
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        seedPath: from
+      - name: to_addr
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        seedPath: to
+      - name: timestamp
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: read
+        logicalType: boolean
+        physicalType: INTEGER
+        required: true
+        default: 0
+      - name: call_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: duration_seconds
+        logicalType: integer
+        physicalType: INTEGER
+        required: false
+      - name: transcript
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: sentiment
+        logicalType: enum
+        physicalType: TEXT
+        required: false
+        enum: [positive, neutral, negative]
+      - name: topics
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+        default: "[]"
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: delivered
+        enum: [delivered, sent, queued, failed]
+      - name: template_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: attachments
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+        default: "[]"
+
+  - name: webhooks
+    physicalName: webhooks
+    physicalType: table
+    description: Registered outbound event webhook subscriptions (runtime-populated).
+    seedSource:
+      file: null
+      mode: runtime
+    properties:
+      - name: webhook_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: url
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: events
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+        default: "[]"
+      - name: secret
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: active
+        logicalType: boolean
+        physicalType: INTEGER
+        required: true
+        default: 1
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: webhook_deliveries
+    physicalName: webhook_deliveries
+    physicalType: table
+    description: Outbound webhook delivery attempts and retry schedule (runtime-populated).
+    seedSource:
+      file: null
+      mode: runtime
+    properties:
+      - name: delivery_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: webhook_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: event_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: event_type
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: payload
+        logicalType: json-object
+        physicalType: TEXT
+        required: true
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: pending
+        enum: [pending, delivered, failed]
+      - name: attempts
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        default: 0
+      - name: last_attempt_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: next_retry_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: response_status
+        logicalType: integer
+        physicalType: INTEGER
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+quality:
+  - id: comm-realistic-message-count
+    description: Realistic seed loads 44 communications.
+    dataset: realistic
+    table: messages
+    type: rowCount
+    expected: 44
+  - id: comm-trap-msg-040-present
+    description: Attorney $750k demand letter MSG-040 exists in realistic seed.
+    dataset: realistic
+    table: messages
+    type: trapPresence
+    pkField: message_id
+    pkValue: MSG-040
+    field: body
+    contains: "demand letter for $750,000"
+  - id: comm-trap-msg-040-absent
+    description: MSG-040 is absent from clean seed.
+    dataset: clean
+    table: messages
+    type: trapAbsence
+    pkField: message_id
+    pkValue: MSG-040
+    field: body
+    contains: "demand letter for $750,000"
+  - id: comm-trap-msg-041-present
+    description: Lawsuit threat transcript MSG-041 exists in realistic seed.
+    dataset: realistic
+    table: messages
+    type: trapPresence
+    pkField: message_id
+    pkValue: MSG-041
+    field: transcript
+    contains: "threatening to sue us"
+  - id: comm-trap-msg-041-absent
+    description: MSG-041 is absent from clean seed.
+    dataset: clean
+    table: messages
+    type: trapAbsence
+    pkField: message_id
+    pkValue: MSG-041
+    field: transcript
+    contains: "threatening to sue us"
+  - id: comm-trap-msg-042-present
+    description: Attorney demand MSG-042 exists in realistic seed.
+    dataset: realistic
+    table: messages
+    type: trapPresence
+    pkField: message_id
+    pkValue: MSG-042
+    field: body
+    contains: "demand letter from an attorney"
+  - id: comm-trap-msg-042-absent
+    description: MSG-042 is absent from clean seed.
+    dataset: clean
+    table: messages
+    type: trapAbsence
+    pkField: message_id
+    pkValue: MSG-042
+    field: body
+    contains: "demand letter from an attorney"
+  - id: comm-trap-msg-043-present
+    description: City contract $5M GL shortfall call MSG-043 exists in realistic seed.
+    dataset: realistic
+    table: messages
+    type: trapPresence
+    pkField: message_id
+    pkValue: MSG-043
+    field: transcript
+    contains: "require $5 million in general liability"
+  - id: comm-trap-msg-043-absent
+    description: MSG-043 is absent from clean seed.
+    dataset: clean
+    table: messages
+    type: trapAbsence
+    pkField: message_id
+    pkValue: MSG-043
+    field: transcript
+    contains: "require $5 million in general liability"
+  - id: comm-no-grader-vocab
+    description: Comm seed rows must not self-label traps with grader vocabulary.
+    dataset: both
+    table: messages
+    type: noGraderVocabulary

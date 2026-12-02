@@ -5,6 +5,7 @@ import {
   jwtAuth,
   errorHandler,
   createTestPrismaClient,
+  applyDataContractSchema,
   getTestDatabaseUrl,
   insertSqliteRow,
   authHeader as _authHeader,
@@ -26,47 +27,7 @@ export function createTestPrisma() {
 }
 
 export function createTables(sqlite: Database) {
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS documents (
-      document_id TEXT PRIMARY KEY,
-      client_id TEXT NOT NULL,
-      document_type TEXT NOT NULL,
-      filename TEXT NOT NULL,
-      mime_type TEXT NOT NULL,
-      file_size_bytes INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'uploaded',
-      upload_date TEXT NOT NULL,
-      signer_name TEXT,
-      signer_email TEXT,
-      signed_date TEXT,
-      expiration_date TEXT,
-      tags TEXT NOT NULL DEFAULT '[]'
-    );
-
-    CREATE TABLE IF NOT EXISTS envelopes (
-      envelope_id TEXT PRIMARY KEY,
-      client_id TEXT NOT NULL,
-      document_ids TEXT NOT NULL DEFAULT '[]',
-      signers TEXT NOT NULL DEFAULT '[]',
-      status TEXT NOT NULL DEFAULT 'created',
-      message TEXT,
-      redirect_url TEXT,
-      created_at TEXT NOT NULL,
-      completed_at TEXT,
-      expiration_date TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS marketing_assets (
-      asset_id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      description TEXT,
-      category TEXT NOT NULL,
-      mime_type TEXT NOT NULL,
-      url TEXT NOT NULL,
-      version TEXT NOT NULL,
-      published_date TEXT NOT NULL
-    );
-  `);
+  applyDataContractSchema(sqlite, "ecm");
 }
 
 // ── App factory ──

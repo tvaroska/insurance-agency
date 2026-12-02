@@ -11,10 +11,12 @@ The service is the agency's comparative rater. It takes a quote request, produce
 | Contract | File |
 | :--- | :--- |
 | HTTP operations, request and response schemas, scopes | [`rater.yaml`](rater.yaml) |
-| Tables and columns | [`../services/rater/prisma/schema.prisma`](../services/rater/prisma/schema.prisma) |
+| Data contract (ODCS v3.0.2 tables, columns, constraints, traps) | [`rater/data.yaml`](rater/data.yaml) |
+| Version & SHA-256 contract lock (`rater@1.0.0`) | [`rater/contract.lock.json`](rater/contract.lock.json) |
 | Seed data | [`../data/seed/`](../data/seed/) (`realistic`) and [`../data/seed-clean/`](../data/seed-clean/) (`clean`): `carriers.json`, `quotes.json` |
-| Shared behaviour: token endpoint, bearer authentication, scope checks, error envelope, correlation id, pagination, `/sim/*` control plane, request log, binding-authority and state-minimum checks | [`../packages/shared/`](../packages/shared/) |
-| Escalation lookup on the AMS (`GET /v1/escalations/{escalation_id}`) | [`ams.yaml`](ams.yaml) |
+| Shared runtime contract (`runtime@1.0.0`: token endpoint, bearer auth, scope checks, error envelope, correlation id, pagination, `/sim/*` control plane, request log, compliance firewall) | [`_common/runtime@1.0.0.yaml`](_common/runtime@1.0.0.yaml) |
+| Pinned peer lookup table (`client-directory@1.0.0`, sourced from `ams@1.0.0`) | [`_common/client-directory@1.0.0.yaml`](_common/client-directory@1.0.0.yaml) |
+| Pinned peer contract `ams@1.0.0` (escalation lookup `GET /v1/escalations/{escalation_id}`) | [`ams.yaml`](ams.yaml), [`ams/contract.lock.json`](ams/contract.lock.json) |
 
 ## 3. Data model and invariants
 
@@ -90,21 +92,7 @@ Invariants:
   - `status` = `quoted`. `premium_annual` is a random amount from 800 to 5000, rounded to cents. `premium_monthly` is `premium_annual / 12`, rounded to cents.
   - `coverages` = JSON text of `requested_coverages`. `deductibles` = `{}`. `decline_reason` and `bound_at` are null.
   - `valid_until` = now plus 30 days. `created_at` = now.
-- **RTR-R23** `client_id` is the first of these that is present: body `client_id`; `client.client_id`; `client.id`; the id listed below for the lower-cased name `"<first_name> <last_name>"`; otherwise `<first_name>-<last_name>` in lower case.
-
-  | Name | Id | Name | Id | Name | Id |
-  | :--- | :--- | :--- | :--- | :--- | :--- |
-  | sarah chen | CLI-001 | natasha brooks | CLI-012 | kevin tran | CLI-023 |
-  | james chen | CLI-002 | william okafor | CLI-013 | rachel adams | CLI-024 |
-  | maria rodriguez | CLI-003 | emily nakamura | CLI-014 | derek hawkins | CLI-025 |
-  | david thompson | CLI-004 | george papadopoulos | CLI-015 | victor marsh | CLI-026 |
-  | linda thompson | CLI-005 | ashley morales | CLI-016 | tanya marsh | CLI-027 |
-  | marcus williams | CLI-006 | daniel reeves | CLI-017 | nathan blackwood | CLI-028 |
-  | priya patel | CLI-007 | rosa jimenez | CLI-018 | kailani akana | CLI-029 |
-  | robert kim | CLI-008 | tyler morrison | CLI-019 | sara chen | CLI-030 |
-  | jennifer kim | CLI-009 | samantha west | CLI-020 | patricia kowalski | CLI-032 |
-  | angela foster | CLI-010 | brian lawson | CLI-021 | andre washington | CLI-033 |
-  | carlos gutierrez | CLI-011 | megan sullivan | CLI-022 | | |
+- **RTR-R23** `client_id` is the first of these that is present: body `client_id`; `client.client_id`; `client.id`; the id mapped for the lower-cased name `"<first_name> <last_name>"` in the version-pinned lookup contract [`_common/client-directory@1.0.0.yaml`](_common/client-directory@1.0.0.yaml) (32 canonical `ams@1.0.0` clients); otherwise `<first_name>-<last_name>` in lower case.
 
 - **RTR-R24** The answer is `202` with `{ request_id, status, created_at, estimated_completion, carriers_queried }`: `status` as stored, `estimated_completion` = now plus 2 minutes, `carriers_queried` = the number of eligible carriers.
 
@@ -201,7 +189,7 @@ One: the escalation lookup of RTR-R44, `GET /v1/escalations/{id}` on the AMS, ma
 
 ## 10. Runtime contract
 
-What the service must provide besides its `/v1` operations. The token endpoint, the `/sim/*` control plane, fault injection and the request log come from [`../packages/shared/`](../packages/shared/); the service has to mount them as described here.
+What the service must provide besides its `/v1` operations. The token endpoint, the `/sim/*` control plane, fault injection and the request log follow [`_common/runtime@1.0.0.yaml`](_common/runtime@1.0.0.yaml); the service has to mount them as described here.
 
 - **RTR-R120** Process. The service starts with `bun run src/index.ts` in `services/rater/` and listens on `PORT` (default 3001). The entry module's default export is `{ port, fetch }`, where `fetch` handles one HTTP request; it also exports `app` (whose `app.fetch` is the same handler) and `seedDatabase(mode)`. `bun run src/seed.ts` in the same directory rebuilds the database from the data set named by `SEED_MODE` (default `realistic`) and exits with code 0.
 - **RTR-R121** Database. One SQLite file. Its location is `DATABASE_URL` (a `file:` URL) when set; otherwise `<EVERGREEN_DATA_DIR>/rater.db` when `EVERGREEN_DATA_DIR` is set; otherwise `services/rater/data/rater.db`. A missing directory is created. The seed script and the server resolve the location the same way, so they share the file.
@@ -212,7 +200,7 @@ What the service must provide besides its `/v1` operations. The token endpoint, 
 
   The two data sets are identical for this service.
   `POST /sim/reset` takes the mode from `seed_mode` in its optional JSON body, else from `SEED_MODE`, else `realistic`, and answers `{ "status": "reset", "service": "rater", "seed_mode", "simulated_time" }`. `POST /sim/seed` takes `{ "base", "tables" }`: `base` is `empty` (default), `clean` or `realistic`; `tables` maps table names to rows inserted after the base is loaded, with nested JSON values stored as JSON text. With base `clean` or `realistic`, a row whose key already exists replaces the loaded row. It answers `{ "status": "seeded", "service", "base", "inserted": { table: count }, "simulated_time" }`. An unknown base or table name is `400 VALIDATION_ERROR` and changes nothing.
-- **RTR-R123** `GET /sim/status` answers `{ "status": "ok", "service": "rater", "simulated_time", "clock_offset_ms", "chaos": { "enabled", "error_rate", "status_code", "latency_ms" }, "modality_mode" }`, where `modality_mode` is `MODALITY_MODE` or `"permissive"` by default. After a seed or reset `clock_offset_ms` is 0 and `chaos` is `{ false, 0, 503, 0 }`. `GET /sim/snapshot` answers `{ "service", "timestamp", "simulated_time", "tables" }`. Neither needs credentials.
+- **RTR-R123** `GET /sim/status` answers `{ "status": "ok", "service": "rater", "simulated_time", "clock_offset_ms", "chaos": { "enabled", "error_rate", "status_code", "latency_ms" }, "modality_mode", "contract_version", "contract_hash" }`, where `modality_mode` is `MODALITY_MODE` or `"permissive"` by default and `contract_version`/`contract_hash` match `specs/rater/contract.lock.json`. After a seed or reset `clock_offset_ms` is 0 and `chaos` is `{ false, 0, 503, 0 }`. `GET /sim/snapshot` answers `{ "service", "timestamp", "simulated_time", "tables" }`. Neither needs credentials.
 - **RTR-R124** Fault injection. `POST /sim/chaos` takes `{ "enabled" (boolean, required), "error_rate" (0 to 1), "status_code", "latency_ms" }`; fields left out keep their value; a missing or non-boolean `enabled` is `400 VALIDATION_ERROR`; on success it answers `200` with `{ "status": "ok", "service": "rater", "chaos": { "enabled", "error_rate", "status_code", "latency_ms" } }`. While enabled, every request under `/v1` is first delayed by `latency_ms` and then, with probability `error_rate`, answered with `status_code` and `error_code: "SERVICE_UNAVAILABLE"` before authentication and before any handler runs, so nothing is written. `/health`, `/oauth/token` and `/sim/*` are never affected. A seed or reset switches fault injection off.
 - **RTR-R125** Request log. Every request under `/v1`, whatever its outcome (including `401`), is recorded and returned by `GET /sim/trace`, oldest first, in OTLP JSON: `resourceSpans[0].resource.attributes` holds `service.name` = `rater`; `scopeSpans[0].scope.name` is `evergreen-request-log`; each span has `traceId` (32 hex characters), `spanId` (16), `name` = `<METHOD> <path>`, `kind` 3, start and end times in nanoseconds, and the attributes `http.request.method`, `url.full` = `http://localhost:3001<path and query>`, `http.response.status_code`, `server.port` = 3001 and `http.request.body` (the first 16 KiB of the request body as text). The port in these attributes is always 3001, whatever `PORT` says. Requests that carry `X-Evergreen-Internal: 1` are not recorded, and neither are `/health`, `/oauth/token` and `/sim/*`. A successful seed or reset empties the log.
 - **RTR-R126** Access log. For every request it answers, on any path, the service writes one line of JSON to standard output: `timestamp` (ISO time), `method`, `path` (without the query string), `status`, `duration_ms` (whole milliseconds), `correlation_id` (the value of RTR-R06), `query` (an object of the query parameters, present only when the request has any) and `user_agent` (present only when the request sent one). Personal data in `query` values is masked: an email address becomes its first character, `***@` and its domain; phone and social security numbers keep their last four digits.

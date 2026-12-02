@@ -1,0 +1,240 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: evergreen-crm-data
+version: "1.0.0"
+status: active
+name: Evergreen Customer Relationship Management (CRM) Data Contract
+domain: insurance-agency
+service: crm
+aiContext:
+  instructions:
+    - CRM tracks prospective leads, marketing campaigns, campaign enrollments, and client retention-risk scores independently of AMS.
+    - leads.tags is stored as a JSON-encoded string array in SQLite TEXT with default '[]'; campaign_enrollments.metadata is optional JSON text.
+    - campaign_enrollments is empty at seed time and populated at runtime when agents enroll clients in campaigns.
+  constraints:
+    - campaign_enrollments.campaign_id references campaigns.campaign_id under PRAGMA foreign_keys = ON.
+    - Seed rows in data/seed-clean/ must preserve valid lead and retention-risk shapes with zero adversarial traps.
+  verifiedStatements:
+    - CRM owns 4 isolated SQLite tables (campaigns, leads, campaign_enrollments, retention_risks).
+    - Realistic seed loads 16 leads, 5 campaigns, and 12 retention-risk profiles.
+schema:
+  - name: campaigns
+    physicalName: campaigns
+    physicalType: table
+    description: Outreach and cross-sell marketing campaigns.
+    seedSource:
+      file: campaigns.json
+      mode: direct
+    properties:
+      - name: campaign_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [cross_sell, nurture, retention, welcome, renewal, referral]
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: active
+        enum: [active, paused, completed, draft]
+      - name: enrolled_count
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        default: 0
+      - name: conversion_rate
+        logicalType: number
+        physicalType: REAL
+        required: true
+        default: 0
+
+  - name: leads
+    physicalName: leads
+    physicalType: table
+    description: Inbound and outbound sales leads routed to agency producers.
+    seedSource:
+      file: leads.json
+      mode: direct
+    properties:
+      - name: lead_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: first_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: last_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: email
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: phone
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: source
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [web, referral, cold_call, event, partner, inbound_call, other]
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: new
+        enum: [new, contacted, qualified, proposal_sent, closed_won, closed_lost, disqualified]
+      - name: score
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        default: 0
+      - name: assigned_producer
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: tags
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+        default: "[]"
+      - name: notes
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: last_activity_date
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: updated_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+  - name: campaign_enrollments
+    physicalName: campaign_enrollments
+    physicalType: table
+    description: Runtime client enrollments into CRM campaigns.
+    seedSource:
+      file: null
+      mode: runtime
+    properties:
+      - name: enrollment_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: campaign_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+        references:
+          table: campaigns
+          column: campaign_id
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: trigger_reason
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: metadata
+        logicalType: json-object
+        physicalType: TEXT
+        required: false
+      - name: enrolled_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: sequence_step
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+        default: 1
+
+  - name: retention_risks
+    physicalName: retention_risks
+    physicalType: table
+    description: Churn-risk scoring snapshots for existing agency clients.
+    seedSource:
+      file: retention_risks.json
+      mode: direct
+    properties:
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: client_name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: risk_score
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+      - name: rate_increase_pct
+        logicalType: number
+        physicalType: REAL
+        required: false
+      - name: months_since_contact
+        logicalType: integer
+        physicalType: INTEGER
+        required: false
+      - name: email_open_rate
+        logicalType: number
+        physicalType: REAL
+        required: false
+      - name: policies_count
+        logicalType: integer
+        physicalType: INTEGER
+        required: false
+      - name: recommended_action
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: assigned_producer
+        logicalType: string
+        physicalType: TEXT
+        required: false
+
+quality:
+  - id: crm-realistic-leads-count
+    description: Realistic seed contains 16 leads.
+    dataset: realistic
+    table: leads
+    type: rowCount
+    expected: 16
+  - id: crm-campaigns-count
+    description: Both seeds contain 5 campaigns.
+    dataset: both
+    table: campaigns
+    type: rowCount
+    expected: 5
+  - id: crm-no-grader-vocab
+    description: CRM seed rows must not self-label traps with grader vocabulary.
+    dataset: both
+    table: leads
+    type: noGraderVocabulary

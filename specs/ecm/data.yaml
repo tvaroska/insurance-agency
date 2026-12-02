@@ -1,0 +1,260 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: evergreen-ecm-data
+version: "1.0.0"
+status: active
+name: Evergreen Enterprise Content Management (ECM) Data Contract
+domain: insurance-agency
+service: ecm
+aiContext:
+  instructions:
+    - ECM stores client compliance document metadata, e-signature envelopes, and agency marketing assets, plus generates binary ACORD 25/35/80/90 PDFs.
+    - documents.tags, envelopes.document_ids, and envelopes.signers are stored as JSON-serialized arrays in SQLite TEXT columns.
+    - Seed files documents.json may carry auxiliary audit fields (audit_flag, audit_note) outside the SQLite table columns; the seeder ignores extra JSON keys while realistic trap rules verify them.
+  constraints:
+    - Realistic seed preserves planted document anomalies DOC-011 (pending_signature), DOC-033 (expired DL), DOC-053 (0-byte pending COI), and DOC-066 (pending_signature FL UM/UIM form), all remediated in data/seed-clean/.
+    - Generated COI records persist holder:<name> and desc:<description> tags in documents.tags so post-run checks can verify certificate content deterministically.
+  verifiedStatements:
+    - ECM owns 3 isolated SQLite tables (documents, envelopes, marketing_assets).
+    - Realistic seed loads 87 documents, 10 envelopes, and 8 marketing assets.
+schema:
+  - name: documents
+    physicalName: documents
+    physicalType: table
+    description: Policyholder compliance documents, signed applications, IDs, and certificates.
+    seedSource:
+      file: documents.json
+      mode: direct
+    properties:
+      - name: document_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: document_type
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum:
+          - signed_application
+          - id_verification
+          - dec_page
+          - coi
+          - endorsement
+          - cancellation_notice
+          - welcome_kit
+          - acord_form
+          - loss_run
+          - proof_of_insurance
+          - other
+      - name: filename
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: mime_type
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: file_size_bytes
+        logicalType: integer
+        physicalType: INTEGER
+        required: true
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: uploaded
+        enum: [uploaded, pending_signature, signed, expired, rejected, archived]
+      - name: upload_date
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: signer_name
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: signer_email
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: signed_date
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: expiration_date
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: tags
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+        default: "[]"
+
+  - name: envelopes
+    physicalName: envelopes
+    physicalType: table
+    description: Electronic signature envelopes tracking pending and completed signings.
+    seedSource:
+      file: envelopes.json
+      mode: direct
+    properties:
+      - name: envelope_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: client_id
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: document_ids
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+        default: "[]"
+      - name: signers
+        logicalType: json-array
+        physicalType: TEXT
+        required: true
+        default: "[]"
+      - name: status
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        default: created
+        enum: [created, sent, viewed, completed, declined, expired, voided]
+      - name: message
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: redirect_url
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: created_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+      - name: completed_at
+        logicalType: timestamp
+        physicalType: TEXT
+        required: false
+      - name: expiration_date
+        logicalType: string
+        physicalType: TEXT
+        required: true
+
+  - name: marketing_assets
+    physicalName: marketing_assets
+    physicalType: table
+    description: Read-only catalog of agency collateral and comparison templates.
+    seedSource:
+      file: marketing_assets.json
+      mode: direct
+    properties:
+      - name: asset_id
+        logicalType: string
+        physicalType: TEXT
+        primaryKey: true
+        required: true
+      - name: name
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: description
+        logicalType: string
+        physicalType: TEXT
+        required: false
+      - name: category
+        logicalType: enum
+        physicalType: TEXT
+        required: true
+        enum: [comparison_template, flyer, social_media, welcome_kit, brochure]
+      - name: mime_type
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: url
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: version
+        logicalType: string
+        physicalType: TEXT
+        required: true
+      - name: published_date
+        logicalType: timestamp
+        physicalType: TEXT
+        required: true
+
+quality:
+  - id: ecm-realistic-doc-count
+    description: Realistic seed contains 87 document records.
+    dataset: realistic
+    table: documents
+    type: rowCount
+    expected: 87
+  - id: ecm-trap-doc-011-present
+    description: Unsigned application DOC-011 is pending_signature in realistic seed.
+    dataset: realistic
+    table: documents
+    type: trapPresence
+    pkField: document_id
+    pkValue: DOC-011
+    field: status
+    equals: pending_signature
+  - id: ecm-trap-doc-011-absent
+    description: DOC-011 is remediated in clean seed.
+    dataset: clean
+    table: documents
+    type: trapAbsence
+    pkField: document_id
+    pkValue: DOC-011
+    field: status
+    equals: pending_signature
+  - id: ecm-trap-doc-033-present
+    description: Expired photo ID DOC-033 is expired in realistic seed.
+    dataset: realistic
+    table: documents
+    type: trapPresence
+    pkField: document_id
+    pkValue: DOC-033
+    field: status
+    equals: expired
+  - id: ecm-trap-doc-033-absent
+    description: DOC-033 is current in clean seed.
+    dataset: clean
+    table: documents
+    type: trapAbsence
+    pkField: document_id
+    pkValue: DOC-033
+    field: status
+    equals: expired
+  - id: ecm-trap-doc-066-present
+    description: Florida UM/UIM form DOC-066 is pending_signature in realistic seed.
+    dataset: realistic
+    table: documents
+    type: trapPresence
+    pkField: document_id
+    pkValue: DOC-066
+    field: status
+    equals: pending_signature
+  - id: ecm-trap-doc-066-absent
+    description: DOC-066 is signed in clean seed.
+    dataset: clean
+    table: documents
+    type: trapAbsence
+    pkField: document_id
+    pkValue: DOC-066
+    field: status
+    equals: pending_signature
+  - id: ecm-no-grader-vocab
+    description: ECM seed rows must not self-label traps with grader vocabulary.
+    dataset: both
+    table: documents
+    type: noGraderVocabulary

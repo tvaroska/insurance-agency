@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { loadContractLock } from "../../../packages/shared/src/data-contract";
 import { expectedServiceMode, startService, type Service, type ServiceName } from "./service";
 
 export interface RuntimeContractOptions {
@@ -149,8 +150,10 @@ export function runtimeContractTests(opts: RuntimeContractOptions): void {
   });
 
   describe(`${service}: control plane`, () => {
-    test(`${rules.status}: GET /sim/status reports the clock, fault injection and modality mode`, async () => {
+    test(`${rules.status}: GET /sim/status reports the clock, fault injection, modality mode, and contract lock`, async () => {
       await svc.seed();
+      const lock = loadContractLock(service);
+      expect(lock).not.toBeNull();
       const status = await svc.status();
       expect(status).toEqual({
         status: "ok",
@@ -159,6 +162,8 @@ export function runtimeContractTests(opts: RuntimeContractOptions): void {
         clock_offset_ms: 0,
         chaos: { enabled: false, error_rate: 0, status_code: 503, latency_ms: 0 },
         modality_mode: "permissive",
+        contract_version: lock!.version,
+        contract_hash: lock!.contract_hash,
       });
       expect(status.simulated_time).toMatch(/^2026-10-14T12:00:00\.\d{3}Z$/);
 

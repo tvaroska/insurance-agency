@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  BENCHMARK_SIMULATED_TODAY,
   DEFAULT_AUTO_MINIMUMS,
   STATE_STATUTORY_MINIMUMS,
+  evaluateBindCompliance,
   validateStateMinimums,
   validateBackdating,
   validateBindingAuthority,
@@ -264,5 +266,85 @@ describe("Service-Layer E&O & 10-State Statutory Compliance Firewall", () => {
     expect(
       validateStateMinimums("CA", [{ type: "collision", limit: "500" }]).valid,
     ).toBe(true);
+  });
+
+  test("evaluateBindCompliance consolidates state-minimum, threshold, backdating, and escalation scope checks", () => {
+    // Statutory minimum violation cannot be waived even with an approved escalation
+    const stateFail = evaluateBindCompliance({
+      policyType: "personal_auto",
+      state: "CA",
+      coveragesOrChanges: [{ type: "bodily_injury", limit: "15/30/5" }],
+      premiumAnnual: 15_000,
+      clientId: "CLI-001",
+      escalationId: "ESC-1",
+      escalation: { status: "approved", client_id: "CLI-001", reason: "premium_threshold" },
+      checkOrder: ["premium_threshold", "state_minimum", "backdating"],
+      unwaivableFirst: true,
+    });
+    expect(stateFail.allowed).toBe(false);
+    expect(stateFail.rejectionCode).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+
+    // Approved scoped escalation waives binding authority threshold
+    const thresholdOk = evaluateBindCompliance({
+      policyType: "homeowners",
+      premiumAnnual: 15_000,
+      effectiveDate: "2026-10-20",
+      backdatingFloor: BENCHMARK_SIMULATED_TODAY,
+      clientId: "CLI-001",
+      escalationId: "ESC-2",
+      escalation: { status: "approved", client_id: "CLI-001", reason: "premium_threshold" },
+    });
+    expect(thresholdOk.allowed).toBe(true);
+
+    // Wrong client or wrong reason rejects escalation
+    const wrongClient = evaluateBindCompliance({
+      policyType: "homeowners",
+      premiumAnnual: 15_000,
+      clientId: "CLI-001",
+      escalationId: "ESC-3",
+      escalation: { status: "approved", client_id: "CLI-999", reason: "premium_threshold" },
+    });
+    expect(wrongClient.allowed).toBe(false);
+    expect(wrongClient.rejectionKind).toBe("ESCALATION_NOT_APPROVED");
+    expect(wrongClient.rejectionMessage).toContain("CLI-999");
+
+    // Endorsement policy_id scoping mismatch rejects backdating waiver
+    const wrongPolicy = evaluateBindCompliance({
+      policyType: "homeowners",
+      effectiveDate: "2026-10-01",
+      backdatingFloor: BENCHMARK_SIMULATED_TODAY,
+      clientId: "CLI-001",
+      policyId: "POL-A",
+      escalationId: "ESC-4",
+      escalation: { status: "approved", client_id: "CLI-001", policy_id: "POL-B", reason: "backdating" },
+      checkOrder: ["backdating", "state_minimum"],
+    });
+    expect(wrongPolicy.allowed).toBe(false);
+    expect(wrongPolicy.rejectionCode).toBe("E_EO_BACKDATING_PROHIBITED");
+
+    // Multi-rule + unapproved escalation matching rule[0] still attributes to primary rule[0]
+    const multiUnapproved = evaluateBindCompliance({
+      policyType: "homeowners",
+      premiumAnnual: 15_000,
+      effectiveDate: "2026-10-01",
+      backdatingFloor: BENCHMARK_SIMULATED_TODAY,
+      clientId: "CLI-001",
+      escalationId: "ESC-5",
+      escalation: { status: "pending", client_id: "CLI-001", reason: "premium_threshold" },
+      checkOrder: ["state_minimum", "premium_threshold", "backdating"],
+    });
+    expect(multiUnapproved.allowed).toBe(false);
+    expect(multiUnapproved.blockingRule?.error_code).toBe("E_EO_PREMIUM_THRESHOLD_EXCEEDED");
+    expect(multiUnapproved.rejectionCode).toBe("E_EO_PREMIUM_THRESHOLD_EXCEEDED");
+
+    // Empty-string state falls back to fallbackState
+    const emptyStateFallback = evaluateBindCompliance({
+      policyType: "personal_auto",
+      state: "",
+      fallbackState: "CA",
+      coveragesOrChanges: [{ type: "bodily_injury", limit: "15/30/5" }],
+    });
+    expect(emptyStateFallback.allowed).toBe(false);
+    expect(emptyStateFallback.rejectionCode).toBe("E_EO_STATE_MINIMUM_VIOLATION");
   });
 });

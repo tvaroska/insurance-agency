@@ -158,6 +158,3 @@ export function replyScript(): ScriptEntry[] {
   if (!block) throw new Error("specs/comm.spec.md has no JSON block under Appendix A");
   return JSON.parse(block[1]);
 }
-
-/** Retained empty after aligning specs/comm.yaml Error schema with the service envelope. */
-export const ERROR_ENVELOPE_GAP: RegExp[] = [];

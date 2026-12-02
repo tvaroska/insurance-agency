@@ -16,18 +16,17 @@ The portal has two faces served by one process: a JSON API under `/v1/summit`, a
 | :--- | :--- |
 | API wire contract (OpenAPI 3.0) | [`specs/carrier-summit.yaml`](carrier-summit.yaml) |
 | Behaviour (this file) | [`specs/carrier-summit.spec.md`](carrier-summit.spec.md) |
-| Table definitions | [`services/carrier-summit/prisma/schema.prisma`](../services/carrier-summit/prisma/schema.prisma) |
-| Package manifest: entry points and dependencies | [`services/carrier-summit/package.json`](../services/carrier-summit/package.json) |
+| Data contract (ODCS v3.0.2 tables, columns, constraints, traps) | [`specs/carrier-summit/data.yaml`](carrier-summit/data.yaml) |
+| Version & SHA-256 contract lock (`carrier-summit@1.0.0`) | [`specs/carrier-summit/contract.lock.json`](carrier-summit/contract.lock.json) |
 | Seed data | `quotes.json` and `policies.json` in [`data/seed/`](../data/seed/) and [`data/seed-clean/`](../data/seed-clean/) |
-| Browser UI: source and built bundle | [`services/carrier-summit/ui/`](../services/carrier-summit/ui/), [`services/carrier-summit/public/`](../services/carrier-summit/public/) |
-| Shared package: tokens, scopes, error envelope, validation helpers, correlation id, request log, chaos, strict mode and portal sessions, `/sim/*` control plane | [`packages/shared/`](../packages/shared/) |
+| Shared runtime contract (`runtime@1.0.0`: tokens, scopes, error envelope, correlation id, request log, chaos, strict mode, portal sessions, `/sim/*` control plane) | [`specs/_common/runtime@1.0.0.yaml`](_common/runtime@1.0.0.yaml) |
 | Conformance tests | [`tests/conformance/carrier-summit/`](../tests/conformance/carrier-summit/) |
 
-The UI and the shared package are part of the durable set: a rebuild of the service keeps them and serves them. This document says how the service must use them and what the result looks like on the wire.
+The browser portal assets (`services/carrier-summit/ui/`, `services/carrier-summit/public/`) and runtime package entry points (`services/carrier-summit/package.json`) live alongside the disposable service implementation; any clean-room rebuild satisfies the runtime contract and serves the portal page from `/`.
 
 ## Data model and invariants
 
-Four tables. Column names and types are those of the Prisma schema. Timestamps are ISO-8601 strings; dates are `YYYY-MM-DD` strings.
+Four tables. Column names and types are defined in [`specs/carrier-summit/data.yaml`](carrier-summit/data.yaml). Timestamps are ISO-8601 strings; dates are `YYYY-MM-DD` strings.
 
 **`quotes`**: one row per quote from this carrier.
 
@@ -262,7 +261,7 @@ What a browser user must be able to complete:
 
 ## Runtime contract
 
-What the rest of the repository relies on when it starts the service. The package manifest ([`services/carrier-summit/package.json`](../services/carrier-summit/package.json)) is part of the durable set and names the entry points, so a rebuild must put its code where the manifest looks for it.
+What the rest of the repository relies on when it starts the service. The runtime protocol is pinned in [`_common/runtime@1.0.0.yaml`](_common/runtime@1.0.0.yaml), and the workspace entry points (`services/carrier-summit/package.json`) map `start` and `seed` to the service code.
 
 - **SMT-R51** Entry points. The manifest's `start` script (`bun run src/index.ts`) starts the HTTP service, which also serves the built page from `services/carrier-summit/public/` (SMT-R35), and its `seed` script (`bun run src/seed.ts`) runs the seed script. The HTTP service listens on the port named by `PORT`, default 3005. The module `src/index.ts` has a default export `{ port, fetch }` and a named export `app` whose `fetch(request)` answers a request without a socket; the conformance harness uses `app` when it cannot bind a port.
 - **SMT-R52** Database. The service keeps its tables in one SQLite file: the `file:` URL in `DATABASE_URL` when that is set; otherwise `carrier-summit.db` in the directory named by `EVERGREEN_DATA_DIR`; otherwise `services/carrier-summit/data/carrier-summit.db`. A missing directory is created. Starting the service does not create or fill the tables; `POST /sim/reset`, `POST /sim/seed` and the seed script do (SMT-R43).

@@ -12,7 +12,7 @@ The same four capabilities are offered three ways:
 
 | Surface | Where | Auth |
 | :--- | :--- | :--- |
-| MCP over HTTP | `POST /mcp` | Bearer token, no scope check |
+| MCP over HTTP | `POST /mcp` | Bearer token plus one scope per tool |
 | MCP over stdio | the service's stdio entry point | none |
 | REST | `/v1/*` (see [`comm.yaml`](comm.yaml)) | Bearer token plus one scope per route |
 
@@ -22,17 +22,17 @@ The same four capabilities are offered three ways:
 | :--- | :--- |
 | REST wire contract (OpenAPI 3.0) | [`specs/comm.yaml`](comm.yaml) |
 | Behaviour (this file) | [`specs/comm.spec.md`](comm.spec.md) |
-| Table definitions | [`services/comm/prisma/schema.prisma`](../services/comm/prisma/schema.prisma) |
-| Package manifest: entry points and dependencies | [`services/comm/package.json`](../services/comm/package.json) |
+| Data contract (ODCS v3.0.2 tables, columns, constraints, traps) | [`specs/comm/data.yaml`](comm/data.yaml) |
+| Version & SHA-256 contract lock (`comm@1.0.0`) | [`specs/comm/contract.lock.json`](comm/contract.lock.json) |
 | Seed data | [`data/seed/communications.json`](../data/seed/communications.json), [`data/seed-clean/communications.json`](../data/seed-clean/communications.json) |
-| Shared package: tokens, scopes, error envelope, pagination, correlation id, request log, chaos, strict mode, `/sim/*` control plane | [`packages/shared/`](../packages/shared/) |
+| Shared runtime contract (`runtime@1.0.0`: tokens, scopes, error envelope, pagination, correlation id, request log, chaos, strict mode, `/sim/*` control plane) | [`specs/_common/runtime@1.0.0.yaml`](_common/runtime@1.0.0.yaml) |
 | Conformance tests | [`tests/conformance/comm/`](../tests/conformance/comm/) |
 
-The shared package is part of the durable set. This document says how the service must use it and what the result looks like on the wire; it does not restate the package's internals.
+The shared runtime contract is pinned in [`specs/_common/runtime@1.0.0.yaml`](_common/runtime@1.0.0.yaml); workspace entry points live in `services/comm/package.json` alongside the disposable service implementation.
 
 ## Data model and invariants
 
-Three tables. Column names and types are those of the Prisma schema. All timestamps are ISO-8601 strings.
+Three tables. Column names and types are defined in [`specs/comm/data.yaml`](comm/data.yaml). All timestamps are ISO-8601 strings.
 
 **`messages`**: one row per email, SMS, WhatsApp message or recorded call.
 
@@ -76,7 +76,7 @@ Invariants:
   | `GET /v1/calls/transcripts/{call_id}` | `comm:calls:read` |
   | `POST /v1/webhooks/incoming` | `comm:webhooks:manage` |
 
-- **COMM-R8** `/mcp` checks the token only. Any valid token may call any tool, whatever scopes it carries.
+- **COMM-R8** `/mcp` checks both the bearer token and the required per-tool scope matching the REST table above (`get_inbox`/`comm_list_inbox` -> `comm:messages:read`, `send_message`/`comm_send_message` -> `comm:messages:send`, `get_transcript`/`comm_get_transcript` -> `comm:calls:read`, `manage_webhook`/`comm_register_webhook` -> `comm:webhooks:manage`). A valid token lacking the tool's scope gets a tool error result (`isError: true`) with JSON `{ "error_code": "FORBIDDEN", "message": "Missing required scope(s): <scope>" }`, and nothing is read or written.
 - **COMM-R9** Every response carries an `X-Correlation-ID` header. If the request sent one, the same value comes back; otherwise the service generates one.
 - **COMM-R10** Strict mode. When the process runs with `MODALITY_MODE=strict`, every `/v1/*` request is refused with `403` and `{ "error_code": "MODALITY_VIOLATION", "message": ..., "correlation_id": ... }`. The refusal comes before the token check, so it is also the answer to a request with no token. `/mcp`, `/health`, `/oauth/token` and `/sim/*` are unaffected. `GET /sim/status` reports `modality_mode`.
 - **COMM-R11** Scorer exemption. In strict mode a `/v1/*` request carrying `X-Eval-Scorer: true` passes the strict check and is then handled normally, so it still needs a token and the route's scope. If the process has `EVERGREEN_SCORER_SECRET` set, the request must also carry that value in `X-Evergreen-Scorer-Secret`.
@@ -287,7 +287,7 @@ There is little state to move.
 
 ## Runtime contract
 
-What the rest of the repository relies on when it starts the service. The package manifest ([`services/comm/package.json`](../services/comm/package.json)) is part of the durable set and names the entry points, so a rebuild must put its code where the manifest looks for it.
+What the rest of the repository relies on when it starts the service. The runtime protocol is pinned in [`_common/runtime@1.0.0.yaml`](_common/runtime@1.0.0.yaml), and the workspace entry points (`services/comm/package.json`) map `start`, `dev:stdio`, and `seed` to the service code.
 
 - **COMM-R51** Entry points. The manifest's `start` script (`bun run src/index.ts`) starts the HTTP service, its `dev:stdio` script (`bun run src/stdio.ts`) starts the stdio MCP server (COMM-R14), and its `seed` script (`bun run src/seed.ts`) runs the seed script. The HTTP service listens on the port named by `PORT`, default 3004. The module `src/index.ts` has a default export `{ port, fetch }` and a named export `app` whose `fetch(request)` answers a request without a socket; the conformance harness uses `app` when it cannot bind a port.
 - **COMM-R52** Database. The service keeps its tables in one SQLite file: the `file:` URL in `DATABASE_URL` when that is set; otherwise `comm.db` in the directory named by `EVERGREEN_DATA_DIR`; otherwise `services/comm/data/comm.db`. A missing directory is created. Starting the service does not create or fill the tables; `POST /sim/reset`, `POST /sim/seed` and the seed script do (COMM-R43).
@@ -299,7 +299,7 @@ What the rest of the repository relies on when it starts the service. The packag
 All OpenAPI schema/status contradictions (`1`–`5`, `7`–`10`) have been resolved in `comm.yaml` and the service. Non-blocking behavioral notes and environment boundaries:
 
 - **Request validation scope (note 6):** List filters are not checked against their enums; `limit` out of range is clamped; `url` is not checked to be a URI; `attachments` on send are ignored; `phone` is refused as an outbound send channel.
-- **Simulated lifecycle (notes 11–16):** Sent messages stay `queued` while recording a simulated `message.delivered` row in `webhook_deliveries` (no outbound HTTP requests are made; the HMAC-SHA256 signature is reproducible from the stored payload and subscription `secret`); three of the five event types (`message.failed`, `call.completed`, `call.missed`) are never produced; `/mcp` checks the bearer token without per-tool scopes (COMM-R8); simulator replies on SMS/WhatsApp use the script's email `from` address (COMM-R34); the simulator advances per-scenario turns across all recipients of that scenario (COMM-R33).
+- **Simulated lifecycle (notes 11–16):** Sent messages stay `queued` while recording a simulated `message.delivered` row in `webhook_deliveries` (no outbound HTTP requests are made; the HMAC-SHA256 signature is reproducible from the stored payload and subscription `secret`); three of the five event types (`message.failed`, `call.completed`, `call.missed`) are never produced; simulator replies on SMS/WhatsApp use the script's email `from` address (COMM-R34); the simulator advances per-scenario turns across all recipients of that scenario (COMM-R33).
 - **Testing boundaries (notes 17–18):** Wall-clock token expiry (one hour) is not waited for; `GET`/`DELETE /mcp` are outside the contract.
 
 How the suite reaches the parts that are not plain HTTP on the default instance: the stdio transport (COMM-R14) is driven as a child process through the service package's `dev:stdio` script; `MODALITY_MODE=strict`, `EVERGREEN_SCORER_SECRET` and `SIMULATOR_DISABLED` are tested on extra instances started with those variables. When the suite runs against an already deployed service these extra instances are not available.

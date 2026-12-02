@@ -1,0 +1,43 @@
+apiVersion: v1.0.0
+kind: ReferenceTable
+id: evergreen-client-directory
+version: "1.0.0"
+status: active
+source_service: ams@1.0.0
+description: >
+  Explicit version-pinned client-name to client_id fallback map consumed by
+  rater (RTR-R23) when a quote request supplies client.first_name + client.last_name
+  without an explicit client_id. Bundled explicitly by scripts/bundle-spec.ts.
+entries:
+  sarah chen: CLI-001
+  james chen: CLI-002
+  maria rodriguez: CLI-003
+  david thompson: CLI-004
+  linda thompson: CLI-005
+  marcus williams: CLI-006
+  priya patel: CLI-007
+  robert kim: CLI-008
+  jennifer kim: CLI-009
+  angela foster: CLI-010
+  carlos gutierrez: CLI-011
+  natasha brooks: CLI-012
+  william okafor: CLI-013
+  emily nakamura: CLI-014
+  george papadopoulos: CLI-015
+  ashley morales: CLI-016
+  daniel reeves: CLI-017
+  rosa jimenez: CLI-018
+  tyler morrison: CLI-019
+  samantha west: CLI-020
+  brian lawson: CLI-021
+  megan sullivan: CLI-022
+  kevin tran: CLI-023
+  rachel adams: CLI-024
+  derek hawkins: CLI-025
+  victor marsh: CLI-026
+  tanya marsh: CLI-027
+  nathan blackwood: CLI-028
+  kailani akana: CLI-029
+  sara chen: CLI-030
+  patricia kowalski: CLI-032
+  andre washington: CLI-033

@@ -5,6 +5,7 @@ import {
   jwtAuth,
   errorHandler,
   createTestPrismaClient,
+  applyDataContractSchema,
   getTestDatabaseUrl,
   insertSqliteRow,
   authHeader as _authHeader,
@@ -26,58 +27,7 @@ export function createTestPrisma() {
 }
 
 export function createTables(sqlite: Database) {
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS adjusters (
-      adjuster_id TEXT PRIMARY KEY,
-      first_name TEXT NOT NULL,
-      last_name TEXT NOT NULL,
-      email TEXT NOT NULL,
-      phone TEXT,
-      specialty TEXT NOT NULL,
-      active INTEGER NOT NULL DEFAULT 1,
-      max_open_claims INTEGER NOT NULL DEFAULT 25,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS claims (
-      claim_id TEXT PRIMARY KEY,
-      policy_id TEXT NOT NULL,
-      client_id TEXT NOT NULL,
-      claim_type TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'reported',
-      loss_date TEXT NOT NULL,
-      reported_date TEXT NOT NULL,
-      loss_description TEXT NOT NULL,
-      loss_location TEXT,
-      reserve_amount REAL,
-      settlement_amount REAL,
-      adjuster_id TEXT REFERENCES adjusters(adjuster_id),
-      notes TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS claim_documents (
-      document_id TEXT PRIMARY KEY,
-      claim_id TEXT NOT NULL REFERENCES claims(claim_id),
-      document_type TEXT NOT NULL,
-      file_name TEXT NOT NULL,
-      file_path TEXT NOT NULL,
-      uploaded_by TEXT,
-      uploaded_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS claim_timeline (
-      event_id TEXT PRIMARY KEY,
-      claim_id TEXT NOT NULL REFERENCES claims(claim_id),
-      event_type TEXT NOT NULL,
-      description TEXT NOT NULL,
-      old_value TEXT,
-      new_value TEXT,
-      created_by TEXT,
-      created_at TEXT NOT NULL
-    );
-  `);
+  applyDataContractSchema(sqlite, "claims");
 }
 
 // ── App factory ──

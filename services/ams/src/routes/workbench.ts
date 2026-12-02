@@ -262,7 +262,7 @@ workbenchRouter.post("/workbench/api/run-journey", async (c) => {
     });
   }
 
-  const startedAt = Date.now();
+  const startedAt = performance.now();
   const urls = resolveStackUrls();
   const siblingServices = ["rater", "crm", "ecm", "comm", "summit-fire", "coastal-star", "claims"];
   let fallbackReason: string | null = null;
@@ -360,7 +360,7 @@ workbenchRouter.post("/workbench/api/run-journey", async (c) => {
       privacyAuditPassed: live?.privacyPassed ?? null,
       llmTokensUsed: 0,
       estimatedCostUsd: 0.0,
-      wallClockMs: Date.now() - startedAt,
+      wallClockMs: Math.round(performance.now() - startedAt),
     },
     stateDiffReceipt: {
       tablesAudited: 32,

@@ -1,0 +1,37 @@
+{
+  "runtime_contract": "specs/_common/runtime@1.0.0.yaml",
+  "services": {
+    "ams": {
+      "version": "1.0.0",
+      "contract_hash": "6a43dd599bdbf82b0535ee13ce9c47e6b6b30c9ae196213c6353bde84d3dd4e8"
+    },
+    "rater": {
+      "version": "1.0.0",
+      "contract_hash": "688b7cbe2d40f12fed83d8c6a4e2727bb675b859dc17842330a67e892a20b63e"
+    },
+    "crm": {
+      "version": "1.0.0",
+      "contract_hash": "e7424299549921852e1aaf767cab1bd2a7073ff4446961ee7fd7e15902a157e1"
+    },
+    "ecm": {
+      "version": "1.0.0",
+      "contract_hash": "efcef694612601dc218eb7abbba192e6b80dc7af51425cf429d23222e0563069"
+    },
+    "comm": {
+      "version": "1.0.0",
+      "contract_hash": "b551f15a2474ed5743e01d5e01037b8d59965b40475b261f2530818ed2c63a58"
+    },
+    "carrier-summit": {
+      "version": "1.0.0",
+      "contract_hash": "e78a005c654e01fd5bace6feef220babf40f052f8645634892efb9a76cf22c4a"
+    },
+    "carrier-coastal": {
+      "version": "1.0.0",
+      "contract_hash": "d5cefb61a9500b23515094d6d918b94769a3f0e59482caf9f08f37bd7fbb7a14"
+    },
+    "claims": {
+      "version": "1.0.0",
+      "contract_hash": "38b1c054bb8cec063fd2ff8819ff57c8f6119eaeb823bc87c60bf75964c378b0"
+    }
+  }
+}

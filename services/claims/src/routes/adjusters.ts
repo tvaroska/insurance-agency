@@ -1,64 +1,37 @@
 import { Hono } from "hono";
 import {
   requireScopes,
-  checkEnum,
-  throwIfErrors,
   type AuthVariables,
   type CorrelationVariables,
 } from "@evergreen/shared";
-import { prisma } from "../prisma";
+import {
+  filterAndEnrichAdjusters,
+  validateListAdjustersQuery,
+} from "../domain/claims-domain";
+import { defaultClaimsRepository } from "../adapters/prisma-claims-repository";
+import type { ClaimsRepository } from "../ports/claims-repository";
 
 type AppVariables = CorrelationVariables & AuthVariables;
 
-const adjustersRouter = new Hono<{ Variables: AppVariables }>();
+export function createAdjustersRouter(repo: ClaimsRepository = defaultClaimsRepository) {
+  const router = new Hono<{ Variables: AppVariables }>();
 
-const SPECIALTIES = ["auto", "property", "liability", "general"] as const;
+  router.get("/", requireScopes("claims:read"), async (c) => {
+    const query = c.req.query();
+    validateListAdjustersQuery(query);
 
-// ── GET / — List adjusters ──
+    const rows = await repo.listAdjusters();
+    const openCounts = await repo.countOpenClaimsByAdjuster();
+    const data = filterAndEnrichAdjusters(rows, openCounts, {
+      specialty: query.specialty,
+      active: query.active,
+    });
 
-adjustersRouter.get("/", requireScopes("claims:read"), async (c) => {
-  const query = c.req.query();
-
-  throwIfErrors([
-    checkEnum("specialty", query.specialty, SPECIALTIES),
-    query.active !== undefined
-      ? checkEnum("active", query.active, ["0", "1"])
-      : null,
-  ]);
-
-  const rows = await prisma.adjuster.findMany({
-    orderBy: { adjuster_id: "asc" },
+    return c.json({ data });
   });
 
-  // Apply filters in JS (small dataset)
-  let filtered = rows;
-  if (query.specialty) {
-    filtered = filtered.filter((a) => a.specialty === query.specialty);
-  }
-  if (query.active !== undefined) {
-    const activeVal = parseInt(query.active, 10);
-    filtered = filtered.filter((a) => a.active === activeVal);
-  }
+  return router;
+}
 
-  // Count open claims per adjuster
-  const openCounts = await prisma.claim.groupBy({
-    by: ["adjuster_id"],
-    where: {
-      status: { notIn: ["settled", "denied"] },
-    },
-    _count: { _all: true },
-  });
-
-  const countMap = new Map(
-    openCounts.map((r) => [r.adjuster_id, r._count._all]),
-  );
-
-  const data = filtered.map((a) => ({
-    ...a,
-    open_claims_count: countMap.get(a.adjuster_id) ?? 0,
-  }));
-
-  return c.json({ data });
-});
-
+const adjustersRouter = createAdjustersRouter();
 export { adjustersRouter };

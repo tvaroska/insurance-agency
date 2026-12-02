@@ -1,8 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { loadContractLock } from "../../../packages/shared/src/data-contract";
 import { expectError, expectedServiceMode, loadContract, mcpCall } from "../harness";
-import { callTool, ERROR_ENVELOPE_GAP, messageRow, SCOPES, start, tool, webhookRow, type Ctx } from "./support";
+import { callTool, messageRow, SCOPES, start, tool, webhookRow, type Ctx } from "./support";
 
 const contract = loadContract("comm");
 let ctx: Ctx;
@@ -95,7 +96,7 @@ describe("REST authentication and scopes", () => {
       );
       expectError(res, 401, "AUTH_ERROR");
       expect(res.body.message).toBe("Missing or malformed Authorization header.");
-      contract.check(res, { allow: ERROR_ENVELOPE_GAP });
+      contract.check(res);
       expect(diff).toEqual({});
     });
 
@@ -117,7 +118,7 @@ describe("REST authentication and scopes", () => {
       );
       expectError(refused, 403, "FORBIDDEN");
       expect(refused.body.message).toBe(`Missing required scope(s): ${op.scopes[0]}`);
-      contract.check(refused, { allow: ERROR_ENVELOPE_GAP });
+      contract.check(refused);
       expect(diff).toEqual({});
 
       const only = await ctx.svc.client({ scopes: [op.scopes[0]] });
@@ -457,8 +458,15 @@ describe("simulated clock", () => {
 
 describe("control plane, chaos and request log", () => {
   test("COMM-R48: the control plane answers without a token", async () => {
+    const lock = loadContractLock("comm");
+    expect(lock).not.toBeNull();
     expect((await ctx.svc.http.get("/sim/snapshot")).status).toBe(200);
-    expect((await ctx.svc.http.get("/sim/status")).body).toMatchObject({ status: "ok", service: "comm" });
+    expect((await ctx.svc.http.get("/sim/status")).body).toMatchObject({
+      status: "ok",
+      service: "comm",
+      contract_version: lock!.version,
+      contract_hash: lock!.contract_hash,
+    });
     expect((await ctx.svc.http.get("/sim/trace")).status).toBe(200);
     expect((await ctx.svc.http.post("/sim/time-travel", { days: 0 })).status).toBe(200);
     expect((await ctx.svc.http.post("/sim/chaos", { enabled: false })).status).toBe(200);

@@ -8,10 +8,17 @@ version: "1.0.0"
 service: claims
 port: 3007
 openapi_contract: ./claims.yaml
-schema_contract: ../services/claims/prisma/schema.prisma
+data_contract: ./claims/data.yaml
+runtime_contract: ./_common/runtime@1.0.0.yaml
+contract_lock: ./claims/contract.lock.json
+disposable_service_root: services/claims/
 disposable_adapters:
   - services/claims/src/routes/claims.ts
   - services/claims/src/routes/adjusters.ts
+  - services/claims/src/domain/claims-domain.ts
+  - services/claims/src/ports/claims-repository.ts
+  - services/claims/src/adapters/prisma-claims-repository.ts
+  - services/claims/prisma/schema.prisma
 
 enums:
   claim_types:
@@ -90,6 +97,7 @@ operations:
     input_aliases:
       claim_type: [claim_type, loss_type]
       loss_description: [loss_description, description]
+      reserve_amount: [reserve_amount, estimated_loss]
     requires:
       - id: required_fields
         fields: [policy_id, client_id, claim_type, loss_date, loss_description]
@@ -109,6 +117,18 @@ operations:
       - id: loss_location_max_length
         expr: "input.loss_location == null or len(input.loss_location) <= 500"
         error: { http_status: 400, error_code: VALIDATION_ERROR, field: loss_location, code: too_long }
+      - id: non_negative_reserve_amount
+        expr: "input.reserve_amount == null or input.reserve_amount >= 0"
+        error: { http_status: 400, error_code: VALIDATION_ERROR, field: reserve_amount, code: out_of_range }
+      - id: adjuster_exists_when_provided
+        expr: "input.adjuster_id == null or exists(adjusters, input.adjuster_id)"
+        error: { http_status: 404, error_code: NOT_FOUND }
+      - id: adjuster_is_active_when_provided
+        expr: "input.adjuster_id == null or adjusters[input.adjuster_id].active == 1"
+        error: { http_status: 400, error_code: VALIDATION_ERROR, field: adjuster_id, code: invalid_enum }
+      - id: adjuster_has_capacity_when_provided
+        expr: "input.adjuster_id == null or count(claims where adjuster_id == input.adjuster_id and status not in ['settled', 'denied']) < adjusters[input.adjuster_id].max_open_claims"
+        error: { http_status: 400, error_code: VALIDATION_ERROR, field: adjuster_id, code: out_of_range }
     ensures:
       http_status: 201
       postconditions:

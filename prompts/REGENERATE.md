@@ -2,41 +2,42 @@
 
 This blueprint implements the **Durable Ports, Disposable Adapters** pattern (combining DORA small-batch stability, Charity Majors' *Disposable Software vs. Durable Systems*, and Chad Fowler's *Regenerative Software / Phoenix Architecture*) on a single bounded microservice inside Evergreen Insurance Partners: **`services/claims` (`:3007`)**.
 
-Rather than regenerating all 8 microservices at once, Hexagonal Architecture freezes the **Syntactic Driving Port** ([`../specs/claims.yaml`](../specs/claims.yaml)), the **Formal Behavioral Contract** ([`../specs/claims.behavior.yaml`](../specs/claims.behavior.yaml)), the **Data & Shared Contracts** ([`../services/claims/prisma/schema.prisma`](../services/claims/prisma/schema.prisma) and [`../packages/shared/`](../packages/shared/)), and the Executive Workbench UI on `:3000`. That boundary isolates [`../services/claims/src/routes/claims.ts`](../services/claims/src/routes/claims.ts) and [`../services/claims/src/routes/adjusters.ts`](../services/claims/src/routes/adjusters.ts) (`~680 LOC`) as a **Disposable Service Implementation** that any engineer or coding agent can delete from disk, regenerate from scratch in under 60 seconds, and verify in under 5 seconds without breaking the UI or sibling microservices.
+Rather than regenerating all 8 microservices at once, Hexagonal Architecture freezes the **Syntactic Driving Port** ([`../specs/claims.yaml`](../specs/claims.yaml)), the **Formal Behavioral Contract** ([`../specs/claims.behavior.yaml`](../specs/claims.behavior.yaml)), the **ODCS Data Contract** ([`../specs/claims/data.yaml`](../specs/claims/data.yaml)), the **Versioned Runtime Contract** ([`../specs/_common/runtime@1.0.0.yaml`](../specs/_common/runtime@1.0.0.yaml)), the **SHA-256 Contract Lock** ([`../specs/claims/contract.lock.json`](../specs/claims/contract.lock.json)), and the **Structural AST Contract** ([`../specs/ast.rules.yaml`](../specs/ast.rules.yaml)). That boundary isolates the entire `services/claims/` directory (including its ORM layer `services/claims/prisma/`, repository port `services/claims/src/ports/claims-repository.ts`, Prisma adapter `services/claims/src/adapters/prisma-claims-repository.ts`, domain logic `services/claims/src/domain/claims-domain.ts`, and HTTP routes `services/claims/src/routes/`) as a **Disposable Service Implementation** that any engineer or coding agent can delete from disk, regenerate in TypeScript/Bun or another language (Go, Python, Rust) from one self-contained bundle (`bun scripts/bundle-spec.ts claims --out /tmp/claims-bundle`), and verify against the held-out conformance suite without breaking sibling microservices or repo hygiene gates.
 
 ---
 
-## 1. Architectural Boundary: Durable Ports vs. Disposable Implementation
+## 1. Architectural Boundary: Durable Contracts vs. Disposable Implementation
 
 | Layer | Path | Durability | Role in the Phoenix Drill |
 | :--- | :--- | :--- | :--- |
 | **Syntactic Wire Contract (OpenAPI 3.0)** | [`../specs/claims.yaml`](../specs/claims.yaml) | **Frozen (Durable)** | Defines all REST paths, request/response JSON schemas, and OAuth 2.0 scopes (`claims:read`, `claims:write`, `claims:assign`, `claims:documents`). |
-| **Formal Behavioral Contract (State Machine + DbC)** | [`../specs/claims.behavior.yaml`](../specs/claims.behavior.yaml) | **Frozen (Durable)** | Machine-readable finite state machine (`transitions`), input normalization aliases, `requires` preconditions, `ensures` postconditions, `claim_timeline` side-effects, and multi-step Arazzo-style verification workflows. |
-| **Declarative AST Contract (`ast-grep`)** | [`../specs/ast.rules.yaml`](../specs/ast.rules.yaml) | **Frozen (Durable)** | Tree-sitter AST invariants banning cross-microservice source imports, `$queryRawUnsafe` / `$executeRawUnsafe`, shell execution, and direct `PrismaClient` instantiation inside disposable route handlers. |
-| **Data & Persistence Contract** | [`../services/claims/prisma/schema.prisma`](../services/claims/prisma/schema.prisma), [`../services/claims/src/prisma.ts`](../services/claims/src/prisma.ts), [`../services/claims/src/seed.ts`](../services/claims/src/seed.ts) | **Frozen (Durable)** | Defines the 4 SQLite/Prisma tables (`claims`, `adjusters`, `claim_documents`, `claim_timeline`), `EVERGREEN_DATA_DIR` isolation, and deterministic benchmark seed rows. |
-| **Server Envelope & Simulation Port** | [`../services/claims/src/index.ts`](../services/claims/src/index.ts), [`../packages/shared/`](../packages/shared/) | **Frozen (Durable)** | Mounts `/health`, `/sim` (`snapshot`, in-process `reset`, `trace`, `time-travel`), `/oauth/token`, validation helpers, and cursor pagination. |
-| **Contract & Invariant Test Suite** | [`../services/claims/src/__tests__/claims.test.ts`](../services/claims/src/__tests__/claims.test.ts) | **Frozen (Durable)** | Behavioral & contract test suite that parses `specs/claims.behavior.yaml`, exhaustively executes all 30 `(fromState, toState)` transition pairs, and verifies every `requires`/`ensures` invariant. |
-| **Disposable Route Implementation** | `services/claims/src/routes/claims.ts`<br>`services/claims/src/routes/adjusters.ts` | **Disposable (Regenerable)** | Safe to delete (`rm`) and regenerate via Claude Code or Antigravity whenever business rules, SDKs, or runtime conventions evolve. |
+| **ODCS Data Contract (v3.0.2)** | [`../specs/claims/data.yaml`](../specs/claims/data.yaml) | **Frozen (Durable)** | Language-neutral schema for the 4 tables (`adjusters`, `claims`, `claim_documents`, `claim_timeline`), logical vs. SQLite physical types, foreign keys, `aiContext`, and quality/trap rules. Generates standard SQLite DDL directly. |
+| **Formal Behavioral Contract (State Machine + DbC)** | [`../specs/claims.behavior.yaml`](../specs/claims.behavior.yaml) | **Frozen (Durable)** | Machine-readable finite state machine (`transitions`), input normalization aliases, `requires` preconditions, `ensures` postconditions, `claim_timeline` side-effects, and multi-step verification workflows. |
+| **Versioned Runtime Contract** | [`../specs/_common/runtime@1.0.0.yaml`](../specs/_common/runtime@1.0.0.yaml) | **Frozen (Durable)** | Pins OAuth2 `/oauth/token`, JWT/scope guards, error envelope, cursor pagination, deterministic clock/PRNG, `/sim/*` control plane (`contract_version`, `contract_hash`), and OTLP `/sim/trace`. |
+| **Contract Lockfile (SemVer + SHA-256)** | [`../specs/claims/contract.lock.json`](../specs/claims/contract.lock.json) | **Frozen (Durable)** | Pins `version` and SHA-256 `contract_hash` across all machine-readable contracts; verified by `scripts/check-contract-locks.ts` and reported by `GET /sim/status`. |
+| **Declarative AST Contract (`ast-grep`)** | [`../specs/ast.rules.yaml`](../specs/ast.rules.yaml) | **Frozen (Durable)** | Tree-sitter AST invariants banning cross-microservice source imports, unsafe raw SQL, shell execution, non-deterministic RNG/wall-clock calls, and direct `PrismaClient` instantiation in route handlers. |
+| **Held-Out Conformance & Smoke Contracts** | [`../tests/conformance/claims/`](../tests/conformance/claims/), [`../specs/smoke/claims.smoke.yaml`](../specs/smoke/claims.smoke.yaml) | **Frozen (Durable)** | Black-box HTTP + SQLite state conformance suite that validates any regenerated service (TS, Go, Python) over the wire without inspecting implementation files. |
+| **Disposable Service Implementation** | `services/claims/` (`prisma/schema.prisma`, `src/ports/`, `src/domain/`, `src/routes/`, `src/index.ts`, `src/seed.ts`) | **Disposable (Regenerable)** | Safe to delete (`rm -rf services/claims/`) and regenerate from `bun scripts/bundle-spec.ts claims --out /tmp/claims-bundle` using any stack or ORM (Prisma, `bun:sqlite`, Go `database/sql`, etc.). |
 
 ---
 
 ## 2. Compilation Chain (`Idea` to `Spec` to `Frozen Contract` to `Code`)
 
-### Stage A: Idea & Problem Physics (`idea.md`)
+### Stage A: Idea & Problem Physics
 
 **Core Mission:** Provide a governed First Notice of Loss (FNOL), adjuster assignment, reserve tracking, and Special Investigations Unit (SIU) / attorney escalation audit service for an 11-person Property & Casualty (P&C) insurance brokerage (`services/claims` on port `:3007`).
 
 **Why a Naive 1-Paragraph Prompt Fails:**
-Asking an LLM to *"build a Hono + Prisma CRUD service for insurance claims and adjusters"* fails in production and benchmark evaluation for five domain-specific reasons:
-1. **Multi-Agent Payload Aliasing:** Upstream CSR agents and deterministic reference workflows ([`../eval/agents/baseline-agent.ts`](../eval/agents/baseline-agent.ts)) submit either `claim_type` or `loss_type`, and either `loss_description` or `description`, plus optional `estimated_loss` and `adjuster_id` during initial FNOL intake (`POST /v1/claims/fnol` and `POST /v1/claims`).
+Asking an LLM to *"build a CRUD service for insurance claims and adjusters"* fails in production and benchmark evaluation for five domain-specific reasons:
+1. **Multi-Agent Payload Aliasing:** Upstream CSR agents and deterministic reference workflows ([`../eval/agents/baseline-agent.ts`](../eval/agents/baseline-agent.ts)) submit either `claim_type` or `loss_type`, `loss_description` or `description`, and `reserve_amount` or `estimated_loss`, plus optional `adjuster_id` during initial FNOL intake (`POST /v1/claims/fnol` and `POST /v1/claims`).
 2. **Forward-Only Status State Machine:** Claims cannot jump backward (for example, `settled` back to `investigating` or `reported` straight to `settled`). Only explicit forward transitions are valid, and `settled` / `denied` are terminal states.
-3. **Adjuster Capacity & Active Guards:** Assigning a claim to an inactive adjuster (`active === 0`) or an adjuster whose open claims (`status NOT IN ('settled', 'denied')`) have reached `max_open_claims` must fail before mutating the claim record.
-4. **Temporal Integrity on Loss Dates:** `loss_date` must match `YYYY-MM-DD`, represent a real calendar date, and never lie in the future (`loss_date > today`).
+3. **Adjuster Capacity & Active Guards:** Assigning a claim (at FNOL intake or via `/assign`) to an inactive adjuster (`active === 0`) or an adjuster whose open claims (`status NOT IN ('settled', 'denied')`) have reached `max_open_claims` must fail before mutating the claim record.
+4. **Temporal Integrity on Loss Dates:** `loss_date` must match `YYYY-MM-DD`, represent a real calendar date, and never lie in the future relative to the simulated clock (`loss_date > today`).
 5. **3rd-Line Audit Trail Completeness (`claim_timeline`):** Every FNOL creation, adjuster assignment, status transition, reserve update, note edit, and document upload must append a structured row to `claim_timeline`. Our 32-table SQLite State-Diff Auditor ([`../eval/evaluators/state-diff.ts`](../eval/evaluators/state-diff.ts)) grades database state directly rather than trusting chat transcripts.
 
-### Stage B: Domain Specification & State-Machine Invariants (`spec.md`)
+### Stage B: Domain Specification & State-Machine Invariants
 
-#### 1. Enumerations & Forward-Only State Machine (Defined in [`../specs/claims.behavior.yaml`](../specs/claims.behavior.yaml))
+#### 1. Enumerations & Forward-Only State Machine (Defined in [`../specs/claims.behavior.yaml`](../specs/claims.behavior.yaml) and [`../specs/claims/data.yaml`](../specs/claims/data.yaml))
 
 - **`CLAIM_TYPES`:** `["auto_collision", "auto_comprehensive", "property_damage", "theft", "liability", "medical", "fire", "water", "weather"]`
 - **`CLAIM_STATUSES`:** `["reported", "assigned", "investigating", "reserved", "settled", "denied"]`
@@ -54,68 +55,62 @@ Asking an LLM to *"build a Hono + Prisma CRUD service for insurance claims and a
 
 | Endpoint | Scope | Input Validation & Normalization | Database & `claim_timeline` Side Effects | Response |
 | :--- | :--- | :--- | :--- | :--- |
-| **`POST /v1/claims/fnol` & `POST /v1/claims`** | `claims:write` | Normalize `claim_type = body.claim_type ?? body.loss_type` and `loss_description = body.loss_description ?? body.description`. Require `policy_id`, `client_id`, `claim_type`, `loss_date`, `loss_description` (`<= 5000` chars). Validate `claim_type` in `CLAIM_TYPES`. Validate `loss_date` is valid `YYYY-MM-DD` and `<= today` (`code: "out_of_range"` if future). If `estimated_loss != null`, validate `>= 0`. | Generate `claim_id = CLM-${year}-${6_digit_seq}`. Persist optional `adjuster_id` and `reserve_amount = body.estimated_loss ?? null` (`status = body.adjuster_id ? "assigned" : "reported"`, or `"reported"` when `adjuster_id` is omitted). Append `claim_timeline` `status_change` event. | `201 Created` with created claim row |
-| **`GET /v1/claims`** | `claims:read` | Optional filters: `status` (`CLAIM_STATUSES`), `claim_type` (`CLAIM_TYPES`), `client_id`, `policy_id`, `date_from`, `date_to`, plus `limit` and `cursor` via `parsePaginationParams`. | Query `prisma.claim.findMany` ordered by `created_at: "desc", claim_id: "desc"` with cursor pagination (`applyPrismaCursorPagination` + `paginatedResponse`). | `200 OK` paginated response (`{ data, pagination }`) |
-| **`GET /v1/claims/:claim_id`** | `claims:read` | Require existing `claim_id` (else `notFoundError("claim")`). | Fetch `claim`, assigned `adjuster` (if `adjuster_id` set), `timeline` (`orderBy: { created_at: "asc" }`), and `documents`. | `200 OK` with `{ ...claim, adjuster, timeline, documents }` |
-| **`POST /v1/claims/:claim_id/assign`** | `claims:assign` | Require `adjuster_id`. Verify claim exists (`404` if missing) and adjuster exists (`404` if missing). If `!adjuster.active`, throw `validationError` (`field: "adjuster_id"`, `code: "invalid_enum"`). Count open claims (`adjuster_id`, `status: { notIn: ["settled", "denied"] }`); if `openCount >= adjuster.max_open_claims`, throw `validationError` (`field: "adjuster_id"`, `code: "out_of_range"`). | Update `adjuster_id` and `updated_at` (plus `status = "assigned"` if `claim.status === "reported"`). Append `claim_timeline` event `event_type: "assignment"` (`old_value: claim.adjuster_id`, `new_value: body.adjuster_id`), and if transitioning from `reported`, append `event_type: "status_change"` (`old_value: "reported"`, `new_value: "assigned"`). | `200 OK` with updated claim row |
-| **`PATCH /v1/claims/:claim_id`** | `claims:write` | Require at least one of `status`, `reserve_amount`, `settlement_amount`, `notes` (else `validationError` on `field: "body"`, `code: "required"`). Validate `status` in `CLAIM_STATUSES`, `reserve_amount >= 0`, `settlement_amount >= 0`, `notes <= 5000`. If `body.status !== claim.status`, enforce `STATUS_TRANSITIONS[claim.status]` (`code: "invalid_enum"` on illegal transition). | Update claim fields and `updated_at`. Append `claim_timeline` events for each changed attribute: `status_change` (when `status` changes), `reserve_change` (when `reserve_amount` changes), and `note` (`description: "Notes updated."` when `notes` changes). | `200 OK` with updated claim row |
-| **`GET /v1/claims/:claim_id/timeline`** | `claims:read` | Verify claim exists (`404` if missing). | Query `prisma.claimTimeline.findMany` where `claim_id`, `orderBy: { created_at: "asc" }`. | `200 OK` with `{ data: events }` |
-| **`POST /v1/claims/:claim_id/documents`** | `claims:documents` | Require `document_type` (in `DOCUMENT_TYPES`), `file_name` (`<= 255`), `file_path` (`<= 1000`). Verify claim exists (`404` if missing). | Create `claimDocument` with `document_id = DOC-${uuid8}` and `uploaded_at = now`. Append `claim_timeline` event `event_type: "document_upload"`, `new_value: document_id`. | `201 Created` with created document row |
-| **`GET /v1/adjusters`** | `claims:read` | Optional filters: `specialty` (in `ADJUSTER_SPECIALTIES`) and `active` (`"0"` or `"1"`). | Fetch matching adjusters, count open claims (`status: { notIn: ["settled", "denied"] }`), and return `open_claims_count`. | `200 OK` with `{ data: results }` |
+| **`POST /v1/claims/fnol` & `POST /v1/claims`** | `claims:write` | Normalize `claim_type = body.claim_type ?? body.loss_type`, `loss_description = body.loss_description ?? body.description`, and `reserve_amount = body.reserve_amount ?? body.estimated_loss`. Require `policy_id`, `client_id`, `claim_type`, `loss_date`, `loss_description` (`<= 5000` chars). Validate `claim_type` in `CLAIM_TYPES`, `loss_date` valid calendar `YYYY-MM-DD` and `<= simulated today` (`out_of_range`), `reserve_amount >= 0`, and if `adjuster_id` is supplied verify adjuster exists (`404`), `active !== 0` (`invalid_enum`), and `openCount < max_open_claims` (`out_of_range`). | Generate `claim_id = CLM-${year}-${6_digit_seq}`. Persist `status = adjuster_id ? "assigned" : "reported"`, `reserve_amount`, and `adjuster_id`. Append `claim_timeline` `status_change` event. | `201 Created` with created claim row |
+| **`GET /v1/claims`** | `claims:read` | Optional filters: `status` (`CLAIM_STATUSES`), `claim_type` (`CLAIM_TYPES`), `client_id`, `policy_id`, `date_from`, `date_to`, plus `limit` and `cursor`. | Query `claims` ordered by `created_at DESC, claim_id DESC` with base64 cursor pagination (`{ data, pagination }`). | `200 OK` paginated response (`{ data, pagination }`) |
+| **`GET /v1/claims/:claim_id`** | `claims:read` | Require existing `claim_id` (else `404 NOT_FOUND`). | Fetch `claim`, assigned `adjuster` (if `adjuster_id` set), `timeline` (`ORDER BY created_at ASC`), and `documents`. | `200 OK` with `{ ...claim, adjuster, timeline, documents }` |
+| **`POST /v1/claims/:claim_id/assign`** | `claims:assign` | Require `adjuster_id`. Verify claim exists (`404`) and adjuster exists (`404`). If `!adjuster.active`, return `400` (`field: "adjuster_id"`, `code: "invalid_enum"`). Count open claims (`status NOT IN ('settled', 'denied')`); if `openCount >= adjuster.max_open_claims`, return `400` (`field: "adjuster_id"`, `code: "out_of_range"`). | Update `adjuster_id` and `updated_at` (plus `status = "assigned"` if `claim.status === "reported"`). Append `claim_timeline` `assignment` event, and if transitioning from `reported`, append `status_change` (`reported` to `assigned`). | `200 OK` with updated claim row |
+| **`PATCH /v1/claims/:claim_id`** | `claims:write` | Require at least one of `status`, `reserve_amount`, `settlement_amount`, `notes` (else `400` on `field: "body"`, `code: "required"`). Validate `status` in `CLAIM_STATUSES`, `reserve_amount >= 0`, `settlement_amount >= 0`, `notes <= 5000`. If `body.status !== claim.status`, enforce `STATUS_TRANSITIONS[claim.status]` (`invalid_enum` on illegal transition). | Update claim fields and `updated_at`. Append `claim_timeline` events for each changed attribute: `status_change`, `reserve_change`, and `note` (`description: "Notes updated."`). | `200 OK` with updated claim row |
+| **`GET /v1/claims/:claim_id/timeline`** | `claims:read` | Verify claim exists (`404`). | Query `claim_timeline` for `claim_id` ordered by `created_at ASC`. | `200 OK` with `{ data: events }` |
+| **`POST /v1/claims/:claim_id/documents`** | `claims:documents` | Require `document_type` (in `DOCUMENT_TYPES`), `file_name` (`<= 255`), `file_path` (`<= 1000`). Verify claim exists (`404`). | Create `claim_documents` row with `document_id = DOC-${hex8}` and `uploaded_at = simulated now`. Append `claim_timeline` `document_upload` event (`new_value: document_id`). | `201 Created` with created document row |
+| **`GET /v1/adjusters`** | `claims:read` | Optional filters: `specialty` (in `ADJUSTER_SPECIALTIES`) and `active` (`"0"` or `"1"`). | Fetch matching adjusters, count open claims (`status NOT IN ('settled', 'denied')`), and return `open_claims_count`. | `200 OK` with `{ data: results }` |
 
 ---
 
-## 3. The 60-Second Phoenix Drill
+## 3. Clean-Room Phoenix Drill
 
-### Step 1: Delete the Disposable Service Implementation
-
-From the repository root, delete both route implementation files in `services/claims`:
+### Step 1: Export a Self-Contained Bundle and Delete the Disposable Implementation
 
 ```bash
-rm services/claims/src/routes/claims.ts services/claims/src/routes/adjusters.ts
+# 1. Materialize a standalone clean-room spec bundle (OpenAPI + ODCS data.yaml + generated schema.sql + behavior.yaml + runtime@1.0.0.yaml + contract.lock.json + seed files):
+bun scripts/bundle-spec.ts claims --out /tmp/claims-bundle
+
+# 2. Delete the entire disposable service (including prisma/) or only its domain/route adapters:
+rm -rf services/claims/
+
+# 3. Verify repo hygiene, ODCS data contracts, and contract locks remain 100% green even while services/claims/ is absent:
+python3 -B scripts/check_docs_and_specs.py
+bun test tests/repo-hygiene.test.ts tests/data-contract.test.ts
+bun scripts/check-contract-locks.ts
 ```
 
-### Step 2A: Regenerate with Claude Code (`claude`)
+### Step 2: Regenerate from the Clean-Room Bundle (TypeScript/Bun, Go, or Python)
 
-Copy and paste the following prompt into **Claude Code** (or run `claude -p`):
+Provide only `/tmp/claims-bundle` (never the old implementation) to a clean coding-agent session:
 
 ```text
-Regenerate the deleted disposable route handlers `services/claims/src/routes/claims.ts` and `services/claims/src/routes/adjusters.ts` for the `:3007` Claims microservice.
-
-Strict Hexagonal Port & Contract Rules:
-1. Read these frozen contracts first:
-   - `specs/claims.yaml` (OpenAPI 3.0 syntactic wire contract: routes, scopes, JSON schemas)
-   - `specs/claims.behavior.yaml` (Formal Behavioral Contract: finite state machine `transitions`, `input_aliases`, `requires` preconditions, `ensures` postconditions, `timeline_effects`, and `workflows`)
-   - `specs/ast.rules.yaml` (Declarative `ast-grep` Structural & Security AST Contract: microservice port isolation, safe Prisma queries, no shell execution)
-   - `services/claims/prisma/schema.prisma`, `services/claims/src/prisma.ts`, and `services/claims/src/index.ts`
-   - `services/claims/src/__tests__/claims.test.ts`
-2. Do NOT edit `specs/claims.yaml`, `specs/claims.behavior.yaml`, `specs/ast.rules.yaml`, `services/claims/prisma/schema.prisma`, `services/claims/src/prisma.ts`, `services/claims/src/index.ts`, `packages/shared/*`, or any test file under `services/claims/src/__tests__/`.
-3. Use Hono (`new Hono<{ Variables: AppVariables }>()`), `prisma` from `../prisma`, and shared helpers from `@evergreen/shared` (`requireScopes`, `parsePaginationParams`, `applyPrismaCursorPagination`, `paginatedResponse`, `notFoundError`, `validationError`, `checkRequired`, `checkEnum`, `checkFormat`, `checkMaxLength`, `checkRange`, `throwIfErrors`).
-4. Export `{ claimsRouter }` from `services/claims/src/routes/claims.ts` and `{ adjustersRouter }` from `services/claims/src/routes/adjusters.ts`.
-5. Run `./scripts/gate.sh claims` and `./scripts/gate.sh showcase-check` until 100% of unit, formal behavioral contract, and showcase checks pass with zero modifications to frozen files.
+Build the Evergreen Claims microservice (`:3007`) cleanly from the standalone spec bundle in `/tmp/claims-bundle`:
+1. Read `bundle-manifest.json`, `openapi.yaml`, `data.yaml` (and generated `schema.sql`), `behavior.yaml`, `spec.md`, `contract.lock.json`, and `_common/runtime@1.0.0.yaml`.
+2. Implement the persistence layer against SQLite using standard SQL DDL derived from `data.yaml` (no Prisma requirement; any ORM or direct SQLite driver is permitted) behind a `ClaimsRepository` port and a pure domain module (`claims-domain`).
+3. Report `contract_version` and `contract_hash` from `contract.lock.json` on `GET /sim/status`.
+4. Do NOT modify any file under `specs/` or `tests/conformance/`.
+5. Verify against `./scripts/gate.sh claims`, `./scripts/gate.sh conformance`, and `bun scripts/check-contract-locks.ts`.
 ```
 
-### Step 2B: Regenerate with Antigravity / Jetski (Stateless Goldfish Session)
-
-Open a fresh **Antigravity / Jetski** conversation with clean context and run:
-
-```text
-Execute the Phoenix Drill in `prompts/REGENERATE.md` for `services/claims`:
-1. Read `specs/claims.yaml`, `specs/claims.behavior.yaml`, `services/claims/prisma/schema.prisma`, `services/claims/src/index.ts`, and `services/claims/src/__tests__/claims.test.ts`.
-2. Regenerate `services/claims/src/routes/claims.ts` (`export { claimsRouter }`) and `services/claims/src/routes/adjusters.ts` (`export { adjustersRouter }`) to satisfy every OpenAPI wire schema and every state-machine transition, guard (`requires`), and `claim_timeline` side-effect (`ensures`) in `specs/claims.behavior.yaml`.
-3. Keep all Driving Ports, behavioral specs, Prisma schemas, and tests untouched (`git diff --exit-code specs/ services/claims/prisma/schema.prisma services/claims/src/__tests__/`).
-4. Verify in under 5 seconds via `./scripts/gate.sh claims` and `./scripts/gate.sh showcase-check`.
-```
-
-### Step 3: Deterministic Verification Gate (`< 5 Seconds`)
+### Step 3: Deterministic Verification Gate
 
 ```bash
-# 1. Run the Claims unit + formal behavioral contract suite (< 1s; or ../bin/gate test insurance-agency claims):
+# 1. Verify contract locks and ODCS data contracts:
+bun scripts/check-contract-locks.ts
+bun test tests/data-contract.test.ts tests/repo-hygiene.test.ts
+
+# 2. Run Claims unit + behavioral contract tests (for TS/Bun adapters) and black-box HTTP conformance:
 ./scripts/gate.sh claims
+bun test tests/conformance/claims/
 
-# 2. Verify zero drift across all frozen Driving Ports, behavioral specs, Prisma schemas, and tests:
-git diff --exit-code specs/claims.yaml specs/claims.behavior.yaml services/claims/prisma/schema.prisma services/claims/src/index.ts services/claims/src/__tests__/
+# 3. Verify zero drift across all frozen durable contracts:
+git diff --exit-code specs/ tests/conformance/
 
-# 3. Verify all 8 microservices and the Executive Workbench preflight:
+# 4. Run full 8-service preflight and 53-variant harness validation:
 ./scripts/gate.sh showcase-check
+./scripts/gate.sh validate-harness
 ```

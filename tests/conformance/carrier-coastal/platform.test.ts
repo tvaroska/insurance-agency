@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { loadContractLock } from "../../../packages/shared/src/data-contract";
 import { expectError, expectedServiceMode, loadContract } from "../harness";
 import { API, policyRow, quoteRow, rawQuoteRow, recommendation, riskFactors, riskScore, riskTier, SCOPES, spaced, start, type Ctx } from "./support";
 
@@ -498,8 +499,15 @@ describe("simulated clock", () => {
 
 describe("control plane, chaos and request log", () => {
   test("CST-R55: the control plane answers without a token", async () => {
+    const lock = loadContractLock("carrier-coastal");
+    expect(lock).not.toBeNull();
     expect((await ctx.svc.http.get("/sim/snapshot")).body.service).toBe("carrier-coastal");
-    expect((await ctx.svc.http.get("/sim/status")).body).toMatchObject({ status: "ok", service: "carrier-coastal" });
+    expect((await ctx.svc.http.get("/sim/status")).body).toMatchObject({
+      status: "ok",
+      service: "carrier-coastal",
+      contract_version: lock!.version,
+      contract_hash: lock!.contract_hash,
+    });
     expect((await ctx.svc.http.get("/sim/trace")).status).toBe(200);
     expect((await ctx.svc.http.post("/sim/time-travel", { days: 0 })).status).toBe(200);
     expect((await ctx.svc.http.post("/sim/chaos", { enabled: false })).status).toBe(200);

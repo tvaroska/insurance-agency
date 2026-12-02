@@ -1,0 +1,13 @@
+{
+  "service": "carrier-summit",
+  "version": "1.0.0",
+  "contract_hash": "e78a005c654e01fd5bace6feef220babf40f052f8645634892efb9a76cf22c4a",
+  "runtime_contract": "specs/_common/runtime@1.0.0.yaml",
+  "peer_contracts": {},
+  "files": {
+    "specs/carrier-summit.yaml": "1e6278ef43da83a2c4e0f5eba2c9a60bddd8f8648f57d484646c3f27ef803f44",
+    "specs/carrier-summit/data.yaml": "13591100166ca5436b81c811ded38a07b1e59d35b9f207036a356ee1a0511daf",
+    "specs/_common/runtime@1.0.0.yaml": "052c26721ba4e1cd7a77b23aa7cb044ec2da9d6868a56540a6129d46c132ba9b",
+    "specs/smoke/carrier-summit.smoke.yaml": "83d2fb361429944a4284a9e1cd982a0f0880a53821d5ac6537898745fcfc9f35"
+  }
+}

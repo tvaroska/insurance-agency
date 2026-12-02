@@ -78,3 +78,59 @@ test("CLM-R21, CLM-R54, CLM-R65, CLM-R82: a full claim lifecycle leaves the expe
 
   expect(contract.unchecked()).toEqual([]);
 });
+
+test("A-9b behavior.yaml sync: FNOL estimated_loss alias, non-negative reserve, and adjuster active/capacity guards", async () => {
+  await ctx.svc.seed({
+    tables: {
+      adjusters: [
+        {
+          adjuster_id: "ADJ-ACT",
+          first_name: "Active",
+          last_name: "One",
+          email: "act@evergreen.test",
+          phone: null,
+          specialty: "auto",
+          active: 1,
+          max_open_claims: 1,
+          created_at: "2026-01-01T00:00:00.000Z",
+        },
+        {
+          adjuster_id: "ADJ-OFF",
+          first_name: "Inactive",
+          last_name: "One",
+          email: "off@evergreen.test",
+          phone: null,
+          specialty: "auto",
+          active: 0,
+          max_open_claims: 5,
+          created_at: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+    },
+  });
+
+  // Negative reserve_amount / estimated_loss rejected with 400 out_of_range
+  const negRes = await ctx.api.post("/v1/claims/fnol", { ...fnolBody(), estimated_loss: -50 });
+  expect(negRes.status).toBe(400);
+  expect(negRes.body.error_code).toBe("VALIDATION_ERROR");
+
+  // Unknown adjuster rejected with 404; inactive adjuster rejected with 400
+  expect((await ctx.api.post("/v1/claims/fnol", { ...fnolBody(), adjuster_id: "ADJ-MISSING" })).status).toBe(404);
+  expect((await ctx.api.post("/v1/claims/fnol", { ...fnolBody(), adjuster_id: "ADJ-OFF" })).status).toBe(400);
+
+  // Valid estimated_loss + active adjuster sets reserve_amount, status=assigned, and emits status_change + assignment timeline events
+  const created = await ctx.api.post("/v1/claims/fnol", {
+    ...fnolBody(),
+    estimated_loss: 3750,
+    adjuster_id: "ADJ-ACT",
+  });
+  expect(created.status).toBe(201);
+  expect(created.body).toMatchObject({ status: "assigned", reserve_amount: 3750, adjuster_id: "ADJ-ACT" });
+  const tl = await ctx.api.get(`/v1/claims/${created.body.claim_id}/timeline`);
+  expect(tl.body.data.map((e: any) => e.event_type)).toEqual(["status_change", "assignment"]);
+
+  // Second FNOL for max_open_claims=1 adjuster fails capacity guard with 400
+  const atCap = await ctx.api.post("/v1/claims/fnol", { ...fnolBody(), adjuster_id: "ADJ-ACT" });
+  expect(atCap.status).toBe(400);
+  expect(atCap.body.error_code).toBe("VALIDATION_ERROR");
+});

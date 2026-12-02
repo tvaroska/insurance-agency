@@ -33,6 +33,7 @@ if [[ ! -d "services/ams/src/generated/prisma" ]]; then
 fi
 
 if [[ $# -eq 0 ]]; then
+  bun scripts/check-contract-locks.ts
   bun run showcase:check
   bun run typecheck
   if [[ -d "packages/shared" ]]; then
@@ -79,7 +80,11 @@ case "${SUBTARGET}" in
     exec bun test eval/__tests__/ eval/*/__tests__/ "$@"
     ;;
   tests|contract|hygiene)
+    bun scripts/check-contract-locks.ts
     exec bun test tests/*.test.ts "$@"
+    ;;
+  contract-locks)
+    exec bun scripts/check-contract-locks.ts "$@"
     ;;
   integration)
     exec bun test tests/integration/*.test.ts "$@"

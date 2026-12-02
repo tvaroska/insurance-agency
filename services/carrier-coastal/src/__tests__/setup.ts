@@ -5,6 +5,7 @@ import {
   jwtAuth,
   errorHandler,
   createTestPrismaClient,
+  applyDataContractSchema,
   getTestDatabaseUrl,
   insertSqliteRow,
   authHeader as _authHeader,
@@ -29,58 +30,7 @@ export function createTestPrisma() {
 }
 
 export function createTables(sqlite: Database) {
-  sqlite.exec(`
-    CREATE TABLE IF NOT EXISTS quotes (
-      quote_id TEXT PRIMARY KEY,
-      request_id TEXT NOT NULL,
-      client_id TEXT NOT NULL,
-      policy_type TEXT NOT NULL,
-      premium_annual REAL,
-      premium_monthly REAL,
-      coverages TEXT NOT NULL,
-      deductibles TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'quoted',
-      decline_reason TEXT,
-      valid_until TEXT,
-      submitted_at TEXT NOT NULL,
-      risk_score INTEGER,
-      risk_tier TEXT,
-      risk_factors TEXT,
-      assessed_at TEXT,
-      bind_status TEXT NOT NULL DEFAULT 'unbound',
-      bound_at TEXT,
-      policy_id TEXT,
-      premium_semi_annual REAL,
-      vin TEXT,
-      vehicle_year INTEGER,
-      vehicle_make TEXT,
-      vehicle_model TEXT,
-      driver_name TEXT,
-      driver_dob TEXT,
-      driver_license TEXT,
-      coverage_config TEXT
-    );
-
-    CREATE TABLE IF NOT EXISTS policies (
-      policy_id TEXT PRIMARY KEY,
-      client_id TEXT NOT NULL,
-      policy_type TEXT NOT NULL,
-      effective_date TEXT NOT NULL,
-      expiration_date TEXT NOT NULL,
-      premium_current REAL NOT NULL,
-      status TEXT NOT NULL DEFAULT 'active',
-      coverages TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS id_cards (
-      card_id TEXT PRIMARY KEY,
-      policy_id TEXT NOT NULL REFERENCES policies(policy_id),
-      card_data TEXT NOT NULL,
-      issued_at TEXT NOT NULL
-    );
-  `);
+  applyDataContractSchema(sqlite, "carrier-coastal");
 }
 
 // ── App factory ──
