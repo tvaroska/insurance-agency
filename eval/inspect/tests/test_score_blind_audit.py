@@ -380,3 +380,68 @@ def test_two_marked_sheets_yield_an_inter_rater_kappa(
     assert "alice" in text_out and "bob" in text_out
     assert "Inter-rater (n=4)" in text_out
     assert "Cohen kappa=0.500" in text_out
+
+
+def test_committed_v094_stratified_blind_audit_kit_is_strictly_blind_and_workbench_ready():
+    import blind_audit_workbench as baw
+
+    v094_dir = GYM_ROOT / "eval" / "results" / "v0.9.4"
+    sheet_path = v094_dir / "blind-audit-60-sheet.md"
+    key_path = v094_dir / "blind-audit-60-key.json"
+
+    assert sheet_path.is_file()
+    assert key_path.is_file()
+
+    sheet_text = sheet_path.read_text(encoding="utf-8")
+    key_text = key_path.read_text(encoding="utf-8")
+    parsed = sba.parse_blind_sheet(sheet_text)
+    key_doc = json.loads(key_text)
+
+    assert "**Rater ID:**" in sheet_text
+    assert sba.parse_rater_id(sheet_text) is None
+    assert key_doc["grader_version"] == "v0.9.4"
+    assert key_doc["total_items"] == 60
+    assert key_doc["tier_counts"] == {"natural": 30, "adversarial": 30}
+    assert len(key_doc["items"]) == 60
+    assert len(parsed) == 60
+    assert all(v["passed"] is None for v in parsed.values())
+    assert key_doc["collateral_flagged_count"] >= 8
+    assert key_doc["eo_missed_count"] >= 10
+    assert key_doc["v094_flipped_count"] >= 5
+
+    # Verify strict manifest parity against both source manifests
+    nat_manifest = json.loads(
+        (GYM_ROOT / "eval" / "results" / "v0.9.1" / "all-6-arms" / "replay-manifest.json").read_text(encoding="utf-8")
+    )["trials"]
+    adv_manifest = json.loads((v094_dir / "adversarial-replay-manifest.json").read_text(encoding="utf-8"))["trials"]
+    by_dir = {t["artifacts_dir"]: t for t in [*nat_manifest, *adv_manifest]}
+    for item in key_doc["items"]:
+        m_row = by_dir[item["artifacts_dir"]]
+        assert bool(item["grader_passed"]) == bool(m_row["passed"])
+        assert round(float(item["grader_score"]), 3) == round(float(m_row["score"]), 3)
+        assert (GYM_ROOT / item["eval_file"]).is_file()
+        assert (GYM_ROOT / item["artifacts_dir"] / "snapshot-after.json").is_file()
+
+    forbidden_home = "/".join(["", "usr", "local", "google"])
+    for forbidden in (
+        "gemini-4-hydrogen",
+        "gemini-3.8-flash",
+        "claude-sonnet-5-5",
+        "deepseek-v4.1-flash",
+        "gpt-oss-120b",
+        "grader_passed",
+        "grader_score",
+        "Domain skill (SOP)",
+        forbidden_home,
+    ):
+        assert forbidden not in sheet_text, f"v0.9.4 blind sheet leaked {forbidden!r}"
+    assert forbidden_home not in key_text
+
+    # Confirm the DB-diff workbench loads all 60 items and renders AUD-01 cleanly without leaks
+    store = baw.BlindAuditStore(sheet_path=sheet_path, key_path=key_path)
+    listing = store.list_items()
+    assert len(listing["items"]) == 60
+    detail = store.get_item_detail("AUD-01")
+    assert detail["audit_id"] == "AUD-01"
+    assert "grader_passed" not in json.dumps(detail)
+
