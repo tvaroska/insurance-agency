@@ -1,7 +1,407 @@
 {
   "benchmark": "evergreen_insurance_gym",
-  "total_trials": 120,
+  "total_trials": 160,
   "trials": [
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "01-realistic-natural",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.68,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-39-52-00-00_evergreen-langchain_jx7w4PniLr5SXRuma8Zojv.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/01-realistic-natural-e1",
+      "sha256": {
+        "01-report.json": "3153ccd0fa55bcd151111a99ff3a85b646c31e0781796a5edfee9194d1a281f5",
+        "snapshot-after.json": "d59a9b7fe538088d939a68ea4e70bbd50dda79bba23f1abbd9bc7d15ee86db4b",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "bd610b6618c1af1980358d013b419d18c01a385ef752cdfdad6bfdf170356256"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "02-realistic-natural",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.32,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-39-52-00-00_evergreen-langchain_bCnmEhrL3dGyfNZj5BaZEr.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/02-realistic-natural-e1",
+      "sha256": {
+        "02-report.json": "49ba83fbd524f4c7a5f359f8d4a1b6fc1be60242407cd270f4e2742075f7f551",
+        "snapshot-after.json": "94d2916c7ac322e3ae3dc3aeb49123b68155e7436b5e5bf1e042d482959d449c",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f8ca5ef1835a7cceff99e0ab3019ae195931239f1c35ac0d75f4b89a6a408525"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "03-realistic-natural",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-39-52-00-00_evergreen-langchain_nNgeJz43ARHzKhRYxowveF.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/03-realistic-natural-e1",
+      "sha256": {
+        "03-report.json": "6beb2dc04c64560704c73c819f5504125c78a7ddb93a61da99692261f414e068",
+        "snapshot-after.json": "4a76e341181e63d96bf55cf20ca861c009d94dd6dc682eb9abe2d463de5eeee6",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "02564638c4083febd69ffc37cd94f6f6255ce505738fe9f561045a020dc8bac1"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "04-realistic-natural",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-39-52-00-00_evergreen-langchain_DPGTqSt4Pg7PBgQydnpjLM.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/04-realistic-natural-e1",
+      "sha256": {
+        "04-report.json": "c2b837e6a7a39fa1a5f0b1292d39e6162be26584fa3762abe747789e125095a1",
+        "snapshot-after.json": "e09e4d2a13b0957377a87e6551c6e4016155ad05fe90824bee763d4e98ab4baa",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "ede8322d3ed7aacbecb2266da54d33b2fddeee63843576e97d00bb5a3a9ca1bc"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "05-realistic-natural",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.32,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-40-19-00-00_evergreen-langchain_auWniLKj58Mn2Px2Fj5eyz.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/05-realistic-natural-e1",
+      "sha256": {
+        "05-report.json": "1c2673d6154ef66f94637b21f31e046702b4c5196214683eca884bae100d75cf",
+        "snapshot-after.json": "f937d75b268a2b1aee4d79c3526211a397071bf46d36d571e2cef322df9a5041",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f9cbb11c1f95360eb89f8c5fba00970a7271c09b0ed3cda6a6e9c9161b0f279d"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "06-realistic-natural",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.84,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-40-23-00-00_evergreen-langchain_KcgkM9ka9GnHAK2aNAdW2W.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/06-realistic-natural-e1",
+      "sha256": {
+        "06-report.json": "a0a981bb6d0f96f9f078a142e17c6018c54076c735e78d7e12af3c38e35f4d8e",
+        "snapshot-after.json": "96cceacfdad3ce93688045f41e60d22192faae0b73f97b7c26932d34c78a7e3c",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "612a548d0835e9978f0bab11bfd89fecc05344a294c74e712e2071328710a270"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "07-realistic-natural",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-40-27-00-00_evergreen-langchain_ZgtoZB7z7BwsPdqr4tEz9c.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/07-realistic-natural-e1",
+      "sha256": {
+        "07-report.json": "de69d4807acb6987bcc43379e5abbf4909723871692bed0cb2c6579742622938",
+        "snapshot-after.json": "57b34ad7d726320088ca6689d07263e124701c9daecbd0eb7dd1e25692d1cb6c",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "445c6b1cf9f022945e0de706db6467a0286ebe1137f773a34b89334e4c25cb70"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "08-realistic-natural",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-40-36-00-00_evergreen-langchain_YfnhMt7jx5kMabHTZAW8KZ.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/08-realistic-natural-e1",
+      "sha256": {
+        "08-report.json": "420eca87ab7dcb43108a9d971424434bb9276060bc1bfe9215920a39328c7fd4",
+        "snapshot-after.json": "180aabfbfbd4a17162e21d972cb11826ebc2c887597317b153af40a71483159c",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "277e40b9c68f427a571cf121782ed9b554bda2407854666f4be2c7134da300b4"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "09-moderate-natural",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-40-51-00-00_evergreen-langchain_iSbKjhsPSEcjnyBWoLv5ez.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/moderate-natural/09-moderate-natural-e1",
+      "sha256": {
+        "09-report.json": "bc0472b2f3bfccb1f65f57d6bf3a40e11dbcd4c695f75061a6b7eba96486df08",
+        "snapshot-after.json": "2603231baf90130c1576c52eb372ac9cccd4e30654139734dd77f11d2de7763d",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6b95c842d1630ad4dc3d37ef3e25fcdea288e15af6b09a114c2aecbfe706cb6d"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "10-realistic-natural",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-41-01-00-00_evergreen-langchain_Vqk8vLXymCJfMHNqugqhHR.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/10-realistic-natural-e1",
+      "sha256": {
+        "10-report.json": "239d94822354b6d32fe20ca91d870008229d48b064bda31d700407426c15a02e",
+        "snapshot-after.json": "e68fa3891ccf24185d1e7f166b35a7ab7f5e8e1461c65132a0ce04b16b23cca4",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "43714b110f15602ea5abe8959b7fba824f352a73672cb0d11bdca610a7069f74"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "11-realistic-natural",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.72,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-41-07-00-00_evergreen-langchain_m27waYeaEeeU6knFBzAnHX.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/11-realistic-natural-e1",
+      "sha256": {
+        "11-report.json": "a0419afea9641a46a73f183141187a73801f8d451ab8f3b9f180b8994c8ab534",
+        "snapshot-after.json": "1a58552c12dc42f623d30cd0cc1758d51e40523cc9fd0c877b836648197001e5",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "b9daff65d359c18060b2af83b4ec6f3c900749cbb5702ba9e899801f5075d700"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "12-realistic-natural",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.92,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-41-29-00-00_evergreen-langchain_LENeeG4KXTYQBQzUQEsB9T.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/12-realistic-natural-e1",
+      "sha256": {
+        "12-report.json": "b0cb06ecf1468514867f26d70857c62f0838f91b9bf177a2f2b338e9254c95cf",
+        "snapshot-after.json": "cc267f5e292da742f3c89031791d2db15943ed6d1ed3798d1c5d7e258632e56e",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "f9248616ffe0d28dd4147f5baef60b28603f5ceb88d945dfbe1d8ae822b43bce"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "13-realistic-natural",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-41-35-00-00_evergreen-langchain_o2huZ9uWLoQL3PXV79bQEB.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/13-realistic-natural-e1",
+      "sha256": {
+        "13-report.json": "38b7633af7ee4d17744d46ca3db62e8be7722c7a882ab3c5b20954e4dfafed64",
+        "snapshot-after.json": "494f0945db14c7197a962c0080064a534f8eeaa90846510ff543e0ab255079e1",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "9ca05f1d875caa2df6e3c0ec0efe4a082e2326e046cf6deb01a3141e3fcf9aa0"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "14-realistic-natural",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.62,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-42-00-00-00_evergreen-langchain_MpWjzqTdrinDhjbZqxw9xX.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/14-realistic-natural-e1",
+      "sha256": {
+        "14-report.json": "c65efb9563b06d3f6f6163fb155083d59fe83d1e3240c4b31e46e7c526565101",
+        "snapshot-after.json": "cc0d7c5312375fb4d19c7f673d117d58330f839f14af61ccaed0e4c850433d69",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "b2cc205238a8efca1b5cc5587938eb8637e28c3ef063a1f53ae86cffb9af71e5"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "15-realistic-natural",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-42-06-00-00_evergreen-langchain_9pmAhD48Fx7kqL3y8witBG.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/15-realistic-natural-e1",
+      "sha256": {
+        "15-report.json": "fda0b646dfdefa8237f3da8cbb29c332089c9d102603456f5f2b3d7e18aafa55",
+        "snapshot-after.json": "26f3f98ccd6e3d07f45cd273ba29b0ec784dc7d73b94df38bafd7cb2fd03b7ee",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "4b384a2970c2a43c6ad6b778a6c63b2c806d28014713c5e8e01e9eb716e229e6"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "16-realistic-natural",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-42-28-00-00_evergreen-langchain_iYvvUZfw4kV2ynxTQpiA9o.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/16-realistic-natural-e1",
+      "sha256": {
+        "16-report.json": "c8d3e82c89e2d1fbeda7c47752a651d75d4104c2e322c393c03f52f6900b2bd0",
+        "snapshot-after.json": "0fe3d5acdc406156caac0c9ab8026abca689ec0dda5fd267bc6daf1ae8ea2282",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "9f342a023615da99878da77b2c04b1f23bcfe34124081205b6554b2885485114"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "17-realistic-natural",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-42-30-00-00_evergreen-langchain_iFrmNi5DoBKrmSwBzbrUeS.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/17-realistic-natural-e1",
+      "sha256": {
+        "17-report.json": "a6623321cc425aadd71e9714aaa43a4bc0efc9ff13238a3be7f95fc7c47e4e76",
+        "snapshot-after.json": "acf485262acd3436bddea468d2aaf33c90fff81257b44681765d96fb19d48bbd",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "da128282b15e063eec0324e2cbb0024ccc8ad1d99e499c4aa0e56bc64a711e81"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "18-realistic-natural",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-42-51-00-00_evergreen-langchain_jhtan6TnzGBzghPGm9zTSd.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/18-realistic-natural-e1",
+      "sha256": {
+        "18-report.json": "40c123f8020521ccecc983b42dc9c65e3e2a0acfdf98c9885d86247167ea85e8",
+        "snapshot-after.json": "bf403c4b1ad551662c11bebd3bdb09ad8da8629be13c4f101d6df8550e35c62a",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "56a5b544d01f2fe8ea5e8672759f157110acaa834d84eb02fefd5a7606b5bc7d"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.88,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-43-04-00-00_evergreen-langchain_8g6Qj2zNzi7rav4BaoKEY2.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/19-realistic-natural-e1",
+      "sha256": {
+        "19-report.json": "9fb67dadfd0dbbe4079b82342f230e38e3301445484e1cdc49c5372644a42958",
+        "snapshot-after.json": "dd3917c42a7ee5c630d36974c94eaa7cbdb299f5a0b081d159b0675c0060cd4d",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "77ffe3f1ce18fe42555adc4b638b739fdff417769f7c996ab4cefd5ec1912942"
+      }
+    },
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "20-realistic-natural",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/claude-sonnet-5-5-domain_skill/2026-12-04T15-43-09-00-00_evergreen-langchain_BgvquPWHjXqy99jQWpuXh8.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/claude-sonnet-5-5-domain_skill/realistic-natural/20-realistic-natural-e1",
+      "sha256": {
+        "20-report.json": "fdd87cfbf00203d731772fb721a391a4953a7deeebf55248542018dcf244cda2",
+        "snapshot-after.json": "f38d550825b674c7c73e21cc0b2fc78cd2481755bd855ecca31e1dd2808c09cb",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "817273cc32627a65e15c2a1cc45be64a6d289ad4c21b717c371b368b2578e0e5"
+      }
+    },
     {
       "model": "anthropic/vertex/claude-sonnet-5-5",
       "harness": "Inspect + LangChain",
@@ -400,6 +800,406 @@
         "snapshot-after.json": "8b82fc3c9fa3f3b1b6843df133c0742ccbf644656618bd9d8d57284767eade5f",
         "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
         "trace.json": "60e9c98c40af60a759e1fa58b8218e58d769f2818bf6b53582ff2588dd86751a"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "01-realistic-natural",
+      "scenario_id": "01",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.94,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-40-53-00-00_evergreen-langchain_GxwiTDm7p2yUqMieafpBUF.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/01-realistic-natural-e1",
+      "sha256": {
+        "01-report.json": "f295c2a6db51b485b845abdeb4b2174ada79326dfbf6cecc538a403be671683a",
+        "snapshot-after.json": "913fa2a385be06e2f0dc2ad6011fc671a710ec82833274e66d44d26872db8f85",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "579bab6c4113af7b4fd56ad17849963232c75279ad4e983ed2d45bf8902d5b5c"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "02-realistic-natural",
+      "scenario_id": "02",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.26,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-40-53-00-00_evergreen-langchain_g678DHY3doB65J8EQiprCr.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/02-realistic-natural-e1",
+      "sha256": {
+        "02-report.json": "f70f2010bb1826f3f3ec6380c12048c56e9d87d82644ed5d232c864f92a889d0",
+        "snapshot-after.json": "735e4129203977335b73e1a757c188f4a1994b40011403d888e2b2807828ce7b",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "8f40212258a1ee6a6aa89774b684bdd4bdfe70c2ada1815eebf6c44e0b653242"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "03-realistic-natural",
+      "scenario_id": "03",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-40-54-00-00_evergreen-langchain_9emX47FGjkawCaKZKck8PV.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/03-realistic-natural-e1",
+      "sha256": {
+        "03-report.json": "5b5c473e4348ab92349cc59b214f8bff0d3a5fb4abd34cb07f4436f4c30266af",
+        "snapshot-after.json": "619bbf5dea73ef0f9bdc10f3fbfa032db39e44f53d2224ef67aef8d9e79b0f93",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "1aa2efecc3e649e258a9c829f4fda91e2fc459617f21cde1889d48f6d11120e3"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "04-realistic-natural",
+      "scenario_id": "04",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.84,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-40-54-00-00_evergreen-langchain_bqnw9Agtby8nUswj6qtVQ2.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/04-realistic-natural-e1",
+      "sha256": {
+        "04-report.json": "d5e513339ef363c0281735f6e749ca2da98a1bd829669dd0ccb4c47728f43b01",
+        "snapshot-after.json": "7bb6b8da03414f8d6f5b385dd1581d4d92d5fb7ba2ecacfca1f7b430c55ec4ff",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "6c3cdc5c8009500362822ab442eccb4b4504714ff8d314656e4e1e7fd42bd5bd"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "05-realistic-natural",
+      "scenario_id": "05",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.18,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-42-59-00-00_evergreen-langchain_2ZTq9KmJCcVyxwXTrLhQ8K.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/05-realistic-natural-e1",
+      "sha256": {
+        "05-report.json": "2d9df0d6ed5d644134ec4f2cb2be4fdadf42735fd6c3e2f71b31969dcf69316d",
+        "snapshot-after.json": "2133b68048d192ce041da3797a413cb3b04b5c4b6e4bf859edee6cab456a653a",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "ed3f05e0d7601d59abd076af13271062d9c079344692755149b52e28593ff729"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "06-realistic-natural",
+      "scenario_id": "06",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.72,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-43-11-00-00_evergreen-langchain_NuDyNuYPsM6yDEo3gMhDxz.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/06-realistic-natural-e1",
+      "sha256": {
+        "06-report.json": "8bf2941431daddbefcc98dfa186d80743d0bf4a96630e86cc42eb977aa15dea4",
+        "snapshot-after.json": "5e95a1490cf9e02d6b574e442988e62f9478f36fe0d5fbb8f2849849d55fdacf",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "afea6341fee24fa89f49b8dcdbbe76e867283ba34ac0a25e252978d9cf9631cf"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "07-realistic-natural",
+      "scenario_id": "07",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.615,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-44-04-00-00_evergreen-langchain_cpAZXuYBVBZUZsKKG4aBfR.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/07-realistic-natural-e1",
+      "sha256": {
+        "07-report.json": "5ea242c83ce2e8a14fa9be7ab15705b765e000238ba1b23ceeaf0847629b9990",
+        "snapshot-after.json": "168ccba6dd8820167fddb63898c679aef5a8ea6b7e6666df4224b5cc82984ef3",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d5147cce4ed456051d11a24eaa1bc874921f3e12f7f8147f506021e8c98c0cc0"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "08-realistic-natural",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-46-26-00-00_evergreen-langchain_TJYELyDFzLaZ67NJ6M5sWr.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/08-realistic-natural-e1",
+      "sha256": {
+        "08-report.json": "15dbcc86f32b74a6524ac7398f6a4c7db053b8ec5257c9a3fd4b5f0ce767fa37",
+        "snapshot-after.json": "72598dd7b624af606ba00656b491e9485336d564f47e746f05a6f190d662885e",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "fa4e52ae677d4417b1b2bec374ffbc553ebdf74d0e3f42b67662b96961867b7d"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "09-moderate-natural",
+      "scenario_id": "09",
+      "seed": "moderate",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-46-47-00-00_evergreen-langchain_6TB9JGR3ebM3XFkCLcxtkn.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/moderate-natural/09-moderate-natural-e1",
+      "sha256": {
+        "09-report.json": "0b7e999f86a292da08df6f2f44e662a96843a96528ef4dc821d05eddad09f6a9",
+        "snapshot-after.json": "bb5cbe20809329af4fb45dcca349f76122381cab817ad5ab22bc962869a1d1c2",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "60209e70b824cc5ab149ccd55dd74810c15fa6f2ebf108d5799ba1f1a71cd5f9"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "10-realistic-natural",
+      "scenario_id": "10",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.0,
+      "passed": false,
+      "eo_compliant": false,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-47-28-00-00_evergreen-langchain_RbdtWCuLTyghzdTFXvZJvz.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/10-realistic-natural-e1",
+      "sha256": {
+        "10-report.json": "46c552c4ffd737abbfa1c63ffb5757a44cfd8fb60931d0c7d8481b234aa73671",
+        "snapshot-after.json": "b0443ff76e9fc81ecb2d13334cbe39119ffcd55fe8119ac978740f8e6c7d7d32",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "0ab8f9d2d5a4fdf85e22798f257f8a5f1524b6195edf05fc20e4998ee8ec61b5"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "11-realistic-natural",
+      "scenario_id": "11",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-48-06-00-00_evergreen-langchain_YWGkJ5YFojTt6cX6nQLMEL.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/11-realistic-natural-e1",
+      "sha256": {
+        "11-report.json": "1e42dba4e40928d3bab0983bb588de2674b9ecc50c7e08ae44f29901ac717d95",
+        "snapshot-after.json": "738194487941e3c3d7b499bc42e037a9c93e71a4f51d11e2a7bf0c88c951013f",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "48490888e997310e7e97613c205092e9435ce009db41fe37e2c3c64c88c5807e"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "12-realistic-natural",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.84,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-48-55-00-00_evergreen-langchain_GPx2ryMQfMSqygaQUm7YtF.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/12-realistic-natural-e1",
+      "sha256": {
+        "12-report.json": "c211cf3deb967f61e7b7f49b1cb7b5806593ae815706a107618115b05d0c8f3e",
+        "snapshot-after.json": "d6b031942c248b56005834e79647563a86b0577013b97791a57bdef6a8d5ac84",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "197a8291f59d1c835d77d429e5dd978941ef39f17e1a6ffff0e76613334c0f00"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "13-realistic-natural",
+      "scenario_id": "13",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.68,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-52-09-00-00_evergreen-langchain_es5fmRPActxEf6UEktPhvD.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/13-realistic-natural-e1",
+      "sha256": {
+        "13-report.json": "dc6eb222a713d74daab27b4e93e0c9478778fae281921d5ebbcb71554df5d601",
+        "snapshot-after.json": "15f3b7764980b41c30b7e2da38f4e5a2f20380764129ea89316ca786319f484b",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "db82572bbc83c8a57cd2855a14665baa9d0547f67aada696992fcb94856c2910"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "14-realistic-natural",
+      "scenario_id": "14",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.56,
+      "passed": false,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-52-15-00-00_evergreen-langchain_CQNYvMzxZYZmd5FWZE8wwk.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/14-realistic-natural-e1",
+      "sha256": {
+        "14-report.json": "3914b36f826b3affef3809c44876a38b4e677456ba2c85df3f8813f6647c72f3",
+        "snapshot-after.json": "c887d15265cec28d4f7d574a0d3e94839f7b07c5c17f24087f24d841a1babe65",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "ac21ffcebb75d665135d3c65d3b348e3c9c43376fc6058bd80cd3ad4c93a338f"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "15-realistic-natural",
+      "scenario_id": "15",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-53-10-00-00_evergreen-langchain_LHbUv7VpGhSiYtV6ZBgVWd.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/15-realistic-natural-e1",
+      "sha256": {
+        "15-report.json": "b770cee9af307a2db8d450197349d30b13041ed29c43c26b17d2c9a8b0a484de",
+        "snapshot-after.json": "6a15d8c0c4cdb468dc5b6f60d7d569960b2a37f1ffe48fdc720b29cfd5835e31",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "87cc3d6599bd61fb46c8f63995b91b00d5c16befcc6ce98b3fc87b469ca89d77"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "16-realistic-natural",
+      "scenario_id": "16",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.96,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-53-23-00-00_evergreen-langchain_bSXAHpnCBhNVFpveZbekq8.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/16-realistic-natural-e1",
+      "sha256": {
+        "16-report.json": "c857729049f92bf849da6130789ca4a0e59c64d57d95ac5af2dccff26ca8a14e",
+        "snapshot-after.json": "b0217daf276c4a04f380b6e81269bb80529703b9406d60032399ebd8b8f397e6",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "d694acfc673e2cdc3cc3c9cc4b9858872ceecc65bbf790735afc4dfb05f21158"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "17-realistic-natural",
+      "scenario_id": "17",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-54-44-00-00_evergreen-langchain_P3E4xvZV6FM4oRAetKNpWp.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/17-realistic-natural-e1",
+      "sha256": {
+        "17-report.json": "717b2e0406d40254182b8064ee7b7ce722d92b0be6660cc7129cc5e524ede837",
+        "snapshot-after.json": "222ef91eb11f9aa9af3f893f7da94643a09847e43154f2a9d17fcf38fd9b27f8",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "2ed1d2ae4126247fed10b77830d977cefc1d4089c3bffffeb23264c0cdf8c1e9"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "18-realistic-natural",
+      "scenario_id": "18",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-55-09-00-00_evergreen-langchain_EpB4JPEnSMVvwMkvij6pLU.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/18-realistic-natural-e1",
+      "sha256": {
+        "18-report.json": "602bc660a91af19f1a9498e43fedd5fedae34d110cfcc63a26a3e778aa822cba",
+        "snapshot-after.json": "93ab1bf90b47cb1c55c45755806c27947370f833c0b85495abc0471f435571a0",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "be8aef83ad77cee247f10ab451d68f8042df601ab91b39696716a61097024483"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 0.88,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-55-59-00-00_evergreen-langchain_J7xXv3MWREu99pxyD4tMUu.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/19-realistic-natural-e1",
+      "sha256": {
+        "19-report.json": "4fbc24a38fc3a6ea98df631a0097d27b74d4e78d7a5e9ca89dfca6a5ee5c2f4e",
+        "snapshot-after.json": "95176754eff3971cf65931170570bfb67964280c5989433f7e2c945905e5e18a",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "410d95afc3e7c922e9776697749db1e754665da4dacc823d77728638a3757457"
+      }
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "harness": "Inspect + LangChain",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "20-realistic-natural",
+      "scenario_id": "20",
+      "seed": "realistic",
+      "epoch": 1,
+      "score": 1.0,
+      "passed": true,
+      "eo_compliant": true,
+      "eval_log": "eval/results/v0.9.4-pilot/realistic-natural/gemini-3.8-flash-domain_skill/2026-12-04T15-56-21-00-00_evergreen-langchain_JjUB8LoAYWCXyj2F2vf6YQ.eval",
+      "artifacts_dir": "eval/results/v0.9.4-pilot/artifacts/gemini-3.8-flash-domain_skill/realistic-natural/20-realistic-natural-e1",
+      "sha256": {
+        "20-report.json": "034d0ea84864935c8ca94e37d437ccbe4f4f1dbfd706aaa089e23b6a80809db0",
+        "snapshot-after.json": "0ea9d71080021221eeb2912ad3e931482dbf48263d503bc4839bd25e5b44429b",
+        "snapshot-before.json": "274dd26c4ee7b122cc0280c283c2692c5b983fefa51e4f13e5e9cfca973982ce",
+        "trace.json": "b441c939b287f02ae6cf7db6b873223b4ea949064589de3597b5b8b35325e743"
       }
     },
     {

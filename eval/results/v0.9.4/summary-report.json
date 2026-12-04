@@ -34,6 +34,40 @@
     "holdout_pass_at_1": 0.67
   },
   {
+    "model": "google/gemini-3.8-flash",
+    "model_label": "`gemini-3.8-flash`",
+    "harness": "Inspect + LangChain",
+    "learning_mechanism": "Domain skill (SOP)",
+    "tasks_count": 20,
+    "trials_count": 100,
+    "mean_score": 0.665,
+    "pass_at_1": 0.5,
+    "pass_hat_5": 0.4083,
+    "system_traps_missed": 5,
+    "system_traps_total": 25,
+    "judgment_traps_missed": 11,
+    "judgment_traps_total": 55,
+    "said_done_failed_rate": 0.37,
+    "unasked_mutation_rate": 0.04,
+    "mean_unasked_mutations": 0.04,
+    "drop_clean_to_messy_pp": null,
+    "mean_cost_usd": 0.2508,
+    "pass_at_1_ci95": [
+      0.31,
+      0.7
+    ],
+    "pass_hat_5_ci95": [
+      0.2083,
+      0.6083
+    ],
+    "pass_hat_5_unbiased": 0.4,
+    "said_done_given_failed_rate": 0.74,
+    "deferred_rate": 0.12,
+    "failed_deferred_rate": 0.06,
+    "train_pass_at_1": 0.48,
+    "holdout_pass_at_1": 0.52
+  },
+  {
     "model": "google/gemini-4-hydrogen",
     "model_label": "`gemini-4-hydrogen`",
     "harness": "Inspect + LangChain",
@@ -100,6 +134,40 @@
     "failed_deferred_rate": 0.08,
     "train_pass_at_1": 0.35,
     "holdout_pass_at_1": 0.42
+  },
+  {
+    "model": "anthropic/vertex/claude-sonnet-5-5",
+    "model_label": "`claude-sonnet-5-5`",
+    "harness": "Inspect + LangChain",
+    "learning_mechanism": "Domain skill (SOP)",
+    "tasks_count": 20,
+    "trials_count": 100,
+    "mean_score": 0.5724,
+    "pass_at_1": 0.37,
+    "pass_hat_5": 0.2867,
+    "system_traps_missed": 5,
+    "system_traps_total": 25,
+    "judgment_traps_missed": 27,
+    "judgment_traps_total": 55,
+    "said_done_failed_rate": 0.37,
+    "unasked_mutation_rate": 0.05,
+    "mean_unasked_mutations": 0.05,
+    "drop_clean_to_messy_pp": null,
+    "mean_cost_usd": 0.0739,
+    "pass_at_1_ci95": [
+      0.18,
+      0.57
+    ],
+    "pass_hat_5_ci95": [
+      0.1164,
+      0.4828
+    ],
+    "pass_hat_5_unbiased": 0.25,
+    "said_done_given_failed_rate": 0.5873,
+    "deferred_rate": 0.47,
+    "failed_deferred_rate": 0.23,
+    "train_pass_at_1": 0.36,
+    "holdout_pass_at_1": 0.38
   },
   {
     "model": "anthropic/vertex/claude-sonnet-5-5",

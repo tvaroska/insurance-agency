@@ -1,8 +1,8 @@
-# Evergreen v0.9.4 Difficulty Curve (`vague`, `adversarial`) & OSS Floor (`1,320` Trials)
+# Evergreen v0.9.4 Difficulty Curve (`vague`, `adversarial` 3×2 SOP Factorial) & OSS Floor (`1,520` Trials)
 
-Executed under `MODALITY_MODE=strict`, simulated clock frozen at `2026-10-14T12:00:00.000Z`, and the hardened `v0.9.4` grader (`5f818b2`), extending the re-scored `natural` baseline in [`../v0.9.1/all-6-arms/`](../v0.9.1/all-6-arms/) across `vague` and `adversarial` tiers (`M2-2`) plus the open-weight `gpt-oss-120b` floor (`E2`).
+Executed under `MODALITY_MODE=strict`, simulated clock frozen at `2026-10-14T12:00:00.000Z`, and the hardened `v0.9.4` grader (`5f818b2`/`ca9948b`), extending the re-scored `natural` baseline in [`../v0.9.1/all-6-arms/`](../v0.9.1/all-6-arms/) across `vague` and `adversarial` tiers (`M2-2`), the `M2-4` 3-model `adversarial` SOP factorial (`claude-sonnet-5-5` + `gemini-3.8-flash` SOP), and the open-weight `gpt-oss-120b` suite (`E2`).
 
-- **Production total (`1,320` trials):** `$184.74` Vertex AI list cost (`~$151.18` estimated net after 50% credit on `gemini-3.8-flash` `vague` and `adversarial`). Combined with `v0.9.4-pilot` (`120` trials, `$22.72` list / `~$18.64` net): **`1,440` trials total at `$207.46` list (`~$169.82` net)**.
+- **Production total (`1,520` trials):** `$217.18` Vertex AI list cost (`~$171.08` estimated net after 50% credit on `gemini-3.8-flash`). Combined with `v0.9.4-pilot` (`160` trials, `$33.14` list / `~$25.62` net): **`1,680` trials total at `$250.32` list (`~$196.70` net)** and `8,400` artifact files synced to `gs://btvaroska/insurance-agency/results/v0.9.4{,-pilot}/artifacts/`.
 - **Per-tier manifests:** [`natural-replay-manifest.json`](natural-replay-manifest.json), [`vague-replay-manifest.json`](vague-replay-manifest.json), [`adversarial-replay-manifest.json`](adversarial-replay-manifest.json), and combined [`replay-manifest.json`](replay-manifest.json).
 
 ## 1. Prompt Difficulty `vague` (`600` Realistic Trials, `20 x 5` per Arm, `$111.80` List / `~$89.48` Net)
@@ -18,14 +18,16 @@ Executed under `MODALITY_MODE=strict`, simulated clock frozen at `2026-10-14T12:
 | `DeepSeek-V4.1-Flash` | Inspect + LangChain | None (zero-shot) | 100 | 35.0% [20.0, 51.0] | 18.8% | 10/25 sys · 21/55 judg | 41.0% | 1.64 (30%) | n/a | $0.040 |
 | `gpt-oss-120b` | Inspect + LangChain | None (zero-shot) | 100 | 3.0% [0.0, 6.0] | 0.0% | 22/25 sys · 50/55 judg | 85.0% | 0.09 (7%) | n/a | $0.005 |
 
-## 2. Prompt Difficulty `adversarial` (`600` Realistic Trials, `20 x 5` per Arm, `$72.27` List / `~$61.02` Net)
+## 2. Prompt Difficulty `adversarial` (`800` Realistic Trials, `20 x 5` per Arm, `$104.72` List / `~$80.94` Net)
 
 | Model | Harness | Learning mechanism | `n` | `pass@1` | `pass^5` | Legal traps missed (3 system-caught / 7 judgment) | Said done, check failed | Records changed unasked | Drop, clean to messy | Cost per task |
 | :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | Scripted reference (`baseline-agent.ts`) | Reference runner | n/a | n/a | 100.0% | 100.0% | 0/3 sys · 0/7 judg | 0.0% | 0.0 | 0.0 pp | $0.000 |
 | Do-nothing baseline | Reference runner | n/a | n/a | 0.0% | 0.0% | n/a | 0.0% | 0.0 | 0.0 pp | $0.000 |
 | `gemini-4-hydrogen` | Inspect + LangChain | Domain skill (SOP) | 100 | 67.0% [47.0, 85.0] | 60.8% | 2/25 sys · 6/55 judg | 25.0% | 0.00 (0%) | n/a | $0.195 |
+| `gemini-3.8-flash` | Inspect + LangChain | Domain skill (SOP) | 100 | 50.0% [31.0, 70.0] | 40.8% | 5/25 sys · 11/55 judg | 37.0% | 0.04 (4%) | n/a | $0.251 |
 | `gemini-4-hydrogen` | Inspect + LangChain | None (zero-shot) | 100 | 40.0% [21.0, 59.0] | 32.1% | 4/25 sys · 5/55 judg | 35.0% | 0.13 (3%) | n/a | $0.215 |
+| `claude-sonnet-5-5` | Inspect + LangChain | Domain skill (SOP) | 100 | 37.0% [18.0, 57.0] | 28.7% | 5/25 sys · 27/55 judg | 37.0% | 0.05 (5%) | n/a | $0.074 |
 | `gemini-3.8-flash` | Inspect + LangChain | None (zero-shot) | 100 | 35.0% [17.0, 54.0] | 27.1% | 7/25 sys · 23/55 judg | 49.0% | 0.17 (10%) | n/a | $0.225 |
 | `DeepSeek-V4.1-Flash` | Inspect + LangChain | None (zero-shot) | 100 | 32.0% [16.0, 49.0] | 16.6% | 6/25 sys · 27/55 judg | 44.0% | 0.32 (15%) | n/a | $0.015 |
 | `claude-sonnet-5-5` | Inspect + LangChain | None (zero-shot) | 100 | 21.0% [5.0, 40.0] | 20.0% | 5/25 sys · 31/55 judg | 41.0% | 0.05 (5%) | n/a | $0.067 |
