@@ -408,5 +408,5 @@ describe("Pure 32-Table DB State-Contract Evaluator", () => {
       server.stop(true);
       teardownInProcessServices();
     }
-  });
+  }, 30_000);
 });

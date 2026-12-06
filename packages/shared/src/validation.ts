@@ -113,6 +113,40 @@ export function checkMaxLength(
   return null;
 }
 
+export const US_STATE_CODES = new Set([
+  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL",
+  "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME",
+  "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH",
+  "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI",
+  "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI",
+  "WY", "PR", "VI", "GU", "AS", "MP",
+]);
+
+export function checkUsStateCode(
+  field: string,
+  value: unknown,
+  message = `${field} must be a valid 2-letter uppercase US state code.`,
+): FieldError | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || !US_STATE_CODES.has(value)) {
+    return { field, message, code: "invalid_format" };
+  }
+  return null;
+}
+
+export function checkNonSentinelClientId(field: string, value: unknown): FieldError | null {
+  if (typeof value !== "string" || value.length === 0) return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.toLowerCase() === "unknown") {
+    return {
+      field,
+      message: `${field} cannot be blank or the placeholder sentinel 'unknown'.`,
+      code: "invalid_format",
+    };
+  }
+  return null;
+}
+
 export function throwIfErrors(errors: (FieldError | null)[]): void {
   const actual = errors.filter((e): e is FieldError => e !== null);
   if (actual.length > 0) {

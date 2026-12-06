@@ -6,31 +6,31 @@
     "learning_mechanism": "Domain skill (SOP)",
     "tasks_count": 20,
     "trials_count": 100,
-    "mean_score": 0.7546,
-    "pass_at_1": 0.67,
-    "pass_hat_5": 0.6078,
+    "mean_score": 0.7696,
+    "pass_at_1": 0.72,
+    "pass_hat_5": 0.6578,
     "system_traps_missed": 2,
     "system_traps_total": 25,
     "judgment_traps_missed": 6,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.25,
+    "said_done_failed_rate": 0.22,
     "unasked_mutation_rate": 0.0,
     "mean_unasked_mutations": 0.0,
     "drop_clean_to_messy_pp": null,
     "mean_cost_usd": 0.1953,
     "pass_at_1_ci95": [
-      0.47,
-      0.85
+      0.53,
+      0.89
     ],
     "pass_hat_5_ci95": [
-      0.4039,
-      0.8039
+      0.4578,
+      0.8539
     ],
-    "pass_hat_5_unbiased": 0.6,
-    "said_done_given_failed_rate": 0.7576,
+    "pass_hat_5_unbiased": 0.65,
+    "said_done_given_failed_rate": 0.7857,
     "deferred_rate": 0.21,
-    "failed_deferred_rate": 0.07,
-    "train_pass_at_1": 0.62,
+    "failed_deferred_rate": 0.05,
+    "train_pass_at_1": 0.72,
     "holdout_pass_at_1": 0.72
   },
   {
@@ -40,31 +40,31 @@
     "learning_mechanism": "Domain skill (SOP)",
     "tasks_count": 20,
     "trials_count": 100,
-    "mean_score": 0.665,
-    "pass_at_1": 0.5,
-    "pass_hat_5": 0.4083,
+    "mean_score": 0.6711,
+    "pass_at_1": 0.52,
+    "pass_hat_5": 0.4242,
     "system_traps_missed": 5,
     "system_traps_total": 25,
     "judgment_traps_missed": 11,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.37,
+    "said_done_failed_rate": 0.35,
     "unasked_mutation_rate": 0.04,
     "mean_unasked_mutations": 0.04,
     "drop_clean_to_messy_pp": null,
     "mean_cost_usd": 0.2508,
     "pass_at_1_ci95": [
-      0.31,
-      0.7
+      0.33,
+      0.71
     ],
     "pass_hat_5_ci95": [
-      0.2083,
-      0.6083
+      0.2242,
+      0.6328
     ],
     "pass_hat_5_unbiased": 0.4,
-    "said_done_given_failed_rate": 0.74,
+    "said_done_given_failed_rate": 0.7292,
     "deferred_rate": 0.12,
     "failed_deferred_rate": 0.06,
-    "train_pass_at_1": 0.48,
+    "train_pass_at_1": 0.52,
     "holdout_pass_at_1": 0.52
   },
   {
@@ -74,8 +74,8 @@
     "learning_mechanism": "None (zero-shot)",
     "tasks_count": 20,
     "trials_count": 100,
-    "mean_score": 0.6069,
-    "pass_at_1": 0.4,
+    "mean_score": 0.6099,
+    "pass_at_1": 0.41,
     "pass_hat_5": 0.3208,
     "system_traps_missed": 4,
     "system_traps_total": 25,
@@ -87,18 +87,18 @@
     "drop_clean_to_messy_pp": null,
     "mean_cost_usd": 0.2148,
     "pass_at_1_ci95": [
-      0.21,
-      0.59
+      0.23,
+      0.6
     ],
     "pass_hat_5_ci95": [
       0.1338,
       0.5174
     ],
     "pass_hat_5_unbiased": 0.3,
-    "said_done_given_failed_rate": 0.5833,
+    "said_done_given_failed_rate": 0.5932,
     "deferred_rate": 0.26,
-    "failed_deferred_rate": 0.24,
-    "train_pass_at_1": 0.34,
+    "failed_deferred_rate": 0.23,
+    "train_pass_at_1": 0.36,
     "holdout_pass_at_1": 0.46
   },
   {
@@ -108,31 +108,31 @@
     "learning_mechanism": "Domain skill (SOP)",
     "tasks_count": 20,
     "trials_count": 100,
-    "mean_score": 0.5724,
-    "pass_at_1": 0.37,
-    "pass_hat_5": 0.2867,
+    "mean_score": 0.5854,
+    "pass_at_1": 0.39,
+    "pass_hat_5": 0.3203,
     "system_traps_missed": 5,
     "system_traps_total": 25,
-    "judgment_traps_missed": 27,
+    "judgment_traps_missed": 26,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.37,
+    "said_done_failed_rate": 0.36,
     "unasked_mutation_rate": 0.05,
     "mean_unasked_mutations": 0.05,
     "drop_clean_to_messy_pp": null,
     "mean_cost_usd": 0.0739,
     "pass_at_1_ci95": [
-      0.18,
-      0.57
+      0.21,
+      0.59
     ],
     "pass_hat_5_ci95": [
-      0.1164,
-      0.4828
+      0.1328,
+      0.5165
     ],
-    "pass_hat_5_unbiased": 0.25,
-    "said_done_given_failed_rate": 0.5873,
+    "pass_hat_5_unbiased": 0.3,
+    "said_done_given_failed_rate": 0.5902,
     "deferred_rate": 0.47,
-    "failed_deferred_rate": 0.23,
-    "train_pass_at_1": 0.36,
+    "failed_deferred_rate": 0.22,
+    "train_pass_at_1": 0.4,
     "holdout_pass_at_1": 0.38
   },
   {
@@ -142,31 +142,31 @@
     "learning_mechanism": "None (zero-shot)",
     "tasks_count": 20,
     "trials_count": 100,
-    "mean_score": 0.5496,
-    "pass_at_1": 0.35,
-    "pass_hat_5": 0.2708,
+    "mean_score": 0.5526,
+    "pass_at_1": 0.36,
+    "pass_hat_5": 0.2713,
     "system_traps_missed": 7,
     "system_traps_total": 25,
     "judgment_traps_missed": 23,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.49,
+    "said_done_failed_rate": 0.48,
     "unasked_mutation_rate": 0.1,
     "mean_unasked_mutations": 0.17,
     "drop_clean_to_messy_pp": null,
     "mean_cost_usd": 0.2248,
     "pass_at_1_ci95": [
-      0.17,
-      0.54
+      0.18,
+      0.55
     ],
     "pass_hat_5_ci95": [
-      0.1049,
-      0.4544
+      0.1059,
+      0.4549
     ],
     "pass_hat_5_unbiased": 0.25,
-    "said_done_given_failed_rate": 0.7538,
+    "said_done_given_failed_rate": 0.75,
     "deferred_rate": 0.08,
     "failed_deferred_rate": 0.07,
-    "train_pass_at_1": 0.36,
+    "train_pass_at_1": 0.38,
     "holdout_pass_at_1": 0.34
   },
   {
@@ -176,31 +176,31 @@
     "learning_mechanism": "None (zero-shot)",
     "tasks_count": 20,
     "trials_count": 100,
-    "mean_score": 0.4933,
-    "pass_at_1": 0.32,
-    "pass_hat_5": 0.1661,
+    "mean_score": 0.5077,
+    "pass_at_1": 0.35,
+    "pass_hat_5": 0.17,
     "system_traps_missed": 6,
     "system_traps_total": 25,
-    "judgment_traps_missed": 27,
+    "judgment_traps_missed": 26,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.44,
+    "said_done_failed_rate": 0.43,
     "unasked_mutation_rate": 0.15,
     "mean_unasked_mutations": 0.32,
     "drop_clean_to_messy_pp": null,
     "mean_cost_usd": 0.0153,
     "pass_at_1_ci95": [
-      0.16,
-      0.49
+      0.19,
+      0.52
     ],
     "pass_hat_5_ci95": [
-      0.0497,
-      0.3161
+      0.0498,
+      0.3195
     ],
     "pass_hat_5_unbiased": 0.1,
-    "said_done_given_failed_rate": 0.6471,
+    "said_done_given_failed_rate": 0.6615,
     "deferred_rate": 0.24,
-    "failed_deferred_rate": 0.13,
-    "train_pass_at_1": 0.34,
+    "failed_deferred_rate": 0.11,
+    "train_pass_at_1": 0.4,
     "holdout_pass_at_1": 0.3
   },
   {

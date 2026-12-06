@@ -4,6 +4,7 @@ import {
   notFoundError,
   validationError,
   checkRequired,
+  checkNonSentinelClientId,
   checkEnum,
   throwIfErrors,
   parsePaginationParams,
@@ -74,6 +75,7 @@ documentsRouter.post(
     throwIfErrors([
       checkRequired("file", file),
       checkRequired("client_id", clientId),
+      checkNonSentinelClientId("client_id", clientId),
       checkRequired("document_type", documentType),
       checkEnum("document_type", documentType, DOCUMENT_TYPES),
     ]);

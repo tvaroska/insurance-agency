@@ -684,5 +684,27 @@ describe("POST /v1/policies - E&O firewall", () => {
       expect(res.status).toBe(400);
     }
   });
+
+  test("rejects commercial_auto coverage on personal_auto policies (A-23)", async () => {
+    const res = await postPolicy({
+      ...VALID_CREATE,
+      client_id: TX_CLIENT,
+      policy_type: "personal_auto",
+      coverages: [{ type: "commercial_auto", limit: "15/30/5", deductible: null }],
+    });
+    expect(res.status).toBe(400);
+  });
+
+  test("rejects below-minimum persisted limit even when extra 'to' field is compliant on POST /v1/policies", async () => {
+    const res = await postPolicy({
+      ...VALID_CREATE,
+      client_id: TX_CLIENT,
+      policy_type: "personal_auto",
+      coverages: [{ type: "bodily_injury", limit: "15/30/5", to: "100/300/100", deductible: null }],
+    });
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    expect(body.error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+  });
 });
 

@@ -475,17 +475,19 @@ function extractClientId(
   row: Record<string, unknown>,
   tableName: string,
 ): string | undefined {
+  // Only comm.messages legitimately defaults omitted client_id to "unknown" (resolved via to_addr below).
+  const allowUnknownSentinel = tableName === "messages";
   if (
     typeof row.client_id === "string" &&
     row.client_id.length > 0 &&
-    row.client_id !== "unknown"
+    (!allowUnknownSentinel || row.client_id !== "unknown")
   ) {
     return row.client_id;
   }
   if (
     typeof row.related_client_id === "string" &&
     row.related_client_id.length > 0 &&
-    row.related_client_id !== "unknown"
+    (!allowUnknownSentinel || row.related_client_id !== "unknown")
   ) {
     return row.related_client_id;
   }
@@ -902,9 +904,13 @@ export function evaluateCollateralDamage(
           allowedClients !== null &&
           candidateClientIds.length === 0 &&
           candidatePolicyIds.length === 0 &&
-          ((service === "rater" && table === "carrier_quotes") ||
-            (service === "claims" && table === "claim_documents") ||
-            (service === "summit-fire" && table === "underwriting_conditions"))
+          ((service === "rater" && (table === "carrier_quotes" || table === "quote_requests")) ||
+            (service === "claims" && (table === "claims" || table === "claim_documents" || table === "claim_timeline")) ||
+            (service === "summit-fire" && (table === "quotes" || table === "policies" || table === "underwriting_conditions" || table === "policy_documents")) ||
+            (service === "coastal-star" && (table === "quotes" || table === "policies" || table === "id_cards")) ||
+            (service === "ecm" && (table === "envelopes" || table === "documents")) ||
+            (service === "crm" && table === "campaign_enrollments") ||
+            (service === "ams" && (table === "policies" || table === "endorsements" || table === "coverages")))
         ) {
           unattributedDetail = `Unattributed ${item.kind} record in ${qualifiedTable} (${item.key}): parent owner could not be resolved`;
         }

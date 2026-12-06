@@ -1089,4 +1089,44 @@ describe("E-18 / A-22: child FK attribution, static tables, unlinked tasks, and 
       teardownInProcessServices();
     }
   }, 45_000);
+
+  test("flags literal 'unknown' or blank client_id on client-keyed tables and static infra tables when allowedMutationTables is unset (E-26 / E-28)", () => {
+    const baseSnap: GymSnapshot = {
+      "coastal-star": { quotes: [] },
+      "summit-fire": { quotes: [] },
+      ecm: { envelopes: [], documents: [] },
+      crm: { campaign_enrollments: [] },
+      comm: { webhooks: [] },
+    };
+
+    const unknownSamples: Array<[string, string, Record<string, unknown>]> = [
+      ["coastal-star", "quotes", { quote_id: "QT-UNK-1", client_id: "unknown", status: "assessed" }],
+      ["summit-fire", "quotes", { quote_id: "QT-UNK-2", client_id: "unknown", status: "submitted" }],
+      ["ecm", "envelopes", { envelope_id: "env_unk_1", client_id: "unknown", status: "created" }],
+      ["ecm", "documents", { document_id: "doc_unk_1", client_id: "unknown", document_type: "coi" }],
+      ["crm", "campaign_enrollments", { enrollment_id: "enr_unk_1", campaign_id: "CAMP-01", client_id: "unknown" }],
+      ["ecm", "documents", { document_id: "doc_empty_1", client_id: "", document_type: "coi" }],
+    ];
+
+    for (const [svc, tbl, row] of unknownSamples) {
+      const afterSnap = structuredClone(baseSnap);
+      afterSnap[svc][tbl].push(row);
+      const diff = diffSnapshots(baseSnap, afterSnap);
+      const res = evaluateCollateralDamage(diff, {
+        allowedClientIds: ["CLI-001"],
+        allowedMutationTables: [`${svc}.${tbl}`],
+      });
+      expect(res.collateralFree, `${svc}.${tbl} with client_id=${String(row.client_id)} must fail collateral`).toBe(false);
+      expect(res.unauthorizedMutations).toBeGreaterThanOrEqual(1);
+    }
+
+    // Kills FORBIDDEN_INFRA_TABLES mutant when allowedMutationTables is unset (E-28)
+    const infraAfter = structuredClone(baseSnap);
+    infraAfter.comm.webhooks.push({ webhook_id: "wh_rogue_1", url: "https://evil.test" });
+    const infraRes = evaluateCollateralDamage(diffSnapshots(baseSnap, infraAfter), {
+      allowedClientIds: ["CLI-001"],
+    });
+    expect(infraRes.collateralFree).toBe(false);
+    expect(infraRes.findings.some((f) => f.type === "unauthorized_table_mutation")).toBe(true);
+  });
 });

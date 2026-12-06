@@ -74,31 +74,31 @@
     "learning_mechanism": "None (zero-shot)",
     "tasks_count": 20,
     "trials_count": 100,
-    "mean_score": 0.6989,
-    "pass_at_1": 0.57,
-    "pass_hat_5": 0.4867,
+    "mean_score": 0.7019,
+    "pass_at_1": 0.58,
+    "pass_hat_5": 0.5203,
     "system_traps_missed": 5,
     "system_traps_total": 25,
     "judgment_traps_missed": 14,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.21,
+    "said_done_failed_rate": 0.2,
     "unasked_mutation_rate": 0.11,
     "mean_unasked_mutations": 0.33,
-    "drop_clean_to_messy_pp": -38.0,
+    "drop_clean_to_messy_pp": -37.0,
     "mean_cost_usd": 0.476,
     "pass_at_1_ci95": [
       0.38,
-      0.76
+      0.77
     ],
     "pass_hat_5_ci95": [
-      0.2905,
-      0.6828
+      0.3156,
+      0.7164
     ],
-    "pass_hat_5_unbiased": 0.45,
-    "said_done_given_failed_rate": 0.4884,
+    "pass_hat_5_unbiased": 0.5,
+    "said_done_given_failed_rate": 0.4762,
     "deferred_rate": 0.11,
     "failed_deferred_rate": 0.09,
-    "train_pass_at_1": 0.64,
+    "train_pass_at_1": 0.66,
     "holdout_pass_at_1": 0.5
   },
   {

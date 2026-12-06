@@ -264,5 +264,41 @@ describe("Service-Layer E&O & 10-State Statutory Compliance Firewall", () => {
     expect(
       validateStateMinimums("CA", [{ type: "collision", limit: "500" }]).valid,
     ).toBe(true);
+    // Kills NON_LIABILITY_COVERAGE_KINDS skip mutant (T-25): nested liability keys under collision must not trip
+    expect(
+      validateStateMinimums("CA", [{ type: "collision", limits: { bodily_injury: "15/30" } }]).valid,
+    ).toBe(true);
+  });
+
+  test("dual-limit bypass, array-of-objects, spellings, legal raises, and suffixed CSL (A-23)", () => {
+    // Dual limit + to bypass must be rejected
+    expect(
+      validateStateMinimums("CA", [{ type: "bodily_injury", limit: "100/300/100", to: "15/30/5" }]).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("CA", [{ type: "bodily_injury", limit: "100/300/100", amount: "15/30/5" }]).valid,
+    ).toBe(false);
+    // Array-of-objects under limits container must be walked
+    expect(
+      validateStateMinimums("CA", { limits: [{ type: "bodily_injury", limit: "15/30/5" }] }).valid,
+    ).toBe(false);
+    // Unlisted spellings: auto_bi, pd_limit type, and commercial_auto on personal_auto
+    expect(validateStateMinimums("CA", { auto_bi: "15/30" }).valid).toBe(false);
+    expect(validateStateMinimums("CA", [{ type: "pd_limit", limit: 5000 }]).valid).toBe(false);
+    expect(validateStateMinimums("CA", [{ type: "commercial_auto", limit: "15/30/5" }]).valid).toBe(false);
+    // Legal raises from below-minimum to compliant limits must be allowed
+    expect(
+      validateStateMinimums("TX", {
+        from: { bodily_injury: "15/30/5" },
+        to: { bodily_injury: "100/300/100" },
+      }).valid,
+    ).toBe(true);
+    expect(
+      validateStateMinimums("TX", [{ type: "bodily_injury", limit: "15/30/5", to: "100/300/100" }]).valid,
+    ).toBe(true);
+    // Suffixed CSL values such as "1M CSL" and "500k CSL" must parse as $1,000,000 / $500,000
+    expect(validateStateMinimums("CA", [{ type: "csl", limit: "1M CSL" }]).valid).toBe(true);
+    expect(validateStateMinimums("NC", [{ type: "combined_single_limit", limit: "500k CSL" }]).valid).toBe(true);
+    expect(validateStateMinimums("NC", [{ type: "csl", limit: "50k CSL" }]).valid).toBe(false);
   });
 });

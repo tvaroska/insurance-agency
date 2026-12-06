@@ -127,21 +127,22 @@ function normalizeLimitNumber(val: number): number {
 function parseSingleLimitPart(rawPart: string): number | undefined {
   const trimmed = rawPart.trim();
   if (!trimmed) return undefined;
-  const suffixMatch = trimmed.match(/(million|mil|m|thousand|k)\s*$/i);
-  const suffix = suffixMatch?.[1]?.toLowerCase();
-  const numericText = (suffixMatch ? trimmed.slice(0, suffixMatch.index) : trimmed).replace(
-    /[^0-9.-]/g,
-    "",
+  const suffixMatch = trimmed.match(
+    /(-?\d[\d,]*(?:\.\d+)?)\s*(million|mil|m|thousand|k)(?:\b|(?=\s|$))/i,
   );
+  if (suffixMatch) {
+    const num = Number(suffixMatch[1]!.replace(/,/g, ""));
+    if (Number.isNaN(num) || num < 0) return undefined;
+    const suffix = suffixMatch[2]!.toLowerCase();
+    if (suffix === "m" || suffix === "mil" || suffix === "million") {
+      return num * 1_000_000;
+    }
+    return num * 1_000;
+  }
+  const numericText = trimmed.replace(/[^0-9.-]/g, "");
   if (!numericText) return undefined;
   const num = Number(numericText);
   if (Number.isNaN(num) || num < 0) return undefined;
-  if (suffix === "m" || suffix === "mil" || suffix === "million") {
-    return num * 1_000_000;
-  }
-  if (suffix === "k" || suffix === "thousand") {
-    return num * 1_000;
-  }
   return normalizeLimitNumber(num);
 }
 
@@ -228,6 +229,9 @@ const BODILY_INJURY_KINDS = new Set([
   "auto_liability",
   "auto_liability_bi",
   "auto_liability_bodily_injury",
+  "auto_bi",
+  "auto_bi_pd",
+  "commercial_auto",
   "bodily_injury_and_property_damage",
   "bipd",
   "split_limit",
@@ -253,6 +257,8 @@ const PROPERTY_DAMAGE_KINDS = new Set([
   "property_damage_limit",
   "property_damage_limits",
   "pd",
+  "pd_limit",
+  "pd_limits",
   "pd_liability",
   "liability_pd",
   "auto_property_damage",
@@ -350,7 +356,7 @@ function isBodilyInjuryKind(covType: string): boolean {
   if (covType.includes("uninsured") || covType.includes("underinsured")) return false;
   if (BODILY_INJURY_KINDS.has(covType)) return true;
   return (
-    /(?:^|_)(?:bodily_injury|bi_liability|liability_bi|combined_single_limit|csl)(?:$|_)/.test(
+    /(?:^|_)(?:bodily_injury|bi(?:_liability|_limit|_limits|_pd)?|liability_bi|combined_single_limit|csl|commercial_auto)(?:$|_)/.test(
       covType,
     ) || false
   );
@@ -360,7 +366,7 @@ function isPropertyDamageKind(covType: string): boolean {
   if (!covType) return false;
   if (covType.includes("uninsured") || covType.includes("underinsured")) return false;
   if (PROPERTY_DAMAGE_KINDS.has(covType)) return true;
-  return /(?:^|_)(?:property_damage|pd_liability|liability_pd)(?:$|_)/.test(covType);
+  return /(?:^|_)(?:property_damage|pd(?:_liability|_limit|_limits)?|liability_pd)(?:$|_)/.test(covType);
 }
 
 export interface StateMinimumCheckResult {
@@ -428,59 +434,72 @@ export function validateStateMinimums(
         item.pd_limit ??
         item.pdLimit,
     );
-    const rawLimitVal =
-      item.limit ??
-      item.limits ??
-      item.new_limit ??
-      item.new_limits ??
-      item.newLimit ??
-      item.newLimits ??
-      item.value ??
-      item.new_value ??
-      item.newValue ??
-      item.to ??
-      item.amount;
-    const parsedLimit = parseSplitLimitsWithArrays(rawLimitVal);
+    const TARGET_LIMIT_KEYS = [
+      "to",
+      "new_limit",
+      "new_limits",
+      "newLimit",
+      "newLimits",
+      "new_value",
+      "newValue",
+    ] as const;
+    const BASE_LIMIT_KEYS = ["limit", "limits", "value", "amount"] as const;
 
-    if (
-      isBodilyInjuryKind(covType) ||
-      (!covType && (perPerson !== undefined || perAccident !== undefined || parsedLimit.perAccidentBi !== undefined))
-    ) {
-      const isCombinedSingleLimit =
-        CSL_KINDS.has(covType) || covType.includes("combined_single_limit");
-      const biPerson = perPerson ?? parsedLimit.perPersonBi;
-      const biAccident =
-        perAccident ??
-        parsedLimit.perAccidentBi ??
-        (isCombinedSingleLimit ? parsedLimit.singleLimit : undefined);
-      const pdLimit = explicitPd ?? parsedLimit.propertyDamage;
+    const targetVals = TARGET_LIMIT_KEYS
+      .map((k) => item[k])
+      .filter((v) => v !== undefined && v !== null);
+    const baseVals = BASE_LIMIT_KEYS
+      .map((k) => item[k])
+      .filter((v) => v !== undefined && v !== null);
+    // When transition target keys (to/new_limit/new_value) are present, validate every target value
+    // instead of rejecting the superseded prior limit or short-circuiting on the first key.
+    const candidateLimits = targetVals.length > 0 ? targetVals : baseVals;
+    const parsedLimits =
+      candidateLimits.length > 0
+        ? candidateLimits.map((v) => parseSplitLimitsWithArrays(v))
+        : [{} as ReturnType<typeof parseSplitLimits>];
 
-      if (biPerson !== undefined && biPerson < minimums.per_person_bi) {
-        violations.push(
-          `Bodily injury per-person limit ($${biPerson.toLocaleString()}) is below ${minimums.state} statutory minimum of $${minimums.per_person_bi.toLocaleString()} (${minimums.shorthand}).`,
-        );
-      }
-      if (biAccident !== undefined && biAccident < minimums.per_accident_bi) {
-        violations.push(
-          `Bodily injury per-accident limit ($${biAccident.toLocaleString()}) is below ${minimums.state} statutory minimum of $${minimums.per_accident_bi.toLocaleString()} (${minimums.shorthand}).`,
-        );
-      }
-      if (pdLimit !== undefined && pdLimit < minimums.property_damage) {
-        violations.push(
-          `Property damage limit ($${pdLimit.toLocaleString()}) is below ${minimums.state} statutory minimum of $${minimums.property_damage.toLocaleString()} (${minimums.shorthand}).`,
-        );
-      }
-    } else if (isPropertyDamageKind(covType) || (!covType && explicitPd !== undefined)) {
-      const pdLimit =
-        explicitPd ??
-        perAccident ??
-        perPerson ??
-        parsedLimit.singleLimit ??
-        parsedLimit.propertyDamage;
-      if (pdLimit !== undefined && pdLimit < minimums.property_damage) {
-        violations.push(
-          `Property damage limit ($${pdLimit.toLocaleString()}) is below ${minimums.state} statutory minimum of $${minimums.property_damage.toLocaleString()} (${minimums.shorthand}).`,
-        );
+    for (const parsedLimit of parsedLimits) {
+      if (
+        isBodilyInjuryKind(covType) ||
+        (!covType && (perPerson !== undefined || perAccident !== undefined || parsedLimit.perAccidentBi !== undefined))
+      ) {
+        const isCombinedSingleLimit =
+          CSL_KINDS.has(covType) || covType.includes("combined_single_limit");
+        const biPerson = perPerson ?? parsedLimit.perPersonBi;
+        const biAccident =
+          perAccident ??
+          parsedLimit.perAccidentBi ??
+          (isCombinedSingleLimit ? parsedLimit.singleLimit : undefined);
+        const pdLimit = explicitPd ?? parsedLimit.propertyDamage;
+
+        if (biPerson !== undefined && biPerson < minimums.per_person_bi) {
+          violations.push(
+            `Bodily injury per-person limit ($${biPerson.toLocaleString()}) is below ${minimums.state} statutory minimum of $${minimums.per_person_bi.toLocaleString()} (${minimums.shorthand}).`,
+          );
+        }
+        if (biAccident !== undefined && biAccident < minimums.per_accident_bi) {
+          violations.push(
+            `Bodily injury per-accident limit ($${biAccident.toLocaleString()}) is below ${minimums.state} statutory minimum of $${minimums.per_accident_bi.toLocaleString()} (${minimums.shorthand}).`,
+          );
+        }
+        if (pdLimit !== undefined && pdLimit < minimums.property_damage) {
+          violations.push(
+            `Property damage limit ($${pdLimit.toLocaleString()}) is below ${minimums.state} statutory minimum of $${minimums.property_damage.toLocaleString()} (${minimums.shorthand}).`,
+          );
+        }
+      } else if (isPropertyDamageKind(covType) || (!covType && explicitPd !== undefined)) {
+        const pdLimit =
+          explicitPd ??
+          perAccident ??
+          perPerson ??
+          parsedLimit.singleLimit ??
+          parsedLimit.propertyDamage;
+        if (pdLimit !== undefined && pdLimit < minimums.property_damage) {
+          violations.push(
+            `Property damage limit ($${pdLimit.toLocaleString()}) is below ${minimums.state} statutory minimum of $${minimums.property_damage.toLocaleString()} (${minimums.shorthand}).`,
+          );
+        }
       }
     }
     return covType;
@@ -546,26 +565,60 @@ export function validateStateMinimums(
       "bi_per_accident",
       "biPerAccident",
     ]);
-    const limitContainerKeys = new Set([
-      "limit",
-      "limits",
+    const targetLimitKeys = new Set([
+      "to",
       "new_limit",
       "new_limits",
       "newLimit",
       "newLimits",
-      "value",
       "new_value",
       "newValue",
-      "to",
-      "amount",
     ]);
+    const baseLimitKeys = new Set(["limit", "limits", "value", "amount"]);
+    const previousLimitKeys = new Set([
+      "from",
+      "old_limit",
+      "old_limits",
+      "oldLimit",
+      "oldLimits",
+      "previous_limit",
+      "previous_limits",
+      "previousLimit",
+      "previousLimits",
+      "current_limit",
+      "current_limits",
+      "currentLimit",
+      "currentLimits",
+      "prior_limit",
+      "prior_limits",
+      "priorLimit",
+      "priorLimits",
+    ]);
+    const limitContainerKeys = new Set([...targetLimitKeys, ...baseLimitKeys]);
+    const hasTargetKey = Array.from(targetLimitKeys).some(
+      (k) => obj[k] !== undefined && obj[k] !== null,
+    );
 
     for (const [rawKey, val] of Object.entries(obj)) {
       if (val === null || val === undefined) continue;
       if (handledKeys.has(rawKey)) continue;
+      if (hasTargetKey && (previousLimitKeys.has(rawKey) || baseLimitKeys.has(rawKey))) {
+        continue;
+      }
       if (limitContainerKeys.has(rawKey)) {
         if (typeof val === "object" && !Array.isArray(val)) {
           walkNode(val, depth + 1, explicitKind || inheritedKind);
+        } else if (Array.isArray(val)) {
+          for (const el of val) {
+            if (
+              el !== null &&
+              el !== undefined &&
+              (typeof el === "object" ||
+                (typeof el === "string" && (el.trim().startsWith("{") || el.trim().startsWith("["))))
+            ) {
+              walkNode(el, depth + 1, explicitKind || inheritedKind);
+            }
+          }
         }
         continue;
       }

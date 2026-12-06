@@ -6,9 +6,9 @@
     "learning_mechanism": "Domain skill (SOP)",
     "tasks_count": 20,
     "trials_count": 100,
-    "mean_score": 0.6745,
-    "pass_at_1": 0.57,
-    "pass_hat_5": 0.5078,
+    "mean_score": 0.6805,
+    "pass_at_1": 0.59,
+    "pass_hat_5": 0.5539,
     "system_traps_missed": 9,
     "system_traps_total": 25,
     "judgment_traps_missed": 9,
@@ -19,18 +19,18 @@
     "drop_clean_to_messy_pp": null,
     "mean_cost_usd": 0.2338,
     "pass_at_1_ci95": [
-      0.37,
-      0.76
+      0.39,
+      0.79
     ],
     "pass_hat_5_ci95": [
-      0.3078,
-      0.7078
+      0.3501,
+      0.7539
     ],
-    "pass_hat_5_unbiased": 0.5,
-    "said_done_given_failed_rate": 0.7209,
+    "pass_hat_5_unbiased": 0.55,
+    "said_done_given_failed_rate": 0.7561,
     "deferred_rate": 0.22,
-    "failed_deferred_rate": 0.09,
-    "train_pass_at_1": 0.52,
+    "failed_deferred_rate": 0.07,
+    "train_pass_at_1": 0.56,
     "holdout_pass_at_1": 0.62
   },
   {
@@ -147,7 +147,7 @@
     "pass_hat_5": 0.1878,
     "system_traps_missed": 10,
     "system_traps_total": 25,
-    "judgment_traps_missed": 21,
+    "judgment_traps_missed": 20,
     "judgment_traps_total": 55,
     "said_done_failed_rate": 0.41,
     "unasked_mutation_rate": 0.3,

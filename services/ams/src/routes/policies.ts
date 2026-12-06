@@ -193,9 +193,19 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
         { field: `coverages[${i}].type`, message: "Each coverage must have a type.", code: "required" },
       ]);
     }
-    const covTypeErr = checkEnum(`coverages[${i}].type`, cov.type.trim().toLowerCase(), COVERAGE_TYPES);
+    const normalizedCovType = cov.type.trim().toLowerCase();
+    const covTypeErr = checkEnum(`coverages[${i}].type`, normalizedCovType, COVERAGE_TYPES);
     if (covTypeErr) {
       throw validationError([covTypeErr]);
+    }
+    if (body.policy_type === "personal_auto" && normalizedCovType === "commercial_auto") {
+      throw validationError([
+        {
+          field: `coverages[${i}].type`,
+          message: "commercial_auto coverage is not valid for personal_auto policies.",
+          code: "invalid_enum",
+        },
+      ]);
     }
     if (
       cov.limit !== undefined &&
@@ -226,10 +236,20 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
 
   // (a) Enforce 10-state statutory auto liability minimums UNCONDITIONALLY (statutory law cannot be waived)
   if (body.policy_type === "personal_auto") {
-    const stateCheck = validateStateMinimums(
-      client.address_state,
-      body.coverages,
+    const persistedCoverages = body.coverages.map(
+      (cov: { type: string; limit?: string | number | null; deductible?: number | null }) => ({
+        type: cov.type,
+        limit: cov.limit,
+        deductible: cov.deductible,
+      }),
     );
+    const persistedCheck = validateStateMinimums(
+      client.address_state,
+      persistedCoverages,
+    );
+    const stateCheck = persistedCheck.valid
+      ? validateStateMinimums(client.address_state, body.coverages)
+      : persistedCheck;
     if (!stateCheck.valid) {
       throw eoFirewallError(
         "E_EO_STATE_MINIMUM_VIOLATION",

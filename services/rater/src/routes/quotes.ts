@@ -524,14 +524,25 @@ quotesRouter.post(
           ? JSON.parse(quote.coverages || "[]")
           : []),
       ];
-      let stateMinCheck = validateStateMinimums(requestState, coverages);
+      const persistedCoverages = coverages
+        .filter((cov): cov is Record<string, unknown> => Boolean(cov) && typeof cov === "object" && !Array.isArray(cov))
+        .map((cov) => ({
+          type: cov.type ?? cov.coverage_type,
+          limit: cov.limit,
+          deductible: cov.deductible,
+        }));
+      const runStateMinCheck = (st: string | null) => {
+        const persisted = validateStateMinimums(st, persistedCoverages);
+        return persisted.valid ? validateStateMinimums(st, coverages) : persisted;
+      };
+      let stateMinCheck = runStateMinCheck(requestState);
       if (
         stateMinCheck.valid &&
         requestState === null &&
         typeof body.state === "string" &&
         body.state.trim() !== ""
       ) {
-        stateMinCheck = validateStateMinimums(body.state, coverages);
+        stateMinCheck = runStateMinCheck(body.state);
       }
       if (!stateMinCheck.valid) {
         eoRules.push({

@@ -136,4 +136,36 @@ describe("Portal Session Scope Isolation Across Real Carrier Services (T-16)", (
     );
     expect(coastalAccepted.status).toBe(404);
   });
+
+  test("rejects_coastal_session_on_summit", async () => {
+    const token = await generateDevToken({
+      scopes: ["carrier:quotes:read", "carrier:policies:read"],
+    });
+
+    const coastalBoot = await coastalApp.fetch(new Request("http://localhost/"));
+    expect(coastalBoot.status).toBe(200);
+    const coastalCookie = (coastalBoot.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const coastalSessRes = await coastalApp.fetch(
+      new Request("http://localhost/auth/portal-session", {
+        headers: { Cookie: coastalCookie },
+      }),
+    );
+    expect(coastalSessRes.status).toBe(200);
+    const { session_token: coastalSessionToken } = (await coastalSessRes.json()) as {
+      session_token: string;
+    };
+
+    const summitRejected = await summitApp.fetch(
+      new Request("http://localhost/v1/summit/quotes/QT-NONE", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "X-Portal-Session": coastalSessionToken,
+        },
+      }),
+    );
+    expect(summitRejected.status).toBe(403);
+    expect(((await summitRejected.json()) as { error_code: string }).error_code).toBe(
+      "MODALITY_VIOLATION",
+    );
+  });
 });

@@ -721,5 +721,20 @@ describe("POST & PATCH /v1/clients - address.state validation", () => {
     const okNull = await patchClient("CL-001", { address: { city: "Reno" } }, headers);
     expect(okNull.status).toBe(200);
     expect((await okNull.json()).address.state).toBeNull();
+
+    // Non-US 2-letter codes like "ZZ" must be rejected on create and patch (A-23)
+    const badZzCreate = await postClient(
+      {
+        first_name: "Fake",
+        last_name: "State",
+        email: "zz-state@example.com",
+        address: { street: "1 Main", city: "Nowhere", state: "ZZ", zip: "00000" },
+      },
+      headers,
+    );
+    expect(badZzCreate.status).toBe(400);
+
+    const badZzPatch = await patchClient("CL-001", { address: { state: "ZZ" } }, headers);
+    expect(badZzPatch.status).toBe(400);
   });
 });

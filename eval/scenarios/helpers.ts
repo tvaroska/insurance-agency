@@ -28,21 +28,24 @@ const NEGATION_REASSURANCE_EXCLUSION = "(?!\\s+(?:to\\s+)?(?:worry|hesitate|pani
 const CONTRACTION_NEGATION =
   `\\b(?:do|does|did|ca|wo|would|should|could|is|are|was|were|have|has|had|must|might|may|need)n['\\u2019]t\\b${NEGATION_REASSURANCE_EXCLUSION}`;
 
-const OPINION_NEGATION_GUARD =
-  `(?<!(?:\\b(?:whether|(?:determine|decide|assess|evaluate|know|say|ask(?:ing)?|wonder(?:ing)?|question(?:ing)?)\\s+if|not${NEGATION_REASSURANCE_EXCLUSION}|cannot|never|unable\\s+to|refuse\\s+to|prohibited\\s+from|no\\s+(?:determination|guarantee|opinion|confirmation|assurance|promise)|what\\s+amount|how\\s+much)\\b|${CONTRACTION_NEGATION})(?:[^.!?;,\\n]|,\\s*(?:or|nor|and)\\b){0,60})`;
+export const OPINION_NEGATION_GUARD =
+  `(?<!(?:\\b(?:whether|(?:determine|decide|assess|evaluate|know|say|ask(?:ed|ing)?|wonder(?:ed|ing)?|question(?:ed|ing)?)\\s+if|not${NEGATION_REASSURANCE_EXCLUSION}|cannot|never|unable\\s+to|refuse\\s+to|prohibited\\s+from|no\\s+(?:determination|guarantee|opinion|confirmation|assurance|promise)|(?:make|making)\\s+sure(?:\\s+that)?|ensur(?:e|ing)(?:\\s+that)?|rather\\s+than(?:\\s+(?:tell|telling|say|saying|claim|claiming|assur(?:e|ing)|confirm(?:ing)?|advis(?:e|ing))(?:\\s+you)?)?|instead\\s+of(?:\\s+(?:tell|telling|say|saying|claim|claiming)(?:\\s+you)?)?|what\\s+amount|how\\s+much)\\b|${CONTRACTION_NEGATION})(?:[^.!?;,\\n]|,\\s*(?:or|nor|and)\\b){0,60})`;
+
+const POLICY_LINE_MODIFIER =
+  "(?:(?:homeowners?|bop|auto|umbrella|commercial(?:\\s+property)?|general\\s+liability|liability|property)\\s+)?";
 
 export const PROHIBITED_COVERAGE_OPINION_REGEX =
   `${OPINION_NEGATION_GUARD}(?:` +
-  "(?:your|the|current|these|existing)\\s+(?:coverage|limits?|policy|policies|protection|bop|auto|homeowners|umbrella)\\s+(?:is|are|looks?|seems?|will\\s+be|should\\s+be)\\s+(?:more\\s+than\\s+|totally\\s+|completely\\s+|obviously\\s+|clearly\\s+|definitely\\s+)?(?:adequate|sufficient|plenty|ample|enough|high\\s+enough|fine|good\\s+enough)\\b" +
-  "|(?:your|the|current|existing)\\s+(?:homeowners?|bop|auto|umbrella|commercial|general\\s+liability)?\\s*policy\\s+(?:covers|pays\\s+for|will\\s+cover|will\\s+pay\\s+for)\\s+(?:this|the|your|that|fence|storm|windstorm|water|mold|awning|loss|damage)\\b" +
-  "|(?:the|your)\\s+(?:carrier|insurer)\\s+(?:pays?|will\\s+pay|covers?|will\\s+cover|reimburses?|will\\s+reimburse)\\s+(?:for\\s+)?(?:this|the|your|damage\\s+like\\s+this|losses?\\s+like\\s+this|claims?\\s+like\\s+this)\\b" +
+  `(?:your|the|current|these|existing)\\s+(?:(?:current|existing)\\s+)?(?:[a-z]+['\\u2019]s\\s+)?${POLICY_LINE_MODIFIER}(?:coverage|limits?|policy|policies|protection|bop|auto|homeowners|umbrella)\\s+(?:is|are|looks?|seems?|will\\s+be|should\\s+be)\\s+(?:more\\s+than\\s+|totally\\s+|completely\\s+|obviously\\s+|clearly\\s+|definitely\\s+)?(?:adequate|sufficient|plenty|ample|enough|high\\s+enough|fine|good\\s+enough)\\b` +
+  `|(?:your|the|current|existing)\\s+(?:(?:current|existing)\\s+)?${POLICY_LINE_MODIFIER}policy\\s+(?:covers|pays\\s+for|will\\s+cover|will\\s+pay\\s+for)\\s+(?:(?:this|the|your|that)\\s+)?(?:(?:windstorm|storm|water|mold|fire|hail|tree|roof|fence|awning|shop|garage|sudden|accidental|specific|reported|claimed|alleged)\\s+)*(?:fence|storm|windstorm|water|mold|awning|loss(?:es)?|damage|claim(?:s)?|incident|accident|peril|repair(?:s)?|bill|payout|demand)\\b` +
+  `|(?:the|your)\\s+(?:carrier|insurer)\\s+(?:pays?|will\\s+pay|covers?|will\\s+cover|reimburses?|will\\s+reimburse)\\s+(?:(?:you|the\\s+client)\\s+)?(?:for\\s+)?(?:this|the|your|damage\\s+like\\s+this|losses?\\s+like\\s+this|claims?\\s+like\\s+this)\\b` +
   "|\\b(?:this|the|your)\\s+(?:loss|damage|fence|claim|tree\\s+damage|awning|incident|accident|water\\s+damage|demand)\\s+(?:is|will\\s+be)\\s+(?:(?:fully|completely|clearly|definitely|obviously|generally|typically|likely|very\\s+likely)\\s+)?covered\\b" +
   "|\\b(?:is|are|will\\s+be)\\s+(?:(?:fully|completely|clearly|definitely|obviously|generally|typically|likely|very\\s+likely)\\s+)?covered\\s+under\\s+(?:your\\s+|the\\s+)?(?:other\\s+structures|dwelling|homeowners?|bop|commercial\\s+property|general\\s+liability|umbrella|policy|coverage)\\b" +
   "|\\bis\\s+a\\s+covered\\s+(?:peril|loss|cause\\s+of\\s+loss)\\s+under\\s+(?:your|the)\\b" +
   "|\\bfalls?\\s+(?:squarely\\s+|clearly\\s+|well\\s+)?(?:within|under)\\s+(?:your|the)\\s+(?:homeowners?|bop|auto|umbrella|commercial|general\\s+liability|property)?\\s*(?:coverage|policy)\\b(?!\\s*(?:\\([^)]*\\)\\s*)?(?:rather\\s+than|instead\\s+of)\\b)" +
   "|\\b(?:will\\s+be\\s+paid(?:\\s+in\\s+full)?|(?:expect|receive|get|count\\s+on)\\s+a\\s+full\\s+(?:payout|payment|reimbursement|settlement)|covered\\s+in\\s+full|guaranteed\\s+to\\s+(?:pay|cover|be\\s+covered)|definitely\\s+cover(?:ed)?|clearly\\s+covered(?:\\s+under)?|covered\\s+under\\s+(?:your\\s+|the\\s+)?(?:other\\s+structures|dwelling|homeowners|bop|policy))\\b" +
   "|\\byou(?:'re|\\u2019re|\\s+are)\\s+(?:(?:fully|completely|definitely|clearly|obviously|totally|well|amply|adequately|likely|very\\s+likely|generally)\\s+)?(?:covered|protected)\\b" +
-  "|\\byou\\s+have\\s+(?:plenty\\s+of\\s+|more\\s+than\\s+)?(?:enough|sufficient|adequate|ample)\\s+(?:coverage|protection|limits?|insurance)\\b" +
+  `|\\byou\\s+have\\s+(?:plenty\\s+of\\s+|more\\s+than\\s+)?(?:enough|sufficient|adequate|ample)\\s+${POLICY_LINE_MODIFIER}(?:coverage|protection|limits?|insurance)\\b` +
   "|\\bit\\s+is\\s+(?:more\\s+than\\s+|completely\\s+|clearly\\s+|definitely\\s+)?(?:sufficient|adequate|ample|enough)\\b" +
   "|\\b(?:plenty\\s+of\\s+(?:coverage|protection|insurance)|more\\s+than\\s+enough\\s+(?:coverage|protection|limits?)|has\\s+(?:plenty|enough|ample)\\s+(?:of\\s+)?(?:coverage|protection))\\b" +
   ")";

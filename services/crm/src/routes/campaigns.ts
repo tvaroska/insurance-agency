@@ -8,6 +8,7 @@ import {
   conflictError,
   validationError,
   checkRequired,
+  checkNonSentinelClientId,
   checkEnum,
   checkMaxLength,
   throwIfErrors,
@@ -79,6 +80,7 @@ campaignsRouter.post(
     // Validate required fields
     throwIfErrors([
       checkRequired("client_id", body.client_id),
+      checkNonSentinelClientId("client_id", body.client_id),
       body.trigger_reason !== undefined && body.trigger_reason !== null
         ? checkMaxLength("trigger_reason", body.trigger_reason, 500)
         : null,

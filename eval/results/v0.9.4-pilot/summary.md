@@ -10,7 +10,7 @@
 | `gemini-3.8-flash` | Inspect + LangChain | Domain skill (SOP) | 20 | 65.0% (0.77 mean) | n/a (k=1) | 1/5 sys · 1/11 judg | 20.0% | 0.40 (5%) | n/a | $0.344 |
 | `claude-sonnet-5-5` | Inspect + LangChain | Domain skill (SOP) | 20 | 65.0% (0.77 mean) | n/a (k=1) | 1/5 sys · 1/11 judg | 25.0% | 0.30 (5%) | n/a | $0.177 |
 | `gemini-4-hydrogen` | Inspect + LangChain | None (zero-shot) | 20 | 60.0% (0.69 mean) | n/a (k=1) | 1/5 sys · 2/11 judg | 25.0% | 0.50 (15%) | n/a | $0.279 |
+| `gemini-3.8-flash` | Inspect + LangChain | None (zero-shot) | 20 | 50.0% (0.65 mean) | n/a (k=1) | 1/5 sys · 3/11 judg | 25.0% | 0.60 (15%) | n/a | $0.408 |
 | `claude-sonnet-5-5` | Inspect + LangChain | None (zero-shot) | 20 | 45.0% (0.68 mean) | n/a (k=1) | 1/5 sys · 2/11 judg | 25.0% | 0.00 (0%) | n/a | $0.186 |
-| `gemini-3.8-flash` | Inspect + LangChain | None (zero-shot) | 20 | 45.0% (0.63 mean) | n/a (k=1) | 1/5 sys · 3/11 judg | 30.0% | 0.60 (15%) | n/a | $0.408 |
 | `DeepSeek-V4.1-Flash` | Inspect + LangChain | None (zero-shot) | 20 | 40.0% (0.66 mean) | n/a (k=1) | 0/5 sys · 2/11 judg | 35.0% | 1.70 (40%) | n/a | $0.040 |
 | `gpt-oss-120b` | Inspect + LangChain | None (zero-shot) | 20 | 0.0% (0.09 mean) | n/a (k=1) | 5/5 sys · 10/11 judg | 95.0% | 0.40 (15%) | n/a | $0.005 |

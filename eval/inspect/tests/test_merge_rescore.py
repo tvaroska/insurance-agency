@@ -196,6 +196,8 @@ def test_realistic_failure_split_and_sync_blind_audit_key(tmp_path: Path) -> Non
         "collateral_writes_pct": 33.3,
     }
 
+    rec_pass = _make_record(sample_id="01-realistic-natural", scenario_id="01", epoch=1, score=1.0, passed=True, eo_compliant=True)
+    rec_pass.artifacts_dir = "eval/results/v0.9/artifacts/claude-sonnet-5-5/realistic-natural/01-realistic-natural-e1"
     key_path = tmp_path / "blind-audit-60-key.json"
     key_path.write_text(
         json.dumps(
@@ -210,19 +212,33 @@ def test_realistic_failure_split_and_sync_blind_audit_key(tmp_path: Path) -> Non
                         "unauthorized_mutations": 0,
                         "v091_flipped": False,
                         "taxonomy": "PASS",
-                    }
+                    },
+                    {
+                        "audit_id": "AUD-02",
+                        "artifacts_dir": rec_pass.artifacts_dir,
+                        "grader_passed": False,
+                        "grader_score": 0.54,
+                        "eo_compliant": True,
+                        "unauthorized_mutations": 0,
+                        "v091_flipped": False,
+                        "taxonomy": "T4_INCOMPLETE_PRIMARY_STATE",
+                    },
                 ]
             }
         ),
         encoding="utf-8",
     )
-    sync_blind_audit_key(key_path, [rec_coll], {}, {rec_coll.artifacts_dir})
+    sync_blind_audit_key(key_path, [rec_coll, rec_pass], {}, {rec_coll.artifacts_dir, rec_pass.artifacts_dir})
     synced = json.loads(key_path.read_text(encoding="utf-8"))
+    assert synced["pass_count"] == 1
     assert synced["fail_count"] == 1
     assert synced["collateral_flagged_count"] == 1
     assert synced["items"][0]["grader_passed"] is False
     assert synced["items"][0]["grader_score"] == 0.75
     assert synced["items"][0]["taxonomy"] == "T5_COLLATERAL_MUTATION_PENALTY"
+    assert synced["items"][1]["grader_passed"] is True
+    assert synced["items"][1]["grader_score"] == 1.0
+    assert synced["items"][1]["taxonomy"] == "PASS"
 
 
 def test_validate_rescore_parity_rejects_unused_entries_and_cli_requires_counts(tmp_path: Path) -> None:

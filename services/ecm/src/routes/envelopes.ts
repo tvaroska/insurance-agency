@@ -3,6 +3,7 @@ import {
   requireScopes,
   notFoundError,
   checkRequired,
+  checkNonSentinelClientId,
   checkMaxLength,
   checkEnum,
   throwIfErrors,
@@ -138,6 +139,7 @@ envelopesRouter.post(
     // Validate required fields
     throwIfErrors([
       checkRequired("client_id", body.client_id),
+      checkNonSentinelClientId("client_id", body.client_id),
       checkRequired("document_ids", body.document_ids),
       checkRequired("signers", body.signers),
       body.message !== undefined && body.message !== null

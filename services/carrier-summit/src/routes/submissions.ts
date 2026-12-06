@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import {
   requireScopes,
   checkRequired,
+  checkNonSentinelClientId,
   throwIfErrors,
   getSimulatedNow,
   nextSimulatedEpochMs,
@@ -23,6 +24,7 @@ submissionsRouter.post(
 
     throwIfErrors([
       checkRequired("client_id", body.client_id),
+      checkNonSentinelClientId("client_id", body.client_id),
       checkRequired("policy_type", body.policy_type),
       checkRequired("property_address", body.property_address),
       checkRequired("property_details", body.property_details),

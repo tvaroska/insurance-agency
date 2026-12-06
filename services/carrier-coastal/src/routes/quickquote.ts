@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import {
   requireScopes,
   checkRequired,
+  checkNonSentinelClientId,
   throwIfErrors,
   getSimulatedNow,
   nextSimulatedEpochMs,
@@ -84,6 +85,7 @@ quickQuoteRouter.post(
     throwIfErrors([
       checkRequired("vin", body.vin),
       checkRequired("client_id", body.client_id),
+      checkNonSentinelClientId("client_id", body.client_id),
       checkRequired("driver_name", body.driver_name),
     ]);
 

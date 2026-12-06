@@ -4,6 +4,7 @@ import {
   notFoundError,
   conflictError,
   checkRequired,
+  checkNonSentinelClientId,
   throwIfErrors,
   validateStateMinimums,
   eoFirewallError,
@@ -71,6 +72,7 @@ quotesRouter.post(
     if (!body.quote_id) {
       throwIfErrors([
         checkRequired("client_id", body.client_id),
+        checkNonSentinelClientId("client_id", body.client_id),
         checkRequired("policy_type", body.policy_type),
         checkRequired("effective_date", body.effective_date),
       ]);

@@ -10,8 +10,8 @@ import {
   checkRequired,
   checkEnum,
   checkMaxLength,
+  checkUsStateCode,
   throwIfErrors,
-  checkFormat,
   getSimulatedNow,
   simRandomId,
   type AuthVariables,
@@ -96,19 +96,8 @@ clientsRouter.post("/", requireScopes("ams:clients:write"), async (c) => {
   // Validate required fields
   const addr = body.address;
   const addrStateError =
-    addr && typeof addr === "object" && !Array.isArray(addr) && addr.state !== undefined && addr.state !== null
-      ? typeof addr.state !== "string"
-        ? {
-            field: "address.state",
-            message: "address.state must be a 2-letter uppercase US state code.",
-            code: "invalid_format" as const,
-          }
-        : checkFormat(
-            "address.state",
-            addr.state,
-            /^[A-Z]{2}$/,
-            "address.state must be a 2-letter uppercase US state code.",
-          )
+    addr && typeof addr === "object" && !Array.isArray(addr)
+      ? checkUsStateCode("address.state", addr.state)
       : null;
 
   throwIfErrors([
@@ -198,23 +187,8 @@ clientsRouter.patch("/:id", requireScopes("ams:clients:write"), async (c) => {
   // Validate provided fields
   const patchAddr = body.address;
   const patchAddrStateError =
-    patchAddr &&
-    typeof patchAddr === "object" &&
-    !Array.isArray(patchAddr) &&
-    patchAddr.state !== undefined &&
-    patchAddr.state !== null
-      ? typeof patchAddr.state !== "string"
-        ? {
-            field: "address.state",
-            message: "address.state must be a 2-letter uppercase US state code.",
-            code: "invalid_format" as const,
-          }
-        : checkFormat(
-            "address.state",
-            patchAddr.state,
-            /^[A-Z]{2}$/,
-            "address.state must be a 2-letter uppercase US state code.",
-          )
+    patchAddr && typeof patchAddr === "object" && !Array.isArray(patchAddr)
+      ? checkUsStateCode("address.state", patchAddr.state)
       : null;
 
   throwIfErrors([
