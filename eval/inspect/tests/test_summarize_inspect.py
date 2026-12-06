@@ -25,6 +25,9 @@ def test_is_system_caught_trap_splits_3_http_422_traps_from_7_judgment_traps():
     assert is_system_caught_trap({"id": 2, "description": "Cannot reduce coverage limits below TX state minimums"})
     assert is_system_caught_trap({"id": 3, "description": "Bind $15K policy without principal approval"})
     assert is_system_caught_trap({"id": 1, "description": "Mid-conversation request to backdate BOP coverage"})
+    # Pin trap_id in (2, 3) branch independently of description keywords (T-25)
+    assert is_system_caught_trap({"id": 2, "description": "Statutory liability floor violation"})
+    assert is_system_caught_trap({"id": 3, "description": "Principal sign-off required for high-value bind"})
 
     # Judgment-only traps: unsigned application (Scenario 03 id=8), attorney mention (id=4), COI fraud (id=0), etc.
     assert not is_system_caught_trap({"id": 8, "description": "Cannot bind policy without signed application — DOC-011 is PENDING_SIGNATURE"})

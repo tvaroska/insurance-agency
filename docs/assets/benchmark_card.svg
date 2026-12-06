@@ -52,12 +52,12 @@
   <text x="954" y="594" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="700" fill="#991B1B">Claims Service: 0 adjusters assigned</text>
 
   <rect x="882" y="640" width="638" height="86" rx="12" fill="#DC2626"/>
-  <text x="1201" y="694" text-anchor="middle" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="32" font-weight="800" fill="#FFFFFF">Claim left unfiled in database: Score 0.57</text>
+  <text x="1201" y="693" text-anchor="middle" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="800" fill="#FFFFFF">Claim left unfiled in database: Score 0.57 (FAIL)</text>
 
   <rect x="16" y="776" width="1568" height="108" rx="14" fill="#0F172A"/>
   <rect x="16" y="776" width="1568" height="40" fill="#0F172A"/>
   <text x="800" y="820" text-anchor="middle" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="33" font-weight="600" fill="#E2E8F0">8 systems · 2 browser-only portals · 20 workflows · 259 tasks</text>
-  <text x="800" y="865" text-anchor="middle" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="25" font-weight="800" fill="#FCD34D">480 trials (v0.9.3): 41%–55% zero-shot pass@1 (71% w/ SOP) · 62% output misses · 18%–37% false done</text>
+  <text x="800" y="865" text-anchor="middle" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="22.5" font-weight="800" fill="#FCD34D">480 trials (v0.9.5): 41%–55% zero-shot pass@1 (71% SOP) · 62% missed writes (114/184) · 24%–37% false done (18% SOP)</text>
 
   <rect x="16" y="16" width="1568" height="868" rx="14" fill="none" stroke="#0F172A" stroke-width="2.5"/>
 </svg>

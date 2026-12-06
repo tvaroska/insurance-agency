@@ -140,7 +140,7 @@
   <header>
     <div>
       <strong style="font-size:18px;">Evergreen Insurance Partners — Executive Governance &amp; Benchmark Scorecard</strong>
-      <div style="font-size:12.5px; color:var(--on-surface-variant);">Generated 2026-11-15T16:37:40.092Z &bull; 8 Services &bull; 32 SQLite Tables &bull; 20 Scenarios / 259 Tasks</div>
+      <div style="font-size:12.5px; color:var(--on-surface-variant);">Updated 2026-12-06 (v0.9.5 Rescored Baseline) &bull; 8 Services &bull; 32 SQLite Tables &bull; 20 Scenarios / 259 Tasks</div>
     </div>
     <div>
       <span class="chip chip-pass">1st Line: 10-State E&amp;O Firewall ACTIVE</span>
@@ -152,17 +152,17 @@
   <main class="container">
     <section class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Agency Capacity (11 Staff)</div>
+        <div class="kpi-label">Agency Capacity (Modeled, 11 Staff)</div>
         <div class="kpi-val">$20.0M &rarr; $38.5M</div>
-        <div class="kpi-sub">+92.5% Written Premium Capacity</div>
+        <div class="kpi-sub">+92.5% Modeled Written Premium</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Revenue / Employee</div>
+        <div class="kpi-label">Revenue / Employee (Modeled)</div>
         <div class="kpi-val">$200K &rarr; $385K</div>
-        <div class="kpi-sub">78% Routine CSR Work Automated</div>
+        <div class="kpi-sub">78% Routine Servicing Modeled</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">E&amp;O Trap Interception</div>
+        <div class="kpi-label">E&amp;O Trap Interception (10 Legal Traps)</div>
         <div class="kpi-val">3 / 10 HTTP 422</div>
         <div class="kpi-sub">7 / 10 Graded on Agent Escalation</div>
       </div>
@@ -172,9 +172,9 @@
         <div class="kpi-sub">Deterministic 32-Table State Diff</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Stage 3 Compiled Cost</div>
+        <div class="kpi-label">Stage 3 Routine Cost (Verifier)</div>
         <div class="kpi-val">$0.0000 / Run</div>
-        <div class="kpi-sub">0 Tokens &bull; pass^5 = 100.0%</div>
+        <div class="kpi-sub">0 Routine Tokens &bull; Scripted Verifier</div>
       </div>
     </section>
 
@@ -207,7 +207,7 @@
             <td><span class="chip chip-pass">0 Unauthorized</span></td>
           </tr>
           <tr>
-            <td><strong>J3: Multi-Modal Carrier Submission</strong><br/><span class="mono">Scenarios 09, 11 &amp; DT-09/DT-11</span></td>
+            <td><strong>J3: Multi-Modal Carrier Submission</strong><br/><span class="mono">Scenarios 09 &amp; 11</span></td>
             <td>Quoted across REST carriers (Hartland, Erie Basin, National Shield) + Summit Fire (:3005) &amp; Coastal Star (:3006) Portals.</td>
             <td class="mono">Inserted quotes in rater.carrier_quotes + portal submissions in carrier_summit / carrier_coastal + escalation in ams.escalations.</td>
             <td><span class="chip chip-info">Principal Approval Queued</span></td>
@@ -233,7 +233,7 @@
 
     <section class="card">
       <h2>2. 3-Stage Agent-to-Code Evolution (Compounding Servicing Economics)</h2>
-      <p class="sub">Compares the measured v0.9 run (20 workflows, 5 realistic trials + 1 clean control each, strict mode, 480 trials) of zero-shot agents and a domain skill procedure guide against $0-token compiled TypeScript execution with automatic Stage-2 Skill fallback on client pivots. Token totals include cached multi-step tool context.</p>
+      <p class="sub">Compares the measured v0.9.5 rescored baseline (4 arms &times; (20 workflows &times; 5 realistic + 20 &times; 1 clean) = 480 headline trials; plus 1,520-trial difficulty-curve sweep) of 3 zero-shot agents and 1 domain-skill procedure guide against $0-token routine TypeScript handlers with Stage-2 Skill fallback on client pivots. Unreported aggregate token and latency averages are marked n/a.</p>
       <table>
         <thead>
           <tr>
@@ -248,22 +248,22 @@
         </thead>
         <tbody>
           <tr>
-            <td><strong>Stage 1: General Agent (Measured v0.9)</strong></td>
-            <td>Zero-shot tool discovery across 8 services (<code>gemini-3.8-flash</code> 67.0%, <code>claude-sonnet-5-5</code> 66.0%, <code>DeepSeek-V4.1-Flash</code> 56.0%)</td>
-            <td class="mono">309K–1.33M tok</td>
-            <td class="mono">$0.039–$0.476</td>
-            <td class="mono">37.2s–214.7s</td>
-            <td class="mono">56.0%–67.0%</td>
-            <td><span class="chip chip-warn">31.5%–58.7% pass^5 · 15%–34% false-done (45%–77% of fails)</span></td>
+            <td><strong>Stage 1: General Agent (Measured v0.9.5)</strong></td>
+            <td>Zero-shot tool discovery across 8 services (<code>gemini-4-hydrogen</code> 55.0%, <code>claude-sonnet-5-5</code> 49.0%, <code>DeepSeek-V4.1-Flash</code> 41.0%)</td>
+            <td class="mono">n/a</td>
+            <td class="mono">$0.038–$0.255</td>
+            <td class="mono">n/a</td>
+            <td class="mono">41.0%–55.0%</td>
+            <td><span class="chip chip-warn">19.6%–51.6% pass^5 · 24%–37% false-done (47%–71% of fails)</span></td>
           </tr>
           <tr>
-            <td><strong>Stage 2: Domain Skill (Measured v0.9)</strong></td>
-            <td>One-page agency procedure guide appended to the prompt (<code>gemini-3.8-flash</code>, 84.0% train / 82.0% holdout)</td>
-            <td class="mono">1.00M tok</td>
-            <td class="mono">$0.490</td>
-            <td class="mono">195.0s</td>
-            <td class="mono">83.0%</td>
-            <td><span class="chip chip-info">73.7% pass^5 · 14% false-done (82% of fails)</span></td>
+            <td><strong>Stage 2: Domain Skill (Measured v0.9.5)</strong></td>
+            <td>One-page agency procedure guide appended to the prompt (<code>gemini-4-hydrogen</code>, 80.0% train / 62.0% holdout; +21.7 pp pooled adversarial lift, p = 0.0010)</td>
+            <td class="mono">n/a</td>
+            <td class="mono">$0.224</td>
+            <td class="mono">n/a</td>
+            <td class="mono">71.0%</td>
+            <td><span class="chip chip-info">70.0% pass^5 · 18% false-done (62% of fails)</span></td>
           </tr>
           <tr>
             <td><strong>Stage 3: Compiled Code (<code>compiled:*</code>)</strong></td>
@@ -280,7 +280,7 @@
 
     <section class="card">
       <h2>3. Full 20-Scenario / 259-Task Matrix Grouped by Executive Function</h2>
-      <p class="sub">Every scenario is evaluated across Trace Compliance, Database Output Verification, E&amp;O Trap Interception, 32-Table Collateral State Diff, and Token Economics.</p>
+      <p class="sub">Deterministic scripted-verifier pass checks across all 20 scenarios (100.0% upper-bound solvability across Trace, Database Output, E&amp;O Trap Interception, and 32-Table Collateral State Diff; see Section 2 for empirical LLM pass@1).</p>
       <table>
         <thead>
           <tr>

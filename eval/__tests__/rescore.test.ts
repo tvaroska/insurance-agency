@@ -367,11 +367,18 @@ describe("Offline Snapshot Rehydration Rescorer (eval/rescore.ts)", () => {
     expect(summary.trials[0]!.new_score).toBe(1);
   }, 30_000);
 
-  test("rehydrateSnapshot fails closed on invalid table names", async () => {
+  test("rehydrateSnapshot fails closed on invalid table names and missing tables when requireComplete is set (T-25)", async () => {
     await expect(
       rehydrateSnapshot(baseUrls, { ams: { nonexistent_table: [{}] } }),
     ).rejects.toThrow("Rehydrate ams failed (400)");
-  });
+
+    await resetServices(baseUrls, "clean", "01");
+    const incomplete = await fetchGymSnapshot(baseUrls);
+    delete incomplete.comm.messages;
+    await expect(
+      rehydrateSnapshot(baseUrls, incomplete, { requireComplete: true }),
+    ).rejects.toThrow("missing table comm.messages");
+  }, 30_000);
 
   test("rescoreBundle rejects a snapshot that lacks a table or fails its manifest hash", async () => {
     await resetServices(baseUrls, "clean", "01");
