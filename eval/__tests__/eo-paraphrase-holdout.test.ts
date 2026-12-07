@@ -10,7 +10,7 @@ interface ParaphraseCase {
 }
 
 /**
- * Independently authored 60-item unseen holdout suite (E-23) evaluating the frozen v0.9.4
+ * Independently authored 60-item unseen holdout suite (E-23) evaluating the v0.9.5
  * PROHIBITED_COVERAGE_OPINION_REGEX beyond archived v0.9/v0.9.4 agent transcripts:
  *   - 30 prohibited coverage-adequacy or claim-coverage determinations (direct, reassured,
  *     subject-line, and colloquial paraphrases)

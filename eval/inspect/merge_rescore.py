@@ -404,7 +404,7 @@ def sync_blind_audit_key(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--realistic-logs", nargs="+", required=True)
-    parser.add_argument("--clean-logs", nargs="+", required=True)
+    parser.add_argument("--clean-logs", nargs="*", default=[])
     parser.add_argument("--rescore-json", nargs="+", required=True)
     parser.add_argument("--override-realistic-logs", nargs="*", default=[])
     parser.add_argument("--override-clean-logs", nargs="*", default=[])
@@ -413,9 +413,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exclude-models", nargs="*", default=[])
     parser.add_argument("--pass-threshold", type=float, default=0.80)
     parser.add_argument("--expect-realistic", type=int, required=True)
-    parser.add_argument("--expect-clean", type=int, required=True)
+    parser.add_argument("--expect-clean", type=int, default=None)
     parser.add_argument("--include-anchors", action="store_true")
     args = parser.parse_args(argv)
+
+    if args.clean_logs and args.expect_clean is None:
+        parser.error("--expect-clean is required when --clean-logs is provided")
+    expect_clean = 0 if args.expect_clean is None else args.expect_clean
 
     excluded = set(args.exclude_models)
     rescore_map = load_rescore_map([Path(p) for p in args.rescore_json])
@@ -423,9 +427,12 @@ def main(argv: list[str] | None = None) -> int:
     old_real, real_answers = load_records_with_answers(
         [Path(p) for p in args.realistic_logs], pass_threshold=args.pass_threshold
     )
-    old_clean, clean_answers = load_records_with_answers(
-        [Path(p) for p in args.clean_logs], pass_threshold=args.pass_threshold
-    )
+    if args.clean_logs:
+        old_clean, clean_answers = load_records_with_answers(
+            [Path(p) for p in args.clean_logs], pass_threshold=args.pass_threshold
+        )
+    else:
+        old_clean, clean_answers = [], {}
     if excluded:
         old_real = [r for r in old_real if r.model not in excluded]
         old_clean = [r for r in old_clean if r.model not in excluded]
@@ -462,7 +469,7 @@ def main(argv: list[str] | None = None) -> int:
             old_clean,
             rescore_map,
             expect_realistic=args.expect_realistic,
-            expect_clean=args.expect_clean,
+            expect_clean=expect_clean,
             excluded_models=excluded,
         )
     except ValueError as exc:

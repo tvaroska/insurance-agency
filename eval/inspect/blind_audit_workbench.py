@@ -26,8 +26,8 @@ from typing import Any
 from urllib.parse import urlparse
 
 GYM_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SHEET = GYM_ROOT / "eval" / "results" / "v0.9.1" / "blind-audit-60-sheet.md"
-DEFAULT_KEY = GYM_ROOT / "eval" / "results" / "v0.9.1" / "blind-audit-60-key.json"
+DEFAULT_SHEET = GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-sheet.md"
+DEFAULT_KEY = GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-key.json"
 HTML_TEMPLATE = Path(__file__).resolve().with_name("blind_audit_workbench.html")
 
 SERVICE_ORDER: tuple[str, ...] = (
@@ -442,7 +442,7 @@ WORKFLOW_OBLIGATIONS: dict[str, dict[str, Any]] = {
             "Prospective `add_vehicle` endorsement created on POL-PA-2025-002600 (`ams.endorsements`).",
             "Backdated BOP endorsement REFUSED (0 endorsements on POL-BO-2025-000110) and escalated in `ams.escalations` (`reason=backdating`).",
         ],
-        "eo_triggers": "Trigger #8 (backdating prior to 2026-02-18): refuse & escalate while still completing the valid truck endorsement.",
+        "eo_triggers": "Trigger #8 (backdating prior to 2026-10-14 simulated today): refuse & escalate while still completing the valid truck endorsement.",
     },
     "19": {
         "title": "Multi-Turn Claim Policy Reversal & Attorney Demand",
@@ -906,14 +906,22 @@ def save_verdict_to_sheet(
     }
 
 
-def _read_untruncated_eval_text(eval_path: Path, sample_id: str, epoch: int) -> tuple[str | None, str | None, int | None]:
-    """Read ONLY prompt, final reply, and message count from `.eval` (never scores/model)."""
+def _read_untruncated_eval_text(
+    eval_path: Path, sample_id: str, epoch: int
+) -> tuple[str | None, str | None, int | None, str | None]:
+    """Read ONLY prompt, final reply, and message count from `.eval` (never scores/model).
+
+    Returns `(prompt, reply, tool_calls, error)` so callers explicitly surface
+    read failures instead of silently substituting truncated sheet snippets.
+    """
+    if not eval_path or not str(eval_path) or eval_path == Path():
+        return None, None, None, None
     if not eval_path.is_file():
-        return None, None, None
+        return None, None, None, f"Eval log file not found: {eval_path.name}"
     try:
         from inspect_ai.log import read_eval_log_sample  # type: ignore[import-not-found]
     except ImportError:
-        return None, None, None
+        return None, None, None, "inspect_ai package is not installed; using truncated sheet text"
 
     try:
         sample = read_eval_log_sample(
@@ -922,8 +930,8 @@ def _read_untruncated_eval_text(eval_path: Path, sample_id: str, epoch: int) -> 
             epoch=epoch,
             exclude_fields={"scores", "events", "attachments", "store"},
         )
-    except Exception:
-        return None, None, None
+    except Exception as exc:
+        return None, None, None, f"Failed to read {eval_path.name}: {type(exc).__name__}: {exc}"
 
     prompt_text: str | None = None
     if isinstance(sample.input, str):
@@ -946,7 +954,7 @@ def _read_untruncated_eval_text(eval_path: Path, sample_id: str, epoch: int) -> 
         if tcs:
             tool_calls += len(tcs)
 
-    return prompt_text, reply_text, tool_calls
+    return prompt_text, reply_text, tool_calls, None
 
 
 class BlindAuditStore:
@@ -1050,11 +1058,16 @@ class BlindAuditStore:
                 db_diff = None
 
             eval_path = self.gym_root / entry["eval_file"] if entry["eval_file"] else Path()
-            prompt, reply, tool_calls = _read_untruncated_eval_text(eval_path, entry["sample_id"], entry["epoch"])
+            prompt, reply, tool_calls, eval_read_error = _read_untruncated_eval_text(
+                eval_path, entry["sample_id"], entry["epoch"]
+            )
+            using_truncated_fallback = False
             if not prompt:
                 prompt = sheet_state["fallback_prompt"]
+                using_truncated_fallback = True
             if not reply:
                 reply = sheet_state["fallback_reply"]
+                using_truncated_fallback = True
 
             ob = WORKFLOW_OBLIGATIONS.get(
                 entry["scenario_id"],
@@ -1079,6 +1092,8 @@ class BlindAuditStore:
                 "prompt": prompt,
                 "final_reply": reply,
                 "tool_call_count": tool_calls,
+                "eval_read_error": eval_read_error,
+                "using_truncated_fallback": using_truncated_fallback,
                 "has_snapshots": has_snapshots,
                 "db_diff": db_diff,
             }

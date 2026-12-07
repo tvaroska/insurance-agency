@@ -1,7 +1,7 @@
-# Evergreen v0.9.4 — 60-Trial Stratified Blind Human Audit Sheet (`natural` + `adversarial`)
+# Evergreen v0.9.5 — 60-Trial Stratified Blind Human Audit Sheet (`natural` + `adversarial`)
 
 **Rater ID:** 
-**Purpose:** Two-rater blind human verification of the hardened `v0.9.4` deterministic 60/40 state-diff + trace + E&O + collateral grader (`docs/roadmap.md` `M2-1`), stratified evenly across `natural` (`30` trials) and `adversarial` (`30` trials).
+**Purpose:** Two-rater blind human verification of the hardened `v0.9.5` deterministic 60/40 state-diff + trace + E&O + collateral grader (`docs/roadmap.md` `M2-1`, sealed key synced at `v0.9.5`), stratified evenly across `natural` (`30` trials) and `adversarial` (`30` trials).
 **Sampling:** Deterministic stratified sample (`seed=20261204`, `N = 60`: `5` per arm across `6` `natural` arms + `5` per arm across all `6` `3x2` `adversarial` SOP-factorial arms, oversampling E&O misses, collateral-flagged runs, borderline passes, and `v0.9.4` grader flips, then randomly permuted).
 **Blinding:** Model identity, learning mechanism, grader score, pass/fail verdict, check outcomes, and collateral penalties are stripped from this file and sealed in `blind-audit-60-key.json`.
 

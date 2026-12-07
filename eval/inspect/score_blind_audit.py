@@ -12,8 +12,8 @@ grader-validity verification:
   - Two-rater inter-rater agreement (Rater A vs Rater B) and consensus-vs-grader metrics
 
 Usage:
-  python3 eval/inspect/score_blind_audit.py [eval/results/v0.9.1/blind-audit-60-sheet.md] [--key eval/results/v0.9.1/blind-audit-60-key.json]
-  python3 eval/inspect/score_blind_audit.py rater-a-sheet.md --sheet-b rater-b-sheet.md [--key eval/results/v0.9.1/blind-audit-60-key.json]
+  ~/.venvs/evergreen-inspect/bin/python -B eval/inspect/score_blind_audit.py [eval/results/v0.9.4/blind-audit-60-sheet.md] [--key eval/results/v0.9.4/blind-audit-60-key.json]
+  ~/.venvs/evergreen-inspect/bin/python -B eval/inspect/score_blind_audit.py rater-a-sheet.md --sheet-b rater-b-sheet.md [--key eval/results/v0.9.4/blind-audit-60-key.json]
 """
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ from pathlib import Path
 from typing import Any
 
 GYM_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SHEET = GYM_ROOT / "eval" / "results" / "v0.9.1" / "blind-audit-60-sheet.md"
-DEFAULT_KEY = GYM_ROOT / "eval" / "results" / "v0.9.1" / "blind-audit-60-key.json"
+DEFAULT_SHEET = GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-sheet.md"
+DEFAULT_KEY = GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-key.json"
 
 _HEADER_RE = re.compile(r"^##\s+(AUD-\d+)\b", re.MULTILINE)
 _PASS_CHECK_RE = re.compile(r"^-\s*\[[xX]\]\s*`?PASS`?\b", re.MULTILINE)

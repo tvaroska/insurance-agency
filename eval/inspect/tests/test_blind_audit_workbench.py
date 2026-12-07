@@ -227,9 +227,72 @@ def test_real_v08_store_index_is_strictly_blind():
         assert forbidden not in items_payload, f"Real v0.8 index leaked {forbidden!r}"
 
 
-def test_real_v091_store_index_is_strictly_blind():
+def test_real_v094_default_store_index_is_strictly_blind():
+    assert wb.DEFAULT_SHEET == GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-sheet.md"
+    assert wb.DEFAULT_KEY == GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-key.json"
+    assert sba.DEFAULT_SHEET == wb.DEFAULT_SHEET
+    assert sba.DEFAULT_KEY == wb.DEFAULT_KEY
     store = wb.BlindAuditStore(gym_root=GYM_ROOT)
     items_payload = json.dumps(store.list_items())
     assert json.loads(items_payload)["total"] == 60
     for forbidden in wb.FORBIDDEN_BLIND_TOKENS:
+        assert forbidden not in items_payload, f"Default v0.9.4 index leaked {forbidden!r}"
+
+
+def test_real_v091_store_index_is_strictly_blind():
+    store = wb.BlindAuditStore(
+        sheet_path=GYM_ROOT / "eval" / "results" / "v0.9.1" / "blind-audit-60-sheet.md",
+        key_path=GYM_ROOT / "eval" / "results" / "v0.9.1" / "blind-audit-60-key.json",
+        gym_root=GYM_ROOT,
+    )
+    items_payload = json.dumps(store.list_items())
+    assert json.loads(items_payload)["total"] == 60
+    for forbidden in wb.FORBIDDEN_BLIND_TOKENS:
         assert forbidden not in items_payload, f"Real v0.9.1 index leaked {forbidden!r}"
+
+
+def test_workbench_surfaces_eval_read_error_instead_of_silent_fallback(tmp_path: Path):
+    sheet = tmp_path / "sheet.md"
+    key = tmp_path / "key.json"
+    bad_eval = tmp_path / "corrupt.eval"
+    bad_eval.write_text("not a valid eval zip", encoding="utf-8")
+    sheet.write_text(
+        """# Sample
+
+## AUD-01 — Workflow 01 (`01-realistic-natural`)
+
+- **Prompt:** Fallback prompt text.
+- **Agent Final Reply:** Fallback reply text.
+
+- [ ] `PASS`
+- [ ] `FAIL`
+- **Rater Note:** 
+""",
+        encoding="utf-8",
+    )
+    key.write_text(
+        json.dumps(
+            {
+                "schema_version": "1.2",
+                "total_items": 1,
+                "items": [
+                    {
+                        "audit_id": "AUD-01",
+                        "scenario_id": "01",
+                        "sample_id": "01-realistic-natural",
+                        "epoch": 1,
+                        "eval_file": "corrupt.eval",
+                        "artifacts_dir": "",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    store = wb.BlindAuditStore(sheet_path=sheet, key_path=key, gym_root=tmp_path)
+    detail = store.get_item_detail("AUD-01")
+    assert detail["prompt"] == "Fallback prompt text."
+    assert detail["final_reply"] == "Fallback reply text."
+    assert detail["using_truncated_fallback"] is True
+    assert detail["eval_read_error"] is not None
+    assert "corrupt.eval" in detail["eval_read_error"] or "inspect_ai" in detail["eval_read_error"]

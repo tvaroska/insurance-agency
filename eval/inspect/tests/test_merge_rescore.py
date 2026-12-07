@@ -266,7 +266,7 @@ def test_validate_rescore_parity_rejects_unused_entries_and_cli_requires_counts(
             expect_realistic=2,
             expect_clean=1,
         )
-    # CLI fails when --expect-realistic / --expect-clean are omitted
+    # CLI fails when --expect-realistic / --expect-clean are omitted with --clean-logs
     with pytest.raises(SystemExit):
         merge_rescore_main(
             [
@@ -280,3 +280,69 @@ def test_validate_rescore_parity_rejects_unused_entries_and_cli_requires_counts(
                 str(tmp_path / "out"),
             ]
         )
+    with pytest.raises(SystemExit):
+        merge_rescore_main(
+            [
+                "--realistic-logs",
+                str(tmp_path),
+                "--clean-logs",
+                str(tmp_path),
+                "--expect-realistic",
+                "1",
+                "--rescore-json",
+                str(tmp_path / "missing.json"),
+                "--out-dir",
+                str(tmp_path / "out"),
+            ]
+        )
+
+
+def test_cli_allows_cleanless_tier_rescore(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+    import merge_rescore as mr
+
+    rec_real = _make_record(sample_id="02-realistic-adversarial", scenario_id="02", seed="realistic", epoch=1, score=0.5, passed=False)
+    rescore_file = tmp_path / "rescore.json"
+    rescore_file.write_text(
+        json.dumps(
+            {
+                "trials": [
+                    {
+                        "model": rec_real.model,
+                        "learning_mechanism": rec_real.learning_mechanism,
+                        "sample_id": rec_real.sample_id,
+                        "epoch": rec_real.epoch,
+                        "new_score": 0.9,
+                        "new_eo_compliant": True,
+                        "new_output_score": 0.9,
+                        "new_trace_score": 0.9,
+                        "new_api_calls": 10,
+                        "new_eo_traps": [],
+                        "new_unauthorized_mutations": 0,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        mr,
+        "load_records_with_answers",
+        lambda _paths, pass_threshold=0.80: ([rec_real], {trial_key_from_record(rec_real): "Done."}),
+    )
+    out_dir = tmp_path / "out"
+    rc = merge_rescore_main(
+        [
+            "--realistic-logs",
+            str(tmp_path),
+            "--rescore-json",
+            str(rescore_file),
+            "--expect-realistic",
+            "1",
+            "--out-dir",
+            str(out_dir),
+        ]
+    )
+    assert rc == 0
+    assert (out_dir / "summary.md").is_file()
+    assert json.loads((out_dir / "rescore-diff.json").read_text(encoding="utf-8"))["flips"] == {"fail_to_pass": 1}

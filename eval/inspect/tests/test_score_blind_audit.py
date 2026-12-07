@@ -136,8 +136,6 @@ def test_committed_v091_blind_audit_sheet_is_strictly_blind_and_matches_sealed_k
     sheet_path = v091_dir / "blind-audit-60-sheet.md"
     key_path = v091_dir / "blind-audit-60-key.json"
 
-    assert sba.DEFAULT_SHEET == sheet_path
-    assert sba.DEFAULT_KEY == key_path
     assert sheet_path.is_file()
     assert key_path.is_file()
 
@@ -390,6 +388,8 @@ def test_committed_v094_stratified_blind_audit_kit_is_strictly_blind_and_workben
     sheet_path = v094_dir / "blind-audit-60-sheet.md"
     key_path = v094_dir / "blind-audit-60-key.json"
 
+    assert sba.DEFAULT_SHEET == sheet_path
+    assert sba.DEFAULT_KEY == key_path
     assert sheet_path.is_file()
     assert key_path.is_file()
 
