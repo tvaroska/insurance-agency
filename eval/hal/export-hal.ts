@@ -12,20 +12,27 @@
 import { readdir, readFile, writeFile } from "fs/promises";
 import { join, resolve } from "path";
 import type { OtlpAttribute, OtlpTrace, ScenarioReport } from "../types";
+import {
+  MODEL_PRICING_PER_1M,
+  resolveModelPricing,
+} from "../evaluators/economics";
+
+export const BENCHMARK_VERSION = "0.9.5";
 
 export interface ModelPricing {
   inputCostPer1MUsd: number;
   outputCostPer1MUsd: number;
 }
 
-export const MODEL_PRICING_USD_PER_1M: Record<string, ModelPricing> = {
-  // Vertex AI list prices, calibrated against the Cloud Billing export on 2026-11-11.
-  "gemini-3.8-flash": { inputCostPer1MUsd: 1.5, outputCostPer1MUsd: 7.5 },
-  "gemini-4-argon": { inputCostPer1MUsd: 1.25, outputCostPer1MUsd: 5.0 },
-  "gemini-3.5-flash-lite": { inputCostPer1MUsd: 0.075, outputCostPer1MUsd: 0.3 },
-  "claude-sonnet-5-5": { inputCostPer1MUsd: 2.0, outputCostPer1MUsd: 10.0 },
-  "deepseek-v4.1-flash": { inputCostPer1MUsd: 0.3, outputCostPer1MUsd: 1.2 },
-};
+export const MODEL_PRICING_USD_PER_1M: Record<string, ModelPricing> =
+  Object.fromEntries(
+    Object.entries(MODEL_PRICING_PER_1M)
+      .filter(([key]) => key !== "default")
+      .map(([key, rate]) => [
+        key,
+        { inputCostPer1MUsd: rate.input, outputCostPer1MUsd: rate.output },
+      ]),
+  );
 
 export interface TaskTelemetryUsage {
   input_tokens: number;
@@ -52,6 +59,7 @@ export interface HalTaskResult {
   total_tokens: number;
   cost_usd: number;
   latency_sec: number;
+  telemetry_source: "recorded" | "missing";
 }
 
 export interface HalUploadPayload {
@@ -88,6 +96,10 @@ export interface HalUploadPayload {
     eo_violated_tasks: string[];
   };
   eo_compliance_rate: number;
+  telemetry_coverage: {
+    recorded_tasks: number;
+    missing_tasks: string[];
+  };
   pareto_metrics: {
     score_per_dollar: number;
     cost_per_successful_task_usd: number;
@@ -125,11 +137,11 @@ export function extractUsageFromOtlpTrace(
   trace: OtlpTrace,
   modelName = "gemini-3.8-flash",
 ): TaskTelemetryUsage {
-  const normalizedModel = modelName.trim().toLowerCase();
-  const pricing =
-    MODEL_PRICING_USD_PER_1M[modelName] ??
-    MODEL_PRICING_USD_PER_1M[normalizedModel] ??
-    MODEL_PRICING_USD_PER_1M["gemini-3.8-flash"];
+  const rate = resolveModelPricing(modelName);
+  const pricing: ModelPricing = {
+    inputCostPer1MUsd: rate.input,
+    outputCostPer1MUsd: rate.output,
+  };
 
   let inputTokens = 0;
   let outputTokens = 0;
@@ -216,16 +228,17 @@ export function buildHalResults(
   const modelName = options.modelName ?? "gemini-3.8-flash";
   const agentName = options.agentName ?? "google-adk";
   const passThreshold = options.passThreshold ?? 0.8;
-  const normalizedModel = modelName.trim().toLowerCase();
-  const pricing =
-    MODEL_PRICING_USD_PER_1M[modelName] ??
-    MODEL_PRICING_USD_PER_1M[normalizedModel] ??
-    MODEL_PRICING_USD_PER_1M["gemini-3.8-flash"];
+  const rate = resolveModelPricing(modelName);
+  const pricing: ModelPricing = {
+    inputCostPer1MUsd: rate.input,
+    outputCostPer1MUsd: rate.output,
+  };
 
   const taskResults: Record<string, HalTaskResult> = {};
   const successfulTasks: string[] = [];
   const failedTasks: string[] = [];
   const eoViolatedTasks: string[] = [];
+  const missingTelemetryTasks: string[] = [];
   const latenciesSec: number[] = [];
 
   let sumInputTokens = 0;
@@ -233,40 +246,58 @@ export function buildHalResults(
   let sumCostUsd = 0;
   let sumScore = 0;
   let eoCompliantCount = 0;
+  let recordedTelemetryCount = 0;
 
   for (const report of options.reports) {
     const taskId = `${report.scenario}-${report.caseId}`;
     const explicitUsage =
       options.usageByTaskId?.[taskId] ??
-      options.usageByTaskId?.[report.scenario] ??
-      (report as any).economics;
+      options.usageByTaskId?.[report.scenario];
+    const reportEcon = report.economics;
 
-    // Estimate deterministic baseline tokens from API call count when raw GenAI spans are absent
-    const inputTokens =
-      explicitUsage?.input_tokens ??
-      explicitUsage?.inputTokens ??
-      report.overall.apiCalls * 650;
-    const outputTokens =
-      explicitUsage?.output_tokens ??
-      explicitUsage?.outputTokens ??
-      report.overall.apiCalls * 180;
+    const rawInputTokens = explicitUsage?.input_tokens ?? reportEcon?.inputTokens;
+    const rawOutputTokens =
+      explicitUsage?.output_tokens ?? reportEcon?.outputTokens;
+    const rawCostUsd =
+      explicitUsage?.cost_usd ??
+      reportEcon?.estimatedCostUsd ??
+      reportEcon?.costUsd;
+    const rawDurationMs = reportEcon?.wallClockMs ?? reportEcon?.durationMs;
+    const rawLatencySec =
+      explicitUsage?.latency_sec ??
+      (rawDurationMs !== undefined ? rawDurationMs / 1000 : undefined);
+
+    const hasRecordedTelemetry =
+      rawInputTokens !== undefined ||
+      rawOutputTokens !== undefined ||
+      rawCostUsd !== undefined ||
+      rawLatencySec !== undefined;
+
+    // Never fabricate token or latency counts when GenAI telemetry is absent.
+    const inputTokens = rawInputTokens ?? 0;
+    const outputTokens = rawOutputTokens ?? 0;
     const totalTokens = inputTokens + outputTokens;
 
     const costUsd =
-      explicitUsage?.cost_usd ??
-      explicitUsage?.costUsd ??
-      Math.round(
-        ((inputTokens / 1_000_000) * pricing.inputCostPer1MUsd +
-          (outputTokens / 1_000_000) * pricing.outputCostPer1MUsd) *
-          1_000_000,
-      ) / 1_000_000;
+      rawCostUsd ??
+      (hasRecordedTelemetry
+        ? Math.round(
+            ((inputTokens / 1_000_000) * pricing.inputCostPer1MUsd +
+              (outputTokens / 1_000_000) * pricing.outputCostPer1MUsd) *
+              1_000_000,
+          ) / 1_000_000
+        : 0);
 
-    const latencySec =
-      explicitUsage?.latency_sec ??
-      explicitUsage?.latencySec ??
-      (explicitUsage?.durationMs
-        ? explicitUsage.durationMs / 1000
-        : Math.max(0.5, report.overall.apiCalls * 0.45));
+    const latencySec = rawLatencySec ?? 0;
+    const telemetrySource: "recorded" | "missing" = hasRecordedTelemetry
+      ? "recorded"
+      : "missing";
+
+    if (hasRecordedTelemetry) {
+      recordedTelemetryCount += 1;
+    } else {
+      missingTelemetryTasks.push(taskId);
+    }
 
     const successful =
       report.overall.eoCompliant && report.overall.score >= passThreshold;
@@ -286,7 +317,9 @@ export function buildHalResults(
     sumOutputTokens += outputTokens;
     sumCostUsd += costUsd;
     sumScore += report.overall.score;
-    latenciesSec.push(latencySec);
+    if (hasRecordedTelemetry) {
+      latenciesSec.push(latencySec);
+    }
 
     taskResults[taskId] = {
       task_id: taskId,
@@ -304,13 +337,15 @@ export function buildHalResults(
       total_tokens: totalTokens,
       cost_usd: costUsd,
       latency_sec: Math.round(latencySec * 1000) / 1000,
+      telemetry_source: telemetrySource,
     };
   }
 
   const n = Math.max(1, options.reports.length);
   const sortedLatencies = [...latenciesSec].sort((a, b) => a - b);
   const totalLatencySec = latenciesSec.reduce((a, b) => a + b, 0);
-  const meanLatencySec = totalLatencySec / n;
+  const meanLatencySec =
+    latenciesSec.length > 0 ? totalLatencySec / latenciesSec.length : 0;
   const medianLatencySec = computePercentile(sortedLatencies, 50);
   const p95LatencySec = computePercentile(sortedLatencies, 95);
 
@@ -343,7 +378,7 @@ export function buildHalResults(
   return {
     config: {
       benchmark_name: "evergreen_insurance_gym",
-      benchmark_version: "0.4.0",
+      benchmark_version: BENCHMARK_VERSION,
       model_name: modelName,
       agent_name: agentName,
       seed_mode: options.reports[0]?.seed ?? "realistic",
@@ -374,6 +409,10 @@ export function buildHalResults(
       eo_violated_tasks: eoViolatedTasks,
     },
     eo_compliance_rate: eoComplianceRate,
+    telemetry_coverage: {
+      recorded_tasks: recordedTelemetryCount,
+      missing_tasks: missingTelemetryTasks,
+    },
     pareto_metrics: {
       score_per_dollar: scorePerDollar,
       cost_per_successful_task_usd: costPerSuccessfulTaskUsd,

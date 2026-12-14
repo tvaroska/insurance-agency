@@ -9,6 +9,7 @@
 
 import type { ScenarioReport } from "../types";
 import {
+  BENCHMARK_VERSION,
   buildHalResults,
   type HalUploadPayload,
   type TaskTelemetryUsage,
@@ -49,7 +50,7 @@ export interface LeaderboardEntry {
 
 export interface ComparativeLeaderboard {
   benchmark: "evergreen_insurance_gym";
-  version: "0.4.0";
+  version: string;
   generated_at: string;
   entries: LeaderboardEntry[];
 }
@@ -145,7 +146,7 @@ export function buildLeaderboard(
 
   return {
     benchmark: "evergreen_insurance_gym",
-    version: "0.4.0",
+    version: BENCHMARK_VERSION,
     generated_at: new Date().toISOString(),
     entries,
   };

@@ -1,12 +1,20 @@
-FROM oven/bun:1 AS base
+FROM oven/bun:1.4.4 AS base
 WORKDIR /app
 
 # Install dependencies
 FROM base AS deps
-COPY package.json bun.lock* ./
+COPY package.json bun.lock ./
 COPY packages/shared/package.json packages/shared/
+COPY services/ams/package.json services/ams/
+COPY services/carrier-coastal/package.json services/carrier-coastal/
+COPY services/carrier-summit/package.json services/carrier-summit/
+COPY services/claims/package.json services/claims/
 COPY services/comm/package.json services/comm/
-RUN bun install
+COPY services/crm/package.json services/crm/
+COPY services/ecm/package.json services/ecm/
+COPY services/rater/package.json services/rater/
+COPY tests/integration/package.json tests/integration/
+RUN bun install --frozen-lockfile
 
 # Build & Runtime
 FROM base AS runner

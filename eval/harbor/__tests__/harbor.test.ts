@@ -59,6 +59,8 @@ describe("Harbor / Terminal-Bench 2.0 Exporter (S2-INTOP-1)", () => {
     expect(py).toContain('"--snapshot-after"');
     expect(py).toContain('"0.80"');
     expect(py).not.toContain("otlp-scenario01.json");
+    expect(py).not.toContain("evergreen-dev-scorer-secret");
+    expect(py).toContain("def _require_scorer_secret()");
     expect(py).toContain("def test_eo_compliance_and_score()");
   });
 
@@ -67,8 +69,13 @@ describe("Harbor / Terminal-Bench 2.0 Exporter (S2-INTOP-1)", () => {
     expect(compose).toContain("include:");
     expect(compose).toContain("../../docker-compose.yml");
     expect(compose).toContain("harbor-snapshot-init:");
+    expect(compose).toContain("image: oven/bun:1.4.4-debian");
+    expect(compose).not.toContain("image: oven/bun:1-debian");
     expect(compose).toContain("SCENARIO_ID=${SCENARIO_ID:-}");
-    expect(compose).toContain("EVERGREEN_SCORER_SECRET=${EVERGREEN_SCORER_SECRET:-evergreen-dev-scorer-secret}");
+    expect(compose).toContain(
+      "EVERGREEN_SCORER_SECRET=${EVERGREEN_SCORER_SECRET:?Set EVERGREEN_SCORER_SECRET before running Harbor compose}",
+    );
+    expect(compose).not.toContain("evergreen-dev-scorer-secret");
     expect(compose).toContain("scenario_id: scenarioId");
     expect(compose).toContain("/workspace/traces/snapshot-before.json");
     expect(compose).toContain("harbor-agent:");

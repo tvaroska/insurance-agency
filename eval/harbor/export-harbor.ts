@@ -227,11 +227,20 @@ def _resolve_gym_root() -> Path:
     return Path(__file__).resolve().parents[5]
 
 
+def _require_scorer_secret() -> str:
+    secret = os.environ.get("EVERGREEN_SCORER_SECRET", "").strip()
+    if not secret:
+        raise RuntimeError(
+            "EVERGREEN_SCORER_SECRET environment variable is required for Harbor verification."
+        )
+    return secret
+
+
 def _scorer_headers() -> dict[str, str]:
-    headers = {"X-Eval-Scorer": "true"}
-    secret = os.environ.get("EVERGREEN_SCORER_SECRET") or "evergreen-dev-scorer-secret"
-    headers["X-Evergreen-Scorer-Secret"] = secret
-    return headers
+    return {
+        "X-Eval-Scorer": "true",
+        "X-Evergreen-Scorer-Secret": _require_scorer_secret(),
+    }
 
 
 def capture_live_snapshot(out_path: Path) -> Path:
@@ -255,7 +264,7 @@ def capture_live_snapshot(out_path: Path) -> Path:
 def _collect_service_trace(gym_root: Path, out_dir: Path) -> Path:
     collected = out_dir / "service-trace.json"
     env = dict(os.environ)
-    env.setdefault("EVERGREEN_SCORER_SECRET", "evergreen-dev-scorer-secret")
+    env["EVERGREEN_SCORER_SECRET"] = _require_scorer_secret()
     collect_cmd = ["bun", "eval/collect-trace.ts", "--out", str(collected)]
     res = subprocess.run(
         collect_cmd,
@@ -382,12 +391,12 @@ include:
 
 services:
   harbor-snapshot-init:
-    image: oven/bun:1-debian
+    image: oven/bun:1.4.4-debian
     network_mode: "host"
     environment:
       - SEED_MODE=\${SEED_MODE:-realistic}
       - SCENARIO_ID=\${SCENARIO_ID:-}
-      - EVERGREEN_SCORER_SECRET=\${EVERGREEN_SCORER_SECRET:-evergreen-dev-scorer-secret}
+      - EVERGREEN_SCORER_SECRET=\${EVERGREEN_SCORER_SECRET:?Set EVERGREEN_SCORER_SECRET before running Harbor compose}
     volumes:
       - harbor-traces:/workspace/traces
     depends_on:
@@ -430,7 +439,7 @@ services:
         await Bun.write("/workspace/traces/snapshot-before.json", JSON.stringify(snap));
 
   harbor-agent:
-    image: oven/bun:1-debian
+    image: oven/bun:1.4.4-debian
     working_dir: /workspace
     network_mode: "host"
     environment:

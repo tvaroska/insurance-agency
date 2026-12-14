@@ -1,18 +1,18 @@
 # Usage:
 #   Build images (once, or after code changes):
 #     docker compose build
-#   Run (seeds DB on first start):
-#     docker compose up                            # realistic (default, adversarial data)
-#     SEED_MODE=clean docker compose up             # clean (no adversarial data)
+#   Run (seeds DB on first start; EVERGREEN_SCORER_SECRET is required):
+#     EVERGREEN_SCORER_SECRET=$(openssl rand -hex 16) docker compose up
+#     SEED_MODE=clean EVERGREEN_SCORER_SECRET=$(openssl rand -hex 16) docker compose up
 #   Reset to seed state:
-#     docker compose down && docker compose up      # containers start fresh, re-seed
+#     docker compose down && EVERGREEN_SCORER_SECRET=$(openssl rand -hex 16) docker compose up
 
 x-service-base: &service-base
   environment: &base-env
     JWT_SECRET: dev-secret
     SEED_MODE: ${SEED_MODE:-realistic}
     MODALITY_MODE: ${MODALITY_MODE:-strict}
-    EVERGREEN_SCORER_SECRET: ${EVERGREEN_SCORER_SECRET:-evergreen-dev-scorer-secret}
+    EVERGREEN_SCORER_SECRET: ${EVERGREEN_SCORER_SECRET:?Set EVERGREEN_SCORER_SECRET before running docker compose}
 
 services:
   ams:

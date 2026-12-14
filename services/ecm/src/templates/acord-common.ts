@@ -1,5 +1,5 @@
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
-import { getSimulatedToday } from "@evergreen/shared";
+import { getSimulatedNow, getSimulatedToday } from "@evergreen/shared";
 
 // ── Constants ────────────────────────────────────────────────────────
 
@@ -39,7 +39,14 @@ export async function createAcordDocument(
   formNumber: string,
   formTitle: string,
 ): Promise<{ doc: PDFDocument; page: PDFPage; fonts: AcordFonts; y: number }> {
-  const doc = await PDFDocument.create();
+  // Disable pdf-lib wall-clock info-dict stamping so generated PDF bytes stay deterministic.
+  const doc = await PDFDocument.create({ updateMetadata: false });
+  const simulatedNow = getSimulatedNow();
+  const pdfLibId = "pdf-lib (https://github.com/Hopding/pdf-lib)";
+  doc.setProducer(pdfLibId);
+  doc.setCreator(pdfLibId);
+  doc.setCreationDate(simulatedNow);
+  doc.setModificationDate(simulatedNow);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const fonts = { regular, bold };

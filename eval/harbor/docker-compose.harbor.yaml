@@ -7,12 +7,12 @@ include:
 
 services:
   harbor-snapshot-init:
-    image: oven/bun:1-debian
+    image: oven/bun:1.4.4-debian
     network_mode: "host"
     environment:
       - SEED_MODE=${SEED_MODE:-realistic}
       - SCENARIO_ID=${SCENARIO_ID:-}
-      - EVERGREEN_SCORER_SECRET=${EVERGREEN_SCORER_SECRET:-evergreen-dev-scorer-secret}
+      - EVERGREEN_SCORER_SECRET=${EVERGREEN_SCORER_SECRET:?Set EVERGREEN_SCORER_SECRET before running Harbor compose}
     volumes:
       - harbor-traces:/workspace/traces
     depends_on:
@@ -55,7 +55,7 @@ services:
         await Bun.write("/workspace/traces/snapshot-before.json", JSON.stringify(snap));
 
   harbor-agent:
-    image: oven/bun:1-debian
+    image: oven/bun:1.4.4-debian
     working_dir: /workspace
     network_mode: "host"
     environment:

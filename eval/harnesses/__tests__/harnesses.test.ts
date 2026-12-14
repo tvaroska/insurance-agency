@@ -165,6 +165,7 @@ describe("Reference Multi-Harness Runner & Leaderboard (S3-HARN-1)", () => {
       },
     ]);
 
+    expect(lb.version).toBe("0.9.5");
     expect(lb.entries[0].harness).toBe("google-adk");
     expect(lb.entries[0].pareto_optimal).toBe(true);
     expect(lb.entries[1].harness).toBe("claude-code");
