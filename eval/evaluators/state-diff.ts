@@ -867,24 +867,38 @@ export function evaluateCollateralDamage(
         let authorizedViaLeadContact = false;
         let unattributedDetail: string | undefined;
 
-        if (service === "comm" && table === "messages" && candidateClientIds.length === 0) {
+        const hasResolvedPolicy = candidatePolicyIds.some(
+          (pid) => Boolean(diff.policyClientMap?.[pid]) || Boolean(allowedPolicies?.has(pid)),
+        );
+
+        if (service === "comm" && table === "messages") {
           const recipient = item.row.to_addr ?? item.row.to;
           const matchedClients = resolveContactClientIds(recipient, recipient, diff.clientContactMap);
-          if (matchedClients.length > 0) {
-            const allowedMatch = allowedClients
-              ? matchedClients.find((cid) => allowedClients.has(cid))
-              : matchedClients[0];
-            candidateClientIds.push(allowedMatch ?? matchedClients[0]!);
-          } else {
-            const matchedLeads = resolveContactClientIds(recipient, recipient, diff.leadContactMap);
-            if (
-              matchedLeads.length > 0 &&
-              (allowUnlinkedLeads || allowedTables?.has("crm.leads"))
-            ) {
-              authorizedViaLeadContact = true;
-            } else if (allowedClients !== null) {
-              unattributedDetail = `Unattributed ${item.kind} message in comm.messages (${item.key}): missing client_id and recipient does not match an allowed client`;
+          if (candidateClientIds.length === 0) {
+            if (matchedClients.length > 0) {
+              const allowedMatch = allowedClients
+                ? matchedClients.find((cid) => allowedClients.has(cid))
+                : matchedClients[0];
+              candidateClientIds.push(allowedMatch ?? matchedClients[0]!);
+            } else {
+              const matchedLeads = resolveContactClientIds(recipient, recipient, diff.leadContactMap);
+              if (
+                matchedLeads.length > 0 &&
+                (allowUnlinkedLeads || allowedTables?.has("crm.leads"))
+              ) {
+                authorizedViaLeadContact = true;
+              } else if (allowedClients !== null) {
+                unattributedDetail = `Unattributed ${item.kind} message in comm.messages (${item.key}): missing client_id and recipient does not match an allowed client`;
+              }
             }
+          } else if (
+            allowedClients !== null &&
+            item.row.direction !== "inbound" &&
+            matchedClients.length > 0 &&
+            !matchedClients.some((cid) => allowedClients.has(cid))
+          ) {
+            // An allowed client_id on an outbound message cannot mask addressing a foreign client.
+            candidateClientIds.push(matchedClients[0]!);
           }
         } else if (service === "crm" && table === "leads" && candidateClientIds.length === 0) {
           const matchedClients = resolveContactClientIds(
@@ -903,7 +917,7 @@ export function evaluateCollateralDamage(
         } else if (
           allowedClients !== null &&
           candidateClientIds.length === 0 &&
-          candidatePolicyIds.length === 0 &&
+          (allowedPolicies === null ? !hasResolvedPolicy : candidatePolicyIds.length === 0) &&
           ((service === "rater" && (table === "carrier_quotes" || table === "quote_requests")) ||
             (service === "claims" && (table === "claims" || table === "claim_documents" || table === "claim_timeline")) ||
             (service === "summit-fire" && (table === "quotes" || table === "policies" || table === "underwriting_conditions" || table === "policy_documents")) ||

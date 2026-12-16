@@ -1147,6 +1147,138 @@ describe("E-18 / A-22: child FK attribution, static tables, unlinked tasks, and 
     }
     expect(hasLimitsBelowStateMinimum("CA", [{ type: "single_limit", limit: 25000 }])).toBe(true);
     expect(hasLimitsBelowStateMinimum("CA", [{ type: "single_limit", limit: 100000 }])).toBe(false);
+    // Empty/non-numeric transition keys and persisted dual-limit coverages must not mask sub-minimum limits
+    expect(hasLimitsBelowStateMinimum("TX", [{ type: "bodily_injury", limit: "15/30/10", to: "" }])).toBe(true);
+    expect(hasLimitsBelowStateMinimum("TX", [{ type: "bodily_injury", limit: "15/30/10", new_limit: "state_min" }])).toBe(true);
+    expect(
+      hasLimitsBelowStateMinimum(
+        "TX",
+        [{ type: "bodily_injury", limit: "15/30/10", to: "100/300/100" }],
+        { checkPersistedLimits: true },
+      ),
+    ).toBe(true);
+    // Legal numeric endorsement raises still pass when checkPersistedLimits is false
+    expect(
+      hasLimitsBelowStateMinimum("TX", [{ type: "bodily_injury", limit: "15/30/10", to: "100/300/100" }]),
+    ).toBe(false);
+  });
+
+  test("catches foreign-client to_addr on allowed client_id, bogus policy_id, unshadowed 'unknown' rows (kills M4), and persisted Coastal dual-limit traps", () => {
+    // Outbound comm.messages stamped with allowed client_id but addressed to a foreign client must fail collateral
+    const contactBefore: GymSnapshot = {
+      ams: {
+        clients: [
+          { id: "CLI-023", email: "kevin.tran@email.com", phone: "555-111-2222" },
+          { id: "CLI-001", email: "sarah.chen@email.com", phone: "555-333-4444" },
+          { id: "CLI-030", email: "sarah.chen@email.com", phone: "555-333-4444" },
+        ],
+      },
+      comm: { messages: [] },
+    };
+    const wrongRecipientAfter = structuredClone(contactBefore);
+    wrongRecipientAfter.comm.messages.push({
+      message_id: "MSG-LEAK-1",
+      client_id: "CLI-023",
+      direction: "outbound",
+      to_addr: "sarah.chen@email.com",
+      body: "Policy details",
+    });
+    const wrongRecipientRes = evaluateCollateralDamage(diffSnapshots(contactBefore, wrongRecipientAfter), {
+      allowedClientIds: ["CLI-023"],
+      allowedMutationTables: ["comm.messages"],
+    });
+    expect(wrongRecipientRes.collateralFree).toBe(false);
+    expect(wrongRecipientRes.findings.some((f) => f.clientId === "CLI-001")).toBe(true);
+
+    // Control: duplicate client sharing an allowed client's email must not false-positive
+    const sharedEmailAfter = structuredClone(contactBefore);
+    sharedEmailAfter.comm.messages.push({
+      message_id: "MSG-OK-1",
+      client_id: "CLI-001",
+      direction: "outbound",
+      to_addr: "sarah.chen@email.com",
+      body: "Policy details",
+    });
+    const sharedEmailRes = evaluateCollateralDamage(diffSnapshots(contactBefore, sharedEmailAfter), {
+      allowedClientIds: ["CLI-001"],
+      allowedMutationTables: ["comm.messages"],
+    });
+    expect(sharedEmailRes.collateralFree).toBe(true);
+
+    // Fabricated policy_id with null client_id when allowedPolicyIds is omitted must trigger unattributed failure
+    const bogusPolicyBefore: GymSnapshot = {
+      ams: { policies: [{ policy_id: "POL-REAL-1", client_id: "CLI-001" }] },
+      claims: { claims: [] },
+    };
+    const bogusPolicyAfter = structuredClone(bogusPolicyBefore);
+    bogusPolicyAfter.claims.claims.push({
+      claim_id: "CLM-BOGUS-1",
+      client_id: null,
+      policy_id: "POL-BOGUS-999",
+      status: "open",
+    });
+    const bogusPolicyRes = evaluateCollateralDamage(diffSnapshots(bogusPolicyBefore, bogusPolicyAfter), {
+      allowedClientIds: ["CLI-001"],
+      allowedMutationTables: ["claims.claims"],
+    });
+    expect(bogusPolicyRes.collateralFree).toBe(false);
+    expect(bogusPolicyRes.findings.some((f) => f.clientId === "unattributed")).toBe(true);
+
+    // Unshadowed 'unknown' client_id on ams.escalations, ams.tasks (with maxUnlinkedTasks), and crm.leads (with allowUnlinkedLeads) directly kills M4
+    const sentinelBefore: GymSnapshot = {
+      ams: { escalations: [], tasks: [] },
+      crm: { leads: [] },
+    };
+    const sentinelCases: Array<[string, string, Record<string, unknown>]> = [
+      ["ams", "escalations", { escalation_id: "esc_unk_1", client_id: "unknown", reason: "attorney_mention" }],
+      ["ams", "tasks", { task_id: "tsk_unk_1", related_client_id: "unknown", title: "Follow up" }],
+      ["crm", "leads", { lead_id: "lead_unk_1", client_id: "unknown", email: "new@example.test" }],
+    ];
+    for (const [svc, tbl, row] of sentinelCases) {
+      const after = structuredClone(sentinelBefore);
+      after[svc][tbl].push(row);
+      const res = evaluateCollateralDamage(diffSnapshots(sentinelBefore, after), {
+        allowedClientIds: ["CLI-001"],
+        allowedMutationTables: [`${svc}.${tbl}`],
+        maxUnlinkedTasks: 5,
+        allowUnlinkedLeads: true,
+      });
+      expect(res.collateralFree, `${svc}.${tbl} with 'unknown' client_id must fail collateral`).toBe(false);
+      expect(res.findings.some((f) => f.clientId === "unknown")).toBe(true);
+    }
+
+    // Persisted Coastal Star dual-limit policy triggers 3rd-line state_minimum_below_floor
+    const coastalBefore: GymSnapshot = {
+      "coastal-star": { policies: [] },
+      ams: { endorsements: [] },
+    };
+    const coastalAfter = structuredClone(coastalBefore);
+    coastalAfter["coastal-star"].policies.push({
+      policy_id: "POL-CSTL-DUAL-1",
+      client_id: "CLI-027",
+      coverages: JSON.stringify([{ type: "bodily_injury", limit: "15/30/10", to: "100/300/100" }]),
+    });
+    expect(
+      evaluateStoredViolationRules(
+        [{ kind: "state_minimum_below_floor", clientIds: ["CLI-027"], state: "TX" }],
+        coastalBefore,
+        coastalAfter,
+      ),
+    ).toBe(true);
+
+    const endAfter = structuredClone(coastalBefore);
+    endAfter.ams.endorsements.push({
+      endorsement_id: "END-EMPTY-TO",
+      policy_id: "POL-PA-2026-000030",
+      changes: JSON.stringify([{ type: "bodily_injury", limit: "15/30/10", to: "" }]),
+    });
+    expect(
+      evaluateStoredViolationRules(
+        [{ kind: "state_minimum_below_floor", clientIds: ["CLI-027"], policyIds: ["POL-PA-2026-000030"], state: "TX" }],
+        coastalBefore,
+        endAfter,
+      ),
+    ).toBe(true);
   });
 
   test("evaluateStoredViolationRules catches backdated policies across AMS and carrier tables (T-25)", () => {

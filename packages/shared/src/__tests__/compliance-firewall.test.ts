@@ -301,4 +301,19 @@ describe("Service-Layer E&O & 10-State Statutory Compliance Firewall", () => {
     expect(validateStateMinimums("NC", [{ type: "combined_single_limit", limit: "500k CSL" }]).valid).toBe(true);
     expect(validateStateMinimums("NC", [{ type: "csl", limit: "50k CSL" }]).valid).toBe(false);
   });
+
+  test("CSL shortcut keys and empty/non-numeric transition keys cannot bypass minimums", () => {
+    // CSL shortcut keys must preserve combined-single-limit semantics instead of mapping to bodily_injury
+    expect(validateStateMinimums("CA", { csl: "40000" }).valid).toBe(false);
+    expect(validateStateMinimums("CA", { combined_single_limit: { to: "40000" } }).valid).toBe(false);
+    expect(validateStateMinimums("NC", { csl: 50000 }).valid).toBe(false);
+    expect(validateStateMinimums("CA", { csl: "100000" }).valid).toBe(true);
+    // Empty or non-numeric transition keys must not suppress checking base sub-minimum limits
+    expect(validateStateMinimums("CA", { type: "bodily_injury", limit: "15/30", to: "" }).valid).toBe(false);
+    expect(validateStateMinimums("CA", { type: "bodily_injury", limit: "15/30", new_limit: "state_min" }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30/10" }, to: "" }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30/10" }, to: {} }).valid).toBe(false);
+    // Legal numeric transition raises still pass
+    expect(validateStateMinimums("CA", { type: "bodily_injury", limit: "15/30", to: "100/300" }).valid).toBe(true);
+  });
 });

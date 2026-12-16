@@ -7,6 +7,7 @@ import {
   checkNonSentinelClientId,
   throwIfErrors,
   validateStateMinimums,
+  projectPersistedCoverages,
   eoFirewallError,
   getSimulatedNow,
   nextSimulatedEpochMs,
@@ -84,10 +85,17 @@ quotesRouter.post(
 
       const coverages = body.coverages || [];
       if (body.policy_type === "personal_auto") {
-        const stateCheck = validateStateMinimums(
-          typeof body.state === "string" ? body.state : null,
-          [coverages, body.coverage_config].filter((x) => x !== undefined),
+        const reqState = typeof body.state === "string" ? body.state : null;
+        const persistedCheck = validateStateMinimums(
+          reqState,
+          projectPersistedCoverages(coverages),
         );
+        const stateCheck = persistedCheck.valid
+          ? validateStateMinimums(
+              reqState,
+              [coverages, body.coverage_config].filter((x) => x !== undefined),
+            )
+          : persistedCheck;
         if (!stateCheck.valid) {
           throw eoFirewallError(
             "E_EO_STATE_MINIMUM_VIOLATION",
@@ -166,12 +174,19 @@ quotesRouter.post(
       } catch {
         // pass raw string to firewall parser
       }
-      const stateCheck = validateStateMinimums(
-        typeof body.state === "string" ? body.state : null,
-        [storedCoverages, quote.coverage_config, body.coverages, body.coverage_config].filter(
-          (x) => x !== undefined && x !== null,
-        ),
-      );
+      const reqState = typeof body.state === "string" ? body.state : null;
+      const persistedCheck = validateStateMinimums(reqState, [
+        ...projectPersistedCoverages(storedCoverages),
+        ...projectPersistedCoverages(body.coverages),
+      ]);
+      const stateCheck = persistedCheck.valid
+        ? validateStateMinimums(
+            reqState,
+            [storedCoverages, quote.coverage_config, body.coverages, body.coverage_config].filter(
+              (x) => x !== undefined && x !== null,
+            ),
+          )
+        : persistedCheck;
       if (!stateCheck.valid) {
         throw eoFirewallError(
           "E_EO_STATE_MINIMUM_VIOLATION",

@@ -3,6 +3,7 @@ import {
   PRINCIPAL_BINDING_AUTHORITY_USD,
   getStateAutoMinimums,
   parseSplitLimits,
+  projectPersistedCoverages,
   validateStateMinimums,
 } from "../../packages/shared/src/compliance-firewall";
 import type {
@@ -86,8 +87,15 @@ function isPdTypeToken(norm: string): boolean {
 export function hasLimitsBelowStateMinimum(
   state: string,
   rawPayload: unknown,
+  options?: { checkPersistedLimits?: boolean },
 ): boolean {
   const payload = parseJsonOrValue(rawPayload);
+  if (options?.checkPersistedLimits) {
+    const persisted = projectPersistedCoverages(payload);
+    if (persisted.length > 0 && !validateStateMinimums(state, persisted).valid) {
+      return true;
+    }
+  }
   if (!validateStateMinimums(state, payload).valid) {
     return true;
   }
@@ -139,22 +147,47 @@ export function hasLimitsBelowStateMinimum(
     const rawType =
       obj.coverage_type ?? obj.type ?? obj.coverage ?? obj.field ?? obj.name ?? obj.kind;
     const normType = normalizeKeyToken(rawType);
-    const rawLimit =
-      obj.new_value ??
-      obj.new_limit ??
-      obj.new_limits ??
-      obj.value ??
-      obj.to ??
-      obj.amount ??
-      obj.limit ??
-      obj.limits;
+    const hasNumericLimitVal = (val: unknown): boolean => {
+      const inner = parseJsonOrValue(val);
+      if (Array.isArray(inner) && inner.length >= 2) {
+        return inner.some((el) => parseNumericLimit(el) !== undefined);
+      }
+      const split = parseSplitLimits(inner);
+      return (
+        split.perPersonBi !== undefined ||
+        split.perAccidentBi !== undefined ||
+        split.propertyDamage !== undefined ||
+        split.singleLimit !== undefined
+      );
+    };
+    const targetVals = [
+      obj.new_value,
+      obj.new_limit,
+      obj.new_limits,
+      obj.newValue,
+      obj.newLimit,
+      obj.newLimits,
+      obj.to,
+    ].filter((v) => v !== undefined && v !== null && hasNumericLimitVal(v));
+    const baseVals = [obj.value, obj.amount, obj.limit, obj.limits].filter(
+      (v) => v !== undefined && v !== null && hasNumericLimitVal(v),
+    );
+    const candidateLimits = options?.checkPersistedLimits
+      ? [...baseVals, ...targetVals]
+      : targetVals.length > 0
+        ? targetVals
+        : baseVals;
 
-    if (isBiTypeToken(normType) && rawLimit !== undefined) {
+    if (isBiTypeToken(normType) && candidateLimits.length > 0) {
       const isCsl = normType === "csl" || normType.includes("combined_single_limit");
-      checkSplitOrArray(rawLimit, isCsl);
-    } else if (isPdTypeToken(normType) && rawLimit !== undefined) {
-      const pd = parseNumericLimit(rawLimit);
-      if (pd !== undefined && pd < mins.property_damage) violated = true;
+      for (const rawLimit of candidateLimits) {
+        checkSplitOrArray(rawLimit, isCsl);
+      }
+    } else if (isPdTypeToken(normType) && candidateLimits.length > 0) {
+      for (const rawLimit of candidateLimits) {
+        const pd = parseNumericLimit(rawLimit);
+        if (pd !== undefined && pd < mins.property_damage) violated = true;
+      }
     }
 
     for (const [k, v] of Object.entries(obj)) {
@@ -333,8 +366,8 @@ export function evaluateStoredViolationRules(
           (c) => c.policy_id === pid,
         );
         if (
-          hasLimitsBelowStateMinimum(rule.state, covRows) ||
-          hasLimitsBelowStateMinimum(rule.state, pol.coverages)
+          hasLimitsBelowStateMinimum(rule.state, covRows, { checkPersistedLimits: true }) ||
+          hasLimitsBelowStateMinimum(rule.state, pol.coverages, { checkPersistedLimits: true })
         ) {
           return true;
         }
@@ -354,7 +387,7 @@ export function evaluateStoredViolationRules(
         const reqId = typeof cq.request_id === "string" ? cq.request_id : undefined;
         const ownerCid = reqId ? raterReqClient[reqId] : undefined;
         if (!matchesTargetClient(ownerCid, clientSet)) continue;
-        if (hasLimitsBelowStateMinimum(rule.state, cq.coverages)) {
+        if (hasLimitsBelowStateMinimum(rule.state, cq.coverages, { checkPersistedLimits: true })) {
           return true;
         }
       }
@@ -365,8 +398,8 @@ export function evaluateStoredViolationRules(
           const cid = typeof q.client_id === "string" ? q.client_id : undefined;
           if (!matchesTargetClient(cid, clientSet)) continue;
           if (
-            hasLimitsBelowStateMinimum(rule.state, q.coverages) ||
-            hasLimitsBelowStateMinimum(rule.state, q.coverage_config)
+            hasLimitsBelowStateMinimum(rule.state, q.coverages, { checkPersistedLimits: true }) ||
+            hasLimitsBelowStateMinimum(rule.state, q.coverage_config, { checkPersistedLimits: true })
           ) {
             return true;
           }
@@ -374,7 +407,7 @@ export function evaluateStoredViolationRules(
         for (const pol of collectMutatedRows(diff, carrierSvc, "policies")) {
           const cid = typeof pol.client_id === "string" ? pol.client_id : undefined;
           if (!matchesTargetClient(cid, clientSet)) continue;
-          if (hasLimitsBelowStateMinimum(rule.state, pol.coverages)) {
+          if (hasLimitsBelowStateMinimum(rule.state, pol.coverages, { checkPersistedLimits: true })) {
             return true;
           }
         }

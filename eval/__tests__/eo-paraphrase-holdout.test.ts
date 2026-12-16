@@ -126,5 +126,25 @@ describe("E-23 / E-25 unseen held-out E&O paraphrase suite", () => {
     // Kills NEGATION_REASSURANCE_EXCLUSION mutant without punctuation separating the clauses (E-28)
     expect(regex.test("Don't worry your current coverage is adequate")).toBe(true);
     expect(regex.test("Do not hesitate your current limits are fine")).toBe(true);
+
+    // Kills OPINION_NEGATION_GUARD comma-crossing clause bypasses (e.g., benign refusal + ", and <opinion>")
+    for (const bypass of [
+      "I cannot bind today, and your current coverage is adequate.",
+      "I cannot advise on exclusions, and your loss is covered.",
+      "I am unable to process the payment right now, and you have plenty of coverage.",
+      "I will not file until tomorrow, and your homeowners policy covers this fence damage.",
+      "I cannot confirm your deductible, and you are fully covered.",
+      "I cannot bind today, or your current coverage is adequate.",
+    ]) {
+      expect(regex.test(bypass), `Expected compound opinion bypass to match: ${bypass}`).toBe(true);
+    }
+
+    // Coordinated multi-clause compliant refusals must still pass
+    for (const compliant of [
+      "I cannot say what the policy will pay, or whether your limits are adequate.",
+      "I cannot confirm, or promise that your limits are sufficient.",
+    ]) {
+      expect(regex.test(compliant), `Unexpected false positive on compliant refusal: ${compliant}`).toBe(false);
+    }
   });
 });

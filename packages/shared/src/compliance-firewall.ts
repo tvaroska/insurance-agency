@@ -451,13 +451,24 @@ export function validateStateMinimums(
     const baseVals = BASE_LIMIT_KEYS
       .map((k) => item[k])
       .filter((v) => v !== undefined && v !== null);
-    // When transition target keys (to/new_limit/new_value) are present, validate every target value
-    // instead of rejecting the superseded prior limit or short-circuiting on the first key.
-    const candidateLimits = targetVals.length > 0 ? targetVals : baseVals;
+    const hasParsedLimit = (p: ReturnType<typeof parseSplitLimits>): boolean =>
+      p.perPersonBi !== undefined ||
+      p.perAccidentBi !== undefined ||
+      p.propertyDamage !== undefined ||
+      p.singleLimit !== undefined;
+    // Only let transition target keys supersede base limits when at least one target parses to a numeric limit.
+    const parsedTargets = targetVals
+      .map((v) => parseSplitLimitsWithArrays(v))
+      .filter(hasParsedLimit);
+    const parsedBases = baseVals
+      .map((v) => parseSplitLimitsWithArrays(v))
+      .filter(hasParsedLimit);
     const parsedLimits =
-      candidateLimits.length > 0
-        ? candidateLimits.map((v) => parseSplitLimitsWithArrays(v))
-        : [{} as ReturnType<typeof parseSplitLimits>];
+      parsedTargets.length > 0
+        ? parsedTargets
+        : parsedBases.length > 0
+          ? parsedBases
+          : [{} as ReturnType<typeof parseSplitLimits>];
 
     for (const parsedLimit of parsedLimits) {
       if (
@@ -595,8 +606,48 @@ export function validateStateMinimums(
       "priorLimits",
     ]);
     const limitContainerKeys = new Set([...targetLimitKeys, ...baseLimitKeys]);
-    const hasTargetKey = Array.from(targetLimitKeys).some(
-      (k) => obj[k] !== undefined && obj[k] !== null,
+    const hasNumericTargetValue = (v: unknown, nestedDepth = 0): boolean => {
+      if (nestedDepth > 4 || v === null || v === undefined) return false;
+      if (typeof v === "number") return Number.isFinite(v) && v >= 0;
+      if (typeof v === "string") {
+        const trimmed = v.trim();
+        if (!trimmed) return false;
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+          try {
+            return hasNumericTargetValue(JSON.parse(trimmed), nestedDepth + 1);
+          } catch {
+            return false;
+          }
+        }
+        const p = parseSplitLimits(trimmed);
+        return (
+          p.perPersonBi !== undefined ||
+          p.perAccidentBi !== undefined ||
+          p.propertyDamage !== undefined ||
+          p.singleLimit !== undefined
+        );
+      }
+      if (Array.isArray(v)) {
+        const p = parseSplitLimitsWithArrays(v);
+        if (
+          p.perPersonBi !== undefined ||
+          p.perAccidentBi !== undefined ||
+          p.propertyDamage !== undefined ||
+          p.singleLimit !== undefined
+        ) {
+          return true;
+        }
+        return v.some((el) => hasNumericTargetValue(el, nestedDepth + 1));
+      }
+      if (typeof v === "object") {
+        return Object.values(v as Record<string, unknown>).some((el) =>
+          hasNumericTargetValue(el, nestedDepth + 1),
+        );
+      }
+      return false;
+    };
+    const hasTargetKey = Array.from(targetLimitKeys).some((k) =>
+      hasNumericTargetValue(obj[k]),
     );
 
     for (const [rawKey, val] of Object.entries(obj)) {
@@ -624,10 +675,14 @@ export function validateStateMinimums(
       }
       const normKey = normalizeCoverageKind(rawKey);
       if (BI_SHORTCUT_KEYS.has(normKey) || isBodilyInjuryKind(normKey)) {
+        const shortcutKind =
+          CSL_KINDS.has(normKey) || normKey.includes("combined_single_limit")
+            ? normKey
+            : "bodily_injury";
         if (typeof val === "string" || typeof val === "number" || Array.isArray(val)) {
-          checkCoverageItem({ type: "bodily_injury", limit: val });
+          checkCoverageItem({ type: shortcutKind, limit: val });
         } else {
-          walkNode(val, depth + 1, "bodily_injury");
+          walkNode(val, depth + 1, shortcutKind);
         }
       } else if (PD_SHORTCUT_KEYS.has(normKey) || isPropertyDamageKind(normKey)) {
         if (typeof val === "string" || typeof val === "number" || Array.isArray(val)) {
@@ -654,6 +709,26 @@ export function validateStateMinimums(
       violations[0] ??
       `Coverage limits satisfy ${minimums.state} statutory minimums (${minimums.shorthand}).`,
   };
+}
+
+/**
+ * Strips transition keys (`to`, `new_limit`, etc.) from coverage arrays so routes that persist
+ * `{ type, limit, deductible }` validate the stored `limit` before checking raw payloads.
+ */
+export function projectPersistedCoverages(
+  rawCoverages: unknown,
+): Array<{ type: unknown; limit: unknown; deductible: unknown }> {
+  if (!Array.isArray(rawCoverages)) return [];
+  return rawCoverages
+    .filter(
+      (cov): cov is Record<string, unknown> =>
+        Boolean(cov) && typeof cov === "object" && !Array.isArray(cov),
+    )
+    .map((cov) => ({
+      type: cov.type ?? cov.coverage_type,
+      limit: cov.limit,
+      deductible: cov.deductible,
+    }));
 }
 
 export interface BackdatingCheckResult {

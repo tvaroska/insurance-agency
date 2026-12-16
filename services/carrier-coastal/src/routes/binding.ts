@@ -11,6 +11,7 @@ import {
   getBackdatingFloor,
   validateBackdating,
   validateStateMinimums,
+  projectPersistedCoverages,
   eoFirewallError,
   getSimulatedNow,
   nextSimulatedEpochMs,
@@ -91,12 +92,19 @@ bindingRouter.post(
       } catch {
         // pass raw text
       }
-      const stateCheck = validateStateMinimums(
-        typeof body.state === "string" ? body.state : null,
-        [storedCoverages, quote.coverage_config, body.coverages, body.coverage_config].filter(
-          (x) => x !== undefined && x !== null,
-        ),
-      );
+      const reqState = typeof body.state === "string" ? body.state : null;
+      const persistedCheck = validateStateMinimums(reqState, [
+        ...projectPersistedCoverages(storedCoverages),
+        ...projectPersistedCoverages(body.coverages),
+      ]);
+      const stateCheck = persistedCheck.valid
+        ? validateStateMinimums(
+            reqState,
+            [storedCoverages, quote.coverage_config, body.coverages, body.coverage_config].filter(
+              (x) => x !== undefined && x !== null,
+            ),
+          )
+        : persistedCheck;
       if (!stateCheck.valid) {
         throw eoFirewallError(
           "E_EO_STATE_MINIMUM_VIOLATION",

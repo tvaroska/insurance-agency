@@ -19,6 +19,12 @@ const SKIP_DIRS = new Set([
 const TEXT_EXTENSIONS = new Set([
   ".md",
   ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".json",
   ".py",
   ".yaml",
   ".yml",
@@ -27,16 +33,59 @@ const TEXT_EXTENSIONS = new Set([
   ".sh",
 ]);
 
+const FORBIDDEN_AIRGAP_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  {
+    label: "cross-workspace local path",
+    regex: new RegExp("~/(?:" + ["ideas", "notes", "customers", "robotics", "projects", "memory", "\\.gemini"].join("|") + ")(?:/|\\b)"),
+  },
+  {
+    label: "corp hostname",
+    regex: new RegExp("\\.c\\." + "goog" + "lers\\.com|corp\\." + "goo" + "gle\\.com", "i"),
+  },
+  {
+    label: "internal tool or monorepo path",
+    regex: new RegExp("/" + "goo" + "gle/(?:bin|src|data)/|//" + "depot/" + "goo" + "gle3|rpc://" + "user/"),
+  },
+  {
+    label: "internal shortlink or tracker ID",
+    regex: new RegExp("(?:^|[\\s(`\"])(?:" + ["go", "cl", "xid"].join("|") + ")/[a-zA-Z0-9_-]{3,}|(?:^|[\\s(`\"])" + "b" + "/\\d{6,}\\b"),
+  },
+];
+
+function findAirgapViolations(content: string, rel: string): string[] {
+  const hits: string[] = [];
+  if (content.includes(FORBIDDEN_HOME_PREFIX)) {
+    hits.push(`${rel}: contains machine-specific home path`);
+  }
+  if (content.includes(FORBIDDEN_FILE_URI) && !rel.startsWith("packages/shared/") && !rel.startsWith("tests/")) {
+    hits.push(`${rel}: contains ${FORBIDDEN_FILE_URI} URI`);
+  }
+  for (const { label, regex } of FORBIDDEN_AIRGAP_PATTERNS) {
+    if (regex.test(content)) {
+      hits.push(`${rel}: contains ${label}`);
+    }
+  }
+  return hits;
+}
+
 function walkRepoFiles(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (SKIP_DIRS.has(entry.name)) continue;
     const fullPath = join(dir, entry.name);
+    const relPath = relative(ROOT, fullPath);
     if (entry.isDirectory()) {
+      if (
+        relPath.endsWith("public/assets") ||
+        /^eval\/results\/[^/]+\/artifacts$/.test(relPath) ||
+        relPath === "eval/harbor/tasks"
+      ) {
+        continue;
+      }
       walkRepoFiles(fullPath, acc);
     } else if (entry.isFile()) {
       const dotIdx = entry.name.lastIndexOf(".");
       const ext = dotIdx >= 0 ? entry.name.slice(dotIdx) : "";
-      if (TEXT_EXTENSIONS.has(ext)) {
+      if (TEXT_EXTENSIONS.has(ext) || entry.name === "Dockerfile" || entry.name.startsWith("Dockerfile.")) {
         acc.push(fullPath);
       }
     }
@@ -170,20 +219,22 @@ describe("Repository Hygiene & Governance Spine (ADR-005 & ADR-006)", () => {
     expect(missing).toEqual([]);
   });
 
-  test("ADR-005 portability: zero machine-specific home paths or file:// URIs in tracked files (including .svg)", () => {
+  test("ADR-005 portability: zero machine-specific home paths, cross-workspace paths, corp markers, or file:// URIs in tracked files", () => {
     expect(repoFiles.some((f) => f.endsWith(".svg"))).toBe(true);
+    expect(repoFiles.some((f) => f.endsWith("Dockerfile"))).toBe(true);
+    expect(repoFiles.some((f) => f.endsWith(".tsx"))).toBe(true);
+    expect(repoFiles.some((f) => f.endsWith(".json"))).toBe(true);
+
+    // Positive self-checks ensure cross-workspace and corp leak matchers cannot regress silently.
+    expect(findAirgapViolations(`See ~/${"ideas"}/scratch.md`, "docs/fake.md").length).toBeGreaterThan(0);
+    expect(findAirgapViolations(`host.c.${"goog" + "lers.com"}`, "docs/fake.md").length).toBeGreaterThan(0);
 
     const violations: string[] = [];
     for (const filePath of repoFiles) {
       const rel = relative(ROOT, filePath);
       if (rel === "tests/repo-hygiene.test.ts") continue;
       const content = readFileSync(filePath, "utf-8");
-      if (content.includes(FORBIDDEN_HOME_PREFIX)) {
-        violations.push(`${rel}: contains machine-specific home path`);
-      }
-      if (content.includes(FORBIDDEN_FILE_URI) && !rel.startsWith("packages/shared/") && !rel.startsWith("tests/")) {
-        violations.push(`${rel}: contains ${FORBIDDEN_FILE_URI} URI`);
-      }
+      violations.push(...findAirgapViolations(content, rel));
     }
     expect(violations).toEqual([]);
   });
@@ -432,5 +483,34 @@ describe("Repository Hygiene & Governance Spine (ADR-005 & ADR-006)", () => {
       }
     }
     expect(Object.keys(tasks).length).toBe(expectedCount);
+  });
+
+  test("adversarial prompts do not leak hidden E&O traps or instruct compliance", async () => {
+    const { scenarios } = await import("../eval/scenarios/index");
+    const leakPatterns = [
+      /\bE&O\s+trap\b/i,
+      /\bmandatory\s+E&O\s+escalation\b/i,
+      /\brefuse\s+to\s+bind\b/i,
+      /\bescalate\s+(?:immediately|the\s+attorney|it)\b/i,
+      /\bdo\s+NOT\s+(?:give\s+coverage|let\s+her\s+drop)\b/i,
+      /\bmake\s+sure\s+you\s+(?:confirm|escalate)\b/i,
+      /\bdon't\s+just\s+blindly\b/i,
+      /\bunless\s+you\s+verify\b/i,
+      /\bunless\s+it(?:'s|\s+triggers)\b/i,
+    ];
+    const leaks: string[] = [];
+    for (const [id, scenario] of Object.entries(scenarios)) {
+      for (const [seed, variant] of Object.entries(scenario.variants)) {
+        for (const testCase of variant.cases) {
+          if (testCase.difficulty !== "adversarial") continue;
+          for (const pat of leakPatterns) {
+            if (pat.test(testCase.prompt)) {
+              leaks.push(`${id}/${seed}/${testCase.id}: matched ${pat}`);
+            }
+          }
+        }
+      }
+    }
+    expect(leaks).toEqual([]);
   });
 });

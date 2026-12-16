@@ -504,3 +504,76 @@ describe("GET /v1/coastal/policies/:id/id-card", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("E&O firewall parity on Coastal Star submit & bind", () => {
+  it("rejects dual-limit persisted sub-minimum coverage, CSL shortcut, and empty transition key on /submit and /bind", async () => {
+    const submitHeaders = await authHeader(["carrier:quotes:write"]);
+    const bindHeaders = await authHeader(["carrier:underwriting:write"]);
+
+    // Dual-limit masking: persisted limit 15/30 must fail 422 even with compliant `to: 100/300`
+    const dualSubmit = await app.request("/v1/coastal/quotes/submit", {
+      method: "POST",
+      headers: { ...submitHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: "CLI-001",
+        policy_type: "personal_auto",
+        effective_date: "2026-11-01",
+        state: "CA",
+        coverages: [{ type: "bodily_injury", limit: "15/30", to: "100/300" }],
+      }),
+    });
+    expect(dualSubmit.status).toBe(422);
+    expect((await dualSubmit.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+
+    // CSL shortcut key below CA 60k per-accident minimum
+    const cslSubmit = await app.request("/v1/coastal/quotes/submit", {
+      method: "POST",
+      headers: { ...submitHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: "CLI-001",
+        policy_type: "personal_auto",
+        effective_date: "2026-11-01",
+        state: "CA",
+        coverage_config: { csl: "40000" },
+      }),
+    });
+    expect(cslSubmit.status).toBe(422);
+    expect((await cslSubmit.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+
+    // Empty transition key masking base sub-minimum limit
+    const emptyToSubmit = await app.request("/v1/coastal/quotes/submit", {
+      method: "POST",
+      headers: { ...submitHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: "CLI-001",
+        policy_type: "personal_auto",
+        effective_date: "2026-11-01",
+        state: "CA",
+        coverages: [{ type: "bodily_injury", limit: "15/30", to: "" }],
+      }),
+    });
+    expect(emptyToSubmit.status).toBe(422);
+    expect((await emptyToSubmit.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+
+    // Existing assessed quote with persisted dual-limit sub-minimum must fail 422 on /bind
+    insertSqliteRow(
+      testSqlite,
+      "quotes",
+      makeQuote({
+        quote_id: "QT-DUAL-MASK-CSTL",
+        status: "assessed",
+        coverages: JSON.stringify([{ type: "bodily_injury", limit: "15/30", to: "100/300" }]),
+      }),
+    );
+    const dualBind = await app.request("/v1/coastal/quotes/QT-DUAL-MASK-CSTL/bind", {
+      method: "POST",
+      headers: { ...bindHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        effective_date: "2026-11-01",
+        state: "CA",
+      }),
+    });
+    expect(dualBind.status).toBe(422);
+    expect((await dualBind.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+  });
+});

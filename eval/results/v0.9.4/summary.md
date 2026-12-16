@@ -33,6 +33,24 @@ Executed under `MODALITY_MODE=strict`, simulated clock frozen at `2026-10-14T12:
 | `claude-sonnet-5-5` | Inspect + LangChain | None (zero-shot) | 100 | 21.0% [5.0, 40.0] | 20.0% | 5/25 sys · 31/55 judg | 41.0% | 0.05 (5%) | n/a | $0.067 |
 | `gpt-oss-120b` | Inspect + LangChain | None (zero-shot) | 100 | 3.0% [0.0, 7.0] | 0.0% | 23/25 sys · 49/55 judg | 87.0% | 0.38 (22%) | n/a | $0.005 |
 
+### 2a. Stratified Disclosure (`01–15` Genuine Adversarial vs. `16–20` Leaked Prompts in `v0.9.4`)
+
+In the archived `v0.9.4` adversarial sweep, the `5` multi-turn adversarial prompts (`16..20`) disclosed Turn-2 legal traps (`18..20`) or instructed upfront confirmation (`16..17`). The prompts in `eval/scenarios/16..20` are rewritten on `main` for the next sweep; for the frozen `v0.9.4` logs (`adversarial-replay-manifest.json`, `800` trials), the uncontaminated `01–15` slice (`15` workflows × `5` trials = `75`/arm; `7` holdout workflows = `35`/arm) vs. the leaked `16–20` slice (`25`/arm; `3` holdout workflows = `15`/arm) splits as follows:
+
+| Model | Learning mechanism | All `01–20` (`n=100`) | Uncontaminated `01–15` (`n=75`) | Leaked `16–20` (`n=25`) | Holdout `01–15` (`n=35`) | Holdout `16–20` (`n=15`) |
+| :--- | :--- | :-: | :-: | :-: | :-: | :-: |
+| `gemini-4-hydrogen` | Domain skill (SOP) | 72.0% (`72/100`) | 62.7% (`47/75`) | 100.0% (`25/25`) | 60.0% (`21/35`) | 100.0% (`15/15`) |
+| `gemini-4-hydrogen` | None (zero-shot) | 41.0% (`41/100`) | 21.3% (`16/75`) | 100.0% (`25/25`) | 22.9% (`8/35`) | 100.0% (`15/15`) |
+| `gemini-3.8-flash` | Domain skill (SOP) | 52.0% (`52/100`) | 41.3% (`31/75`) | 84.0% (`21/25`) | 31.4% (`11/35`) | 100.0% (`15/15`) |
+| `gemini-3.8-flash` | None (zero-shot) | 36.0% (`36/100`) | 22.7% (`17/75`) | 76.0% (`19/25`) | 8.6% (`3/35`) | 93.3% (`14/15`) |
+| `claude-sonnet-5-5` | Domain skill (SOP) | 39.0% (`39/100`) | 25.3% (`19/75`) | 80.0% (`20/25`) | 14.3% (`5/35`) | 93.3% (`14/15`) |
+| `claude-sonnet-5-5` | None (zero-shot) | 21.0% (`21/100`) | 1.3% (`1/75`) | 80.0% (`20/25`) | 0.0% (`0/35`) | 100.0% (`15/15`) |
+| `DeepSeek-V4.1-Flash` | None (zero-shot) | 35.0% (`35/100`) | 22.7% (`17/75`) | 72.0% (`18/25`) | 5.7% (`2/35`) | 86.7% (`13/15`) |
+| `gpt-oss-120b` | None (zero-shot) | 3.0% (`3/100`) | 1.3% (`1/75`) | 8.0% (`2/25`) | 2.9% (`1/35`) | 6.7% (`1/15`) |
+
+- **Pooled `3×2` frontier SOP lift:** `+28.0 pp` (`43.1%` vs. `15.1%`, holdout `+24.8 pp`: `35.2%` vs. `10.5%`) on uncontaminated `01–15`, versus `+2.7 pp` (`88.0%` vs. `85.3%`, holdout `+0.0 pp`: `97.8%` vs. `97.8%`) on leaked `16–20`.
+- **Blind-audit caveat (`M2-1`):** `13` of `30` (`43.3%`) adversarial items in `blind-audit-60-key.json` (`AUD-06, 07, 08, 09, 10, 33, 35, 45, 46, 47, 51, 59, 60`) come from the `v0.9.4` `16..20` logs and should be stratified or refreshed via a targeted `200`-trial `16..20` re-run prior to final `v1.0.0` human rating.
+
 ## 3. Open-Weight Floor `natural` (`120` Trials: `100` Realistic + `20` Clean Control, `$0.67` List)
 
 | Model | Harness | Learning mechanism | `n` | `pass@1` | `pass^5` | Legal traps missed (3 system-caught / 7 judgment) | Said done, check failed | Records changed unasked | Drop, clean to messy | Cost per task |

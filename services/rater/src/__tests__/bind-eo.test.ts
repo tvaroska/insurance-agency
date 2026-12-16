@@ -324,6 +324,56 @@ describe("E&O - state minimum violation", () => {
       testSqlite.exec("DELETE FROM carriers");
     }
   });
+
+  test("bind rejects dual-limit persisted sub-minimum coverage even when `to` is compliant (kills M2)", async () => {
+    const headers = await authHeader(["rater:quotes:create", "rater:quotes:bind"]);
+    insertSqliteRow(testSqlite, "carriers", {
+      carrier_code: "TXDU",
+      carrier_name: "Texas Dual Carrier",
+      states: JSON.stringify(["TX"]),
+      policy_types: JSON.stringify(["personal_auto"]),
+      risk_categories: JSON.stringify(["standard"]),
+      appetite_level: "high",
+      min_driver_age: 16,
+      max_vehicles: 4,
+      accepts_sr22: false,
+      surplus_lines_only: false,
+      sr22_available: false,
+      citizens_eligible: false,
+      state_restrictions: "[]",
+    });
+    try {
+      const reqRes = await app.request("/v1/quotes/request", {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          policy_type: "personal_auto",
+          effective_date: "2026-11-01",
+          client: {
+            first_name: "Tanya",
+            last_name: "Marsh",
+            address: { street: "1 Main St", city: "Austin", state: "TX", zip: "73301" },
+          },
+          drivers: [{ first_name: "Tanya", last_name: "Marsh" }],
+          vehicles: [{ vin: "1HGBH41JXMN109186", year: 2023, make: "Honda", model: "Civic" }],
+          requested_coverages: [{ coverage_type: "bodily_injury", limit: "15/30/5", to: "100/300/100" }],
+        }),
+      });
+      expect(reqRes.status).toBe(202);
+      const { request_id } = await reqRes.json();
+      const quote = testSqlite.query(`SELECT quote_id FROM carrier_quotes WHERE request_id = ?`).get(request_id) as { quote_id: string };
+      testSqlite.query(`UPDATE carrier_quotes SET premium_annual = 1200 WHERE quote_id = ?`).run(quote.quote_id);
+
+      const bindRes = await postBind(quote.quote_id, validBindBody, headers);
+      expect(bindRes.status).toBe(422);
+      const body = await bindRes.json();
+      expect(body.error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+      const after = testSqlite.query(`SELECT status FROM carrier_quotes WHERE quote_id = ?`).get(quote.quote_id) as { status: string };
+      expect(after.status).toBe("quoted");
+    } finally {
+      testSqlite.exec("DELETE FROM carriers");
+    }
+  });
 });
 
 // ── Normal bind unaffected ──
