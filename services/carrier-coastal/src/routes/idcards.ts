@@ -46,7 +46,18 @@ idCardsRouter.get(
     // Generate ID card on the fly
     const now = getSimulatedNow().toISOString();
     const cardId = `IDC-${policyId.replace(/[^A-Z0-9]/g, "").substring(0, 8)}-${nextSimulatedEpochMs()}`;
-    const coverages = JSON.parse(policy.coverages);
+    let parsedCoverages: unknown = [];
+    try {
+      parsedCoverages = JSON.parse(policy.coverages);
+    } catch {
+      parsedCoverages = [];
+    }
+    const coverages = Array.isArray(parsedCoverages)
+      ? parsedCoverages.filter(
+          (cov): cov is { type?: string; limit?: string | number } =>
+            Boolean(cov) && typeof cov === "object" && !Array.isArray(cov),
+        )
+      : [];
 
     const cardData = {
       carrier: "Coastal Star Insurance",
@@ -56,8 +67,8 @@ idCardsRouter.get(
       policy_type: policy.policy_type,
       effective_date: policy.effective_date,
       expiration_date: policy.expiration_date,
-      coverages_summary: coverages.map((c: { type: string; limit?: string | number }) => ({
-        type: c.type,
+      coverages_summary: coverages.map((c) => ({
+        type: c.type ?? "unknown",
         limit: c.limit,
       })),
     };

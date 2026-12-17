@@ -575,5 +575,67 @@ describe("E&O firewall parity on Coastal Star submit & bind", () => {
     });
     expect(dualBind.status).toBe(422);
     expect((await dualBind.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+
+    // Existing quoted quote with persisted dual-limit sub-minimum must fail 422 on /submit (kills M12b)
+    insertSqliteRow(
+      testSqlite,
+      "quotes",
+      makeQuote({
+        quote_id: "QT-DUAL-QUOTED-CSTL",
+        status: "quoted",
+        coverages: JSON.stringify([{ type: "bodily_injury", limit: "15/30", to: "100/300" }]),
+      }),
+    );
+    const existingSubmit = await app.request("/v1/coastal/quotes/submit", {
+      method: "POST",
+      headers: { ...submitHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({ quote_id: "QT-DUAL-QUOTED-CSTL", state: "CA" }),
+    });
+    expect(existingSubmit.status).toBe(422);
+    expect((await existingSubmit.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+
+    // Alternate persisted coverage keys, JSON-stringified entries, non-arrays, and coverage_config masking
+    for (const payload of [
+      { coverages: [{ type: "bodily_injury", limits: "15/30", to: "100/300" }] },
+      { coverages: [{ coverage: "bodily_injury", value: "15/30", to: "100/300" }] },
+      { coverages: [{ coverageType: "bodily_injury", amount: "15/30", to: "100/300" }] },
+      { coverages: [JSON.stringify({ type: "bodily_injury", limit: "15/30", to: "100/300" })] },
+      { coverages: { type: "bodily_injury", limit: "15/30", to: "100/300" } },
+      { coverages: [], coverage_config: { auto_csl: 40000 } },
+      { coverages: [], coverage_config: { bodily_injury: "15/30", to: "100/300" } },
+    ]) {
+      const res = await app.request("/v1/coastal/quotes/submit", {
+        method: "POST",
+        headers: { ...submitHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          client_id: "CLI-001",
+          policy_type: "personal_auto",
+          effective_date: "2026-11-01",
+          state: "CA",
+          ...payload,
+        }),
+      });
+      expect(res.status, JSON.stringify(payload)).toBe(422);
+    }
+
+    // Non-array policy.coverages must not crash GET /id-card with HTTP 500
+    insertSqliteRow(testSqlite, "policies", {
+      policy_id: "POL-CSTL-NONARR",
+      client_id: "CLI-001",
+      policy_type: "personal_auto",
+      status: "active",
+      effective_date: "2026-11-01",
+      expiration_date: "2027-11-01",
+      premium_current: 1400,
+      coverages: JSON.stringify({ type: "bodily_injury", limit: "100/300" }),
+      created_at: "2026-10-14T12:00:00.000Z",
+      updated_at: "2026-10-14T12:00:00.000Z",
+    });
+    const readHeaders = await authHeader(["carrier:policies:read"]);
+    const idCardRes = await app.request("/v1/coastal/policies/POL-CSTL-NONARR/id-card", {
+      headers: readHeaders,
+    });
+    expect(idCardRes.status).toBe(200);
+    expect((await idCardRes.json()).card_data.coverages_summary).toEqual([]);
   });
 });

@@ -14,6 +14,7 @@ import {
   validateBackdating,
   validateBindingAuthority,
   validateStateMinimums,
+  projectPersistedCoverages,
   getInternalRequestHeaders,
   getSimulatedNow,
   simRandom,
@@ -516,21 +517,18 @@ quotesRouter.post(
         riskData.address?.state ??
         riskData.garaging_state ??
         null;
+      let parsedQuoteCoverages: unknown = quote.coverages;
+      try {
+        parsedQuoteCoverages = JSON.parse(quote.coverages || "[]");
+      } catch {
+        // pass raw string to shared normalizer
+      }
       const coverages = [
-        ...(Array.isArray(riskData.requested_coverages)
-          ? riskData.requested_coverages
-          : []),
-        ...(Array.isArray(JSON.parse(quote.coverages || "[]"))
-          ? JSON.parse(quote.coverages || "[]")
-          : []),
-      ];
-      const persistedCoverages = coverages
-        .filter((cov): cov is Record<string, unknown> => Boolean(cov) && typeof cov === "object" && !Array.isArray(cov))
-        .map((cov) => ({
-          type: cov.type ?? cov.coverage_type,
-          limit: cov.limit,
-          deductible: cov.deductible,
-        }));
+        riskData.requested_coverages,
+        riskData.coverage_config,
+        parsedQuoteCoverages,
+      ].filter((x) => x !== undefined && x !== null);
+      const persistedCoverages = coverages.flatMap((cov) => projectPersistedCoverages(cov));
       const runStateMinCheck = (st: string | null) => {
         const persisted = validateStateMinimums(st, persistedCoverages);
         return persisted.valid ? validateStateMinimums(st, coverages) : persisted;

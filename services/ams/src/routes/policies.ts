@@ -19,6 +19,7 @@ import {
   validateBackdating,
   validateBindingAuthority,
   validateStateMinimums,
+  projectPersistedCoverages,
   eoFirewallError,
   type AuthVariables,
   type CorrelationVariables,
@@ -236,16 +237,9 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
 
   // (a) Enforce 10-state statutory auto liability minimums UNCONDITIONALLY (statutory law cannot be waived)
   if (body.policy_type === "personal_auto") {
-    const persistedCoverages = body.coverages.map(
-      (cov: { type: string; limit?: string | number | null; deductible?: number | null }) => ({
-        type: cov.type,
-        limit: cov.limit,
-        deductible: cov.deductible,
-      }),
-    );
     const persistedCheck = validateStateMinimums(
       client.address_state,
-      persistedCoverages,
+      projectPersistedCoverages(body.coverages),
     );
     const stateCheck = persistedCheck.valid
       ? validateStateMinimums(client.address_state, body.coverages)

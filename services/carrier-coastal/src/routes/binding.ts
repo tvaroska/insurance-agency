@@ -95,7 +95,9 @@ bindingRouter.post(
       const reqState = typeof body.state === "string" ? body.state : null;
       const persistedCheck = validateStateMinimums(reqState, [
         ...projectPersistedCoverages(storedCoverages),
+        ...projectPersistedCoverages(quote.coverage_config),
         ...projectPersistedCoverages(body.coverages),
+        ...projectPersistedCoverages(body.coverage_config),
       ]);
       const stateCheck = persistedCheck.valid
         ? validateStateMinimums(

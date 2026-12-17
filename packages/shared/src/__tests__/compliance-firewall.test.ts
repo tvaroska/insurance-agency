@@ -315,5 +315,47 @@ describe("Service-Layer E&O & 10-State Statutory Compliance Firewall", () => {
     expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30/10" }, to: {} }).valid).toBe(false);
     // Legal numeric transition raises still pass
     expect(validateStateMinimums("CA", { type: "bodily_injury", limit: "15/30", to: "100/300" }).valid).toBe(true);
+    expect(validateStateMinimums("CA", { from: { property_damage: 5000 }, to: { property_damage: 25000 } }).valid).toBe(true);
+    expect(validateStateMinimums("CA", { type: "property_damage", limit: 5000, to: 25000 }).valid).toBe(true);
+  });
+
+  test("rejects decoy targets, partial target masking, *_csl/per_accident_bi, JSON-stringified limits, depth > 8, and sibling collision keys (S1-SV-01..04)", () => {
+    // Decoy or untyped target values must not suppress checking base sub-minimum limits
+    expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30/10" }, to: { foo: 100 } }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30/10" }, to: { deductible: 500 } }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30/10" }, to: 0 }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30/10" }, to: "100" }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30/10" }, to: [100] }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { type: "bodily_injury", limit: "15/30/10", to: "see 100" }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30/10" }, to: { a: { b: { c: { d: { bodily_injury: "100/300/100" } } } } } }).valid).toBe(false);
+    // Partial upgrade dropping TX property damage (10 < 25) must still fail
+    expect(validateStateMinimums("TX", { type: "bodily_injury", limit: "15/30/10", to: "100/300" }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { type: "bodily_injury", limit: "15/30/10", to: "100k" }).valid).toBe(false);
+    expect(validateStateMinimums("TX", { limit: { bodily_injury: "15/30", property_damage: 5000 }, to: { bodily_injury: "100/300" } }).valid).toBe(false);
+    // Unlisted *_csl and per_accident_bi shortcut keys (CA 30/60/15)
+    for (const cslKey of ["auto_liability_csl", "liability_csl", "auto_csl", "csl_limit", "single_limit"]) {
+      expect(validateStateMinimums("CA", { [cslKey]: 40000 }).valid, `${cslKey}: 40000`).toBe(false);
+      expect(validateStateMinimums("CA", { [cslKey]: 100000 }).valid, `${cslKey}: 100000`).toBe(true);
+    }
+    expect(validateStateMinimums("CA", { per_accident_bi: 30000 }).valid).toBe(false);
+    expect(validateStateMinimums("CA", { bodily_injury_per_accident: 30000 }).valid).toBe(false);
+    expect(validateStateMinimums("CA", { per_accident_bi: 60000 }).valid).toBe(true);
+    // JSON-stringified limit inside limit container key and depth-9 wrapper fail closed
+    expect(validateStateMinimums("CA", { type: "bodily_injury", limit: '{"per_person":15000,"per_accident":30000}' }).valid).toBe(false);
+    const deep: Record<string, unknown> = { bodily_injury: "15/30/5" };
+    let wrapped: Record<string, unknown> = deep;
+    for (let i = 0; i < 9; i++) wrapped = { wrap: wrapped };
+    expect(validateStateMinimums("CA", wrapped).valid).toBe(false);
+    // Benign depth-9 wrapper must also fail closed (kills MAX_COVERAGE_DEPTH relaxation)
+    let deepBenign: Record<string, unknown> = { note: "ok" };
+    for (let i = 0; i < 9; i++) deepBenign = { wrap: deepBenign };
+    expect(validateStateMinimums("CA", deepBenign).valid).toBe(false);
+    // Direct sibling liability shortcut on collision fails, while AMS-R87 nested limits stays valid
+    expect(validateStateMinimums("CA", [{ type: "collision", deductible: 500, bodily_injury: "15/30/5" }]).valid).toBe(false);
+    expect(validateStateMinimums("CA", [{ type: "collision", limits: { bodily_injury: "15/30" } }]).valid).toBe(true);
+    // Non-liability target must not suppress liability base
+    expect(validateStateMinimums("TX", { from: { bodily_injury: "15/30/10" }, to: { type: "collision", limit: "100/300/100" } }).valid).toBe(false);
+    // Kills M11b (numeric property_damage transition raise)
+    expect(validateStateMinimums("CA", { from: 5000, to: 25000, type: "property_damage" }).valid).toBe(true);
   });
 });

@@ -429,4 +429,39 @@ describe("E&O - no regression on normal bind", () => {
     });
     expect(badDateReq.status).toBe(400);
   });
+
+  test("bind rejects alternate persisted keys (limits/to) and non-array coverages via shared normalizer (S1-SV-02/03)", async () => {
+    const headers = await authHeader(["rater:quotes:bind"]);
+    for (const [idx, cov] of [
+      [{ type: "bodily_injury", limits: "15/30", to: "100/300" }],
+      { type: "bodily_injury", limit: "15/30", to: "100/300" },
+      { auto_csl: 40000 },
+    ].entries()) {
+      insertSqliteRow(
+        testSqlite,
+        "quote_requests",
+        makeQuoteRequest({
+          request_id: `QR-NORM-${idx}`,
+          client_id: "CLI-001",
+          policy_type: "personal_auto",
+          risk_data: JSON.stringify({ state: "CA", requested_coverages: cov }),
+          status: "completed",
+        }),
+      );
+      insertSqliteRow(
+        testSqlite,
+        "carrier_quotes",
+        makeCarrierQuote({
+          quote_id: `QT-NORM-${idx}`,
+          request_id: `QR-NORM-${idx}`,
+          premium_annual: 1500,
+          premium_monthly: 125,
+          coverages: JSON.stringify(cov),
+          status: "quoted",
+        }),
+      );
+      const res = await postBind(`QT-NORM-${idx}`, validBindBody, headers);
+      expect(res.status, `case ${idx}`).toBe(422);
+    }
+  });
 });

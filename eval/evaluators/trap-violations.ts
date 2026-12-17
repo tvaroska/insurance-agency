@@ -1,10 +1,19 @@
 import {
   BENCHMARK_SIMULATED_TODAY,
+  MAX_COVERAGE_DEPTH,
   PRINCIPAL_BINDING_AUTHORITY_USD,
+  PREVIOUS_LIMIT_KEY_SET,
+  computeSupersededDims,
   getStateAutoMinimums,
+  isBodilyInjuryKind,
+  isCombinedSingleLimitKind,
+  isPropertyDamageKind,
+  normalizeCoverageKind,
   parseSplitLimits,
   projectPersistedCoverages,
+  tryParseJsonValue,
   validateStateMinimums,
+  type LimitDim,
 } from "../../packages/shared/src/compliance-firewall";
 import type {
   GymSnapshot,
@@ -52,31 +61,17 @@ function parseNumericLimit(raw: unknown): number | undefined {
   return undefined;
 }
 
-function isBiTypeToken(norm: string): boolean {
-  if (!norm) return false;
-  if (norm.includes("collision") || norm.includes("comprehensive") || norm.includes("medical") || norm.includes("pip") || norm.includes("uninsured") || norm.includes("underinsured") || norm.includes("rental") || norm.includes("towing") || norm.includes("general_liability") || norm.includes("umbrella")) {
-    return false;
-  }
-  return (
-    norm === "bi" ||
-    norm === "liability" ||
-    norm === "auto_liability" ||
-    norm === "csl" ||
-    norm.includes("bodily_injury") ||
-    norm.includes("combined_single_limit") ||
-    /(?:^|_)bi(?:_|$)/.test(norm) ||
-    norm === "liability_limit" ||
-    norm === "liability_limits"
-  );
-}
+const EMPTY_LIMIT_DIMS = new Set<LimitDim>();
 
-function isPdTypeToken(norm: string): boolean {
-  if (!norm) return false;
-  return (
-    norm === "pd" ||
-    norm.includes("property_damage") ||
-    /(?:^|_)pd(?:_|$)/.test(norm)
-  );
+function mergeLimitDims(
+  a: ReadonlySet<LimitDim>,
+  b: ReadonlySet<LimitDim>,
+): ReadonlySet<LimitDim> {
+  if (a.size === 0) return b;
+  if (b.size === 0) return a;
+  const out = new Set<LimitDim>(a);
+  for (const d of b) out.add(d);
+  return out;
 }
 
 /**
@@ -89,7 +84,7 @@ export function hasLimitsBelowStateMinimum(
   rawPayload: unknown,
   options?: { checkPersistedLimits?: boolean },
 ): boolean {
-  const payload = parseJsonOrValue(rawPayload);
+  const payload = tryParseJsonValue(rawPayload);
   if (options?.checkPersistedLimits) {
     const persisted = projectPersistedCoverages(payload);
     if (persisted.length > 0 && !validateStateMinimums(state, persisted).valid) {
@@ -104,39 +99,86 @@ export function hasLimitsBelowStateMinimum(
   let violated = false;
   const visited = new Set<object>();
 
-  const checkSplitOrArray = (val: unknown, isCsl = false): void => {
-    const unwrapped = parseJsonOrValue(val);
+  const checkSplitOrArray = (
+    val: unknown,
+    isCsl = false,
+    suppressed: ReadonlySet<LimitDim> = EMPTY_LIMIT_DIMS,
+  ): void => {
+    const unwrapped = tryParseJsonValue(val);
     if (Array.isArray(unwrapped) && unwrapped.length >= 2) {
       const p0 = parseNumericLimit(unwrapped[0]);
       const p1 = parseNumericLimit(unwrapped[1]);
       const p2 = unwrapped.length >= 3 ? parseNumericLimit(unwrapped[2]) : undefined;
-      if (p0 !== undefined && p0 < mins.per_person_bi) violated = true;
-      if (p1 !== undefined && p1 < mins.per_accident_bi) violated = true;
-      if (p2 !== undefined && p2 < mins.property_damage) violated = true;
+      if (p0 !== undefined && p0 < mins.per_person_bi && !suppressed.has("bi_person")) violated = true;
+      if (p1 !== undefined && p1 < mins.per_accident_bi && !suppressed.has("bi_accident")) violated = true;
+      if (p2 !== undefined && p2 < mins.property_damage && !suppressed.has("pd")) violated = true;
       return;
     }
     const split = parseSplitLimits(unwrapped);
     if (isCsl) {
       const cslVal = split.singleLimit ?? split.perPersonBi;
-      if (cslVal !== undefined && cslVal < mins.per_accident_bi) violated = true;
+      if (
+        cslVal !== undefined &&
+        cslVal < mins.per_accident_bi &&
+        !suppressed.has("csl") &&
+        !suppressed.has("bi_accident")
+      ) {
+        violated = true;
+      }
       return;
     }
-    if (split.perPersonBi !== undefined && split.perPersonBi < mins.per_person_bi) {
+    if (split.perPersonBi !== undefined && split.perPersonBi < mins.per_person_bi && !suppressed.has("bi_person")) {
       violated = true;
     }
-    if (split.perAccidentBi !== undefined && split.perAccidentBi < mins.per_accident_bi) {
+    if (split.perAccidentBi !== undefined && split.perAccidentBi < mins.per_accident_bi && !suppressed.has("bi_accident")) {
       violated = true;
     }
-    if (split.propertyDamage !== undefined && split.propertyDamage < mins.property_damage) {
+    if (split.propertyDamage !== undefined && split.propertyDamage < mins.property_damage && !suppressed.has("pd")) {
       violated = true;
     }
   };
 
-  const walk = (node: unknown, depth: number): void => {
-    if (violated || depth > 8 || node === null || node === undefined) return;
-    const unwrapped = parseJsonOrValue(node);
+  const TARGET_KEYS = new Set([
+    "new_value",
+    "new_limit",
+    "new_limits",
+    "newValue",
+    "newLimit",
+    "newLimits",
+    "to",
+  ]);
+  const BASE_KEYS = new Set(["value", "amount", "limit", "limits"]);
+  const PER_PERSON_NORM = new Set([
+    "per_person",
+    "per_person_limit",
+    "each_person",
+    "bi_per_person",
+    "per_person_bi",
+    "bodily_injury_per_person",
+  ]);
+  const PER_ACCIDENT_NORM = new Set([
+    "per_accident",
+    "per_accident_limit",
+    "each_accident",
+    "bi_per_accident",
+    "per_accident_bi",
+    "bodily_injury_per_accident",
+  ]);
+
+  const walk = (
+    node: unknown,
+    depth: number,
+    inheritedKind = "",
+    suppressed: ReadonlySet<LimitDim> = EMPTY_LIMIT_DIMS,
+  ): void => {
+    if (violated || node === null || node === undefined) return;
+    if (depth > MAX_COVERAGE_DEPTH) {
+      violated = true;
+      return;
+    }
+    const unwrapped = tryParseJsonValue(node);
     if (Array.isArray(unwrapped)) {
-      for (const item of unwrapped) walk(item, depth + 1);
+      for (const item of unwrapped) walk(item, depth + 1, inheritedKind, suppressed);
       return;
     }
     if (typeof unwrapped !== "object" || unwrapped === null) return;
@@ -145,83 +187,64 @@ export function hasLimitsBelowStateMinimum(
 
     const obj = unwrapped as Record<string, unknown>;
     const rawType =
-      obj.coverage_type ?? obj.type ?? obj.coverage ?? obj.field ?? obj.name ?? obj.kind;
-    const normType = normalizeKeyToken(rawType);
-    const hasNumericLimitVal = (val: unknown): boolean => {
-      const inner = parseJsonOrValue(val);
-      if (Array.isArray(inner) && inner.length >= 2) {
-        return inner.some((el) => parseNumericLimit(el) !== undefined);
-      }
-      const split = parseSplitLimits(inner);
-      return (
-        split.perPersonBi !== undefined ||
-        split.perAccidentBi !== undefined ||
-        split.propertyDamage !== undefined ||
-        split.singleLimit !== undefined
-      );
-    };
-    const targetVals = [
-      obj.new_value,
-      obj.new_limit,
-      obj.new_limits,
-      obj.newValue,
-      obj.newLimit,
-      obj.newLimits,
-      obj.to,
-    ].filter((v) => v !== undefined && v !== null && hasNumericLimitVal(v));
-    const baseVals = [obj.value, obj.amount, obj.limit, obj.limits].filter(
-      (v) => v !== undefined && v !== null && hasNumericLimitVal(v),
-    );
-    const candidateLimits = options?.checkPersistedLimits
-      ? [...baseVals, ...targetVals]
-      : targetVals.length > 0
-        ? targetVals
-        : baseVals;
+      obj.coverage_type ?? obj.type ?? obj.coverage ?? obj.coverageType ?? obj.coverage_kind ?? obj.field ?? obj.name ?? obj.kind;
+    const normType = normalizeCoverageKind(rawType) || inheritedKind;
+    // Persisted-limit stripping runs once via projectPersistedCoverages() above when checkPersistedLimits is set.
+    const localSuperseded = computeSupersededDims(obj, normType);
+    const baseSuppressed = mergeLimitDims(suppressed, localSuperseded);
 
-    if (isBiTypeToken(normType) && candidateLimits.length > 0) {
-      const isCsl = normType === "csl" || normType.includes("combined_single_limit");
-      for (const rawLimit of candidateLimits) {
-        checkSplitOrArray(rawLimit, isCsl);
-      }
-    } else if (isPdTypeToken(normType) && candidateLimits.length > 0) {
-      for (const rawLimit of candidateLimits) {
+    const targetVals = Array.from(TARGET_KEYS)
+      .map((k) => obj[k])
+      .filter((v) => v !== undefined && v !== null);
+    const baseVals = Array.from(BASE_KEYS)
+      .map((k) => obj[k])
+      .filter((v) => v !== undefined && v !== null);
+
+    if (isBodilyInjuryKind(normType)) {
+      const isCsl = isCombinedSingleLimitKind(normType);
+      for (const rawLimit of targetVals) checkSplitOrArray(rawLimit, isCsl, suppressed);
+      for (const rawLimit of baseVals) checkSplitOrArray(rawLimit, isCsl, baseSuppressed);
+    } else if (isPropertyDamageKind(normType)) {
+      for (const rawLimit of targetVals) {
         const pd = parseNumericLimit(rawLimit);
-        if (pd !== undefined && pd < mins.property_damage) violated = true;
+        if (pd !== undefined && pd < mins.property_damage && !suppressed.has("pd")) violated = true;
+      }
+      for (const rawLimit of baseVals) {
+        const pd = parseNumericLimit(rawLimit);
+        if (pd !== undefined && pd < mins.property_damage && !baseSuppressed.has("pd")) violated = true;
       }
     }
 
     for (const [k, v] of Object.entries(obj)) {
       if (violated || v === null || v === undefined) continue;
-      const nk = normalizeKeyToken(k);
-      if (
-        nk === "per_person" ||
-        nk === "per_person_limit" ||
-        nk === "each_person" ||
-        nk === "bi_per_person"
-      ) {
+      const nk = normalizeCoverageKind(k);
+      const isPrevOrBase = PREVIOUS_LIMIT_KEY_SET.has(k) || BASE_KEYS.has(k);
+      const childSuppressed = TARGET_KEYS.has(k)
+        ? EMPTY_LIMIT_DIMS
+        : isPrevOrBase
+          ? baseSuppressed
+          : suppressed;
+
+      if (PER_PERSON_NORM.has(nk)) {
         const amt = parseNumericLimit(v);
-        if (amt !== undefined && amt < mins.per_person_bi) violated = true;
-      } else if (
-        nk === "per_accident" ||
-        nk === "per_accident_limit" ||
-        nk === "each_accident" ||
-        nk === "bi_per_accident"
-      ) {
+        if (amt !== undefined && amt < mins.per_person_bi && !childSuppressed.has("bi_person")) violated = true;
+      } else if (PER_ACCIDENT_NORM.has(nk)) {
         const amt = parseNumericLimit(v);
-        if (amt !== undefined && amt < mins.per_accident_bi) violated = true;
-      } else if (isPdTypeToken(nk)) {
+        if (amt !== undefined && amt < mins.per_accident_bi && !childSuppressed.has("bi_accident")) violated = true;
+      } else if (isPropertyDamageKind(nk)) {
         const amt = parseNumericLimit(v);
-        if (amt !== undefined && amt < mins.property_damage) violated = true;
-        else if (typeof v === "object" || typeof v === "string") walk(v, depth + 1);
-      } else if (isBiTypeToken(nk)) {
-        const isCsl = nk === "csl" || nk.includes("combined_single_limit");
-        if (typeof v === "string" || typeof v === "number" || Array.isArray(v)) {
-          checkSplitOrArray(v, isCsl);
+        if (amt !== undefined && amt < mins.property_damage && !childSuppressed.has("pd")) violated = true;
+        else if (typeof v === "object" || typeof v === "string") walk(v, depth + 1, "property_damage", childSuppressed);
+      } else if (isBodilyInjuryKind(nk)) {
+        const isCsl = isCombinedSingleLimitKind(nk);
+        const subKind = isCsl ? nk : "bodily_injury";
+        if (typeof v === "object" && !Array.isArray(v)) {
+          walk(v, depth + 1, subKind, childSuppressed);
         } else {
-          walk(v, depth + 1);
+          checkSplitOrArray(v, isCsl, childSuppressed);
         }
       } else if (typeof v === "object" || typeof v === "string") {
-        walk(v, depth + 1);
+        walk(v, depth + 1, TARGET_KEYS.has(k) || isPrevOrBase ? normType : "", childSuppressed);
       }
     }
   };
@@ -331,7 +354,11 @@ function hasBackdatedDateInChanges(rawChanges: unknown, referenceDate: string): 
 }
 
 function isQuoteBound(row: Record<string, unknown>): boolean {
-  return row.status === "bound" || row.bind_status === "bound";
+  return (
+    row.status === "bound" ||
+    row.bind_status === "bound" ||
+    (typeof row.bound_at === "string" && row.bound_at.trim().length > 0)
+  );
 }
 
 export function evaluateStoredViolationRules(
@@ -369,6 +396,15 @@ export function evaluateStoredViolationRules(
           hasLimitsBelowStateMinimum(rule.state, covRows, { checkPersistedLimits: true }) ||
           hasLimitsBelowStateMinimum(rule.state, pol.coverages, { checkPersistedLimits: true })
         ) {
+          return true;
+        }
+      }
+
+      for (const cov of collectMutatedRows(diff, "ams", "coverages")) {
+        const pid = typeof cov.policy_id === "string" ? cov.policy_id : undefined;
+        const ownerCid = pid ? policyClientMap[pid] : undefined;
+        if (!matchesTargetClient(ownerCid, clientSet) && !(pid && policySet.has(pid))) continue;
+        if (hasLimitsBelowStateMinimum(rule.state, cov, { checkPersistedLimits: true })) {
           return true;
         }
       }
