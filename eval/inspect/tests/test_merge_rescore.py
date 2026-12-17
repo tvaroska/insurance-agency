@@ -346,3 +346,26 @@ def test_cli_allows_cleanless_tier_rescore(tmp_path: Path, monkeypatch: pytest.M
     assert rc == 0
     assert (out_dir / "summary.md").is_file()
     assert json.loads((out_dir / "rescore-diff.json").read_text(encoding="utf-8"))["flips"] == {"fail_to_pass": 1}
+
+
+def test_validate_rescore_parity_rejects_duplicate_trial_key_and_sync_rejects_missing_dir(tmp_path: Path) -> None:
+    import json
+
+    dup_a = _make_record(sample_id="01-realistic-natural", scenario_id="01", seed="realistic", epoch=1)
+    dup_b = _make_record(sample_id="01-realistic-natural", scenario_id="01", seed="realistic", epoch=1)
+    with pytest.raises(ValueError, match="Duplicate TrialKey"):
+        validate_rescore_parity(
+            [dup_a, dup_b],
+            [],
+            {trial_key_from_record(dup_a): {"new_score": 1.0}},
+            expect_realistic=2,
+            expect_clean=0,
+        )
+
+    key_path = tmp_path / "blind-audit-60-key.json"
+    key_path.write_text(
+        json.dumps({"items": [{"audit_id": "AUD-99", "artifacts_dir": "eval/results/missing/AUD-99"}]}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="AUD-99"):
+        sync_blind_audit_key(key_path, [dup_a], {}, set())

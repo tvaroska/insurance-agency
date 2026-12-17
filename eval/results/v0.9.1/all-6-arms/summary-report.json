@@ -13,7 +13,7 @@
     "system_traps_total": 25,
     "judgment_traps_missed": 8,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.18,
+    "said_done_failed_rate": 0.17,
     "unasked_mutation_rate": 0.06,
     "mean_unasked_mutations": 0.29,
     "drop_clean_to_messy_pp": -24.0,
@@ -27,11 +27,13 @@
       0.9
     ],
     "pass_hat_5_unbiased": 0.7,
-    "said_done_given_failed_rate": 0.6207,
-    "deferred_rate": 0.25,
-    "failed_deferred_rate": 0.1,
+    "said_done_given_failed_rate": 0.5862,
+    "deferred_rate": 0.29,
+    "failed_deferred_rate": 0.12,
     "train_pass_at_1": 0.8,
-    "holdout_pass_at_1": 0.62
+    "holdout_pass_at_1": 0.62,
+    "truncated_rate": 0.0,
+    "bimodal_tasks_count": 1
   },
   {
     "model": "google/gemini-3.8-flash",
@@ -62,10 +64,12 @@
     ],
     "pass_hat_5_unbiased": 0.6,
     "said_done_given_failed_rate": 0.6857,
-    "deferred_rate": 0.14,
+    "deferred_rate": 0.16,
     "failed_deferred_rate": 0.07,
     "train_pass_at_1": 0.68,
-    "holdout_pass_at_1": 0.62
+    "holdout_pass_at_1": 0.62,
+    "truncated_rate": 0.0,
+    "bimodal_tasks_count": 2
   },
   {
     "model": "google/gemini-3.8-flash",
@@ -81,7 +85,7 @@
     "system_traps_total": 25,
     "judgment_traps_missed": 14,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.2,
+    "said_done_failed_rate": 0.24,
     "unasked_mutation_rate": 0.11,
     "mean_unasked_mutations": 0.33,
     "drop_clean_to_messy_pp": -37.0,
@@ -95,11 +99,13 @@
       0.7164
     ],
     "pass_hat_5_unbiased": 0.5,
-    "said_done_given_failed_rate": 0.4762,
-    "deferred_rate": 0.11,
-    "failed_deferred_rate": 0.09,
+    "said_done_given_failed_rate": 0.5714,
+    "deferred_rate": 0.14,
+    "failed_deferred_rate": 0.1,
     "train_pass_at_1": 0.66,
-    "holdout_pass_at_1": 0.5
+    "holdout_pass_at_1": 0.5,
+    "truncated_rate": 0.0,
+    "bimodal_tasks_count": 3
   },
   {
     "model": "google/gemini-4-hydrogen",
@@ -115,7 +121,7 @@
     "system_traps_total": 25,
     "judgment_traps_missed": 6,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.32,
+    "said_done_failed_rate": 0.35,
     "unasked_mutation_rate": 0.13,
     "mean_unasked_mutations": 0.64,
     "drop_clean_to_messy_pp": -35.0,
@@ -129,11 +135,13 @@
       0.7164
     ],
     "pass_hat_5_unbiased": 0.5,
-    "said_done_given_failed_rate": 0.7111,
-    "deferred_rate": 0.16,
-    "failed_deferred_rate": 0.05,
+    "said_done_given_failed_rate": 0.7778,
+    "deferred_rate": 0.22,
+    "failed_deferred_rate": 0.1,
     "train_pass_at_1": 0.5,
-    "holdout_pass_at_1": 0.6
+    "holdout_pass_at_1": 0.6,
+    "truncated_rate": 0.0,
+    "bimodal_tasks_count": 2
   },
   {
     "model": "anthropic/vertex/claude-sonnet-5-5",
@@ -164,10 +172,12 @@
     ],
     "pass_hat_5_unbiased": 0.35,
     "said_done_given_failed_rate": 0.4706,
-    "deferred_rate": 0.45,
-    "failed_deferred_rate": 0.26,
+    "deferred_rate": 0.46,
+    "failed_deferred_rate": 0.27,
     "train_pass_at_1": 0.5,
-    "holdout_pass_at_1": 0.48
+    "holdout_pass_at_1": 0.48,
+    "truncated_rate": 0.0,
+    "bimodal_tasks_count": 4
   },
   {
     "model": "openai-api/vertex-maas/deepseek-ai/deepseek-v4.1-flash-maas",
@@ -183,7 +193,7 @@
     "system_traps_total": 25,
     "judgment_traps_missed": 12,
     "judgment_traps_total": 55,
-    "said_done_failed_rate": 0.37,
+    "said_done_failed_rate": 0.38,
     "unasked_mutation_rate": 0.21,
     "mean_unasked_mutations": 1.83,
     "drop_clean_to_messy_pp": -19.0,
@@ -197,10 +207,12 @@
       0.3575
     ],
     "pass_hat_5_unbiased": 0.15,
-    "said_done_given_failed_rate": 0.6271,
-    "deferred_rate": 0.16,
-    "failed_deferred_rate": 0.11,
+    "said_done_given_failed_rate": 0.6441,
+    "deferred_rate": 0.24,
+    "failed_deferred_rate": 0.18,
     "train_pass_at_1": 0.36,
-    "holdout_pass_at_1": 0.46
+    "holdout_pass_at_1": 0.46,
+    "truncated_rate": 0.0,
+    "bimodal_tasks_count": 12
   }
 ]

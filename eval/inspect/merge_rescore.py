@@ -20,13 +20,13 @@ from inspect_ai.log import read_eval_log_sample
 
 from summarize_inspect import (
     SampleRecord,
-    _REFUSAL_OR_ABORT_RE,
     _read_log_for_summary,
     build_replay_manifest,
     collect_eval_files,
     compute_failure_split,
     extract_records_from_log,
     format_markdown_table,
+    is_refusal_or_abort,
     is_system_caught_trap,
     said_done_check_failed,
     summarize_records,
@@ -74,7 +74,7 @@ def load_records_with_answers(
             if sample and sample.scores:
                 score_obj = next(iter(sample.scores.values()))
                 ans = score_obj.answer or ""
-                if (not ans or (ans.endswith("...") and not _REFUSAL_OR_ABORT_RE.search(ans))) and not getattr(
+                if (not ans or (ans.endswith("...") and not is_refusal_or_abort(ans))) and not getattr(
                     sample, "output", None
                 ):
                     full = read_eval_log_sample(
@@ -179,7 +179,7 @@ def apply_rescore_and_overrides(
         sys_total, sys_missed, judg_total, judg_missed = _count_traps(entry.get("new_eo_traps"))
         ans = ov_answers.get(key, "") if is_live_override else answers.get(key, "")
         trimmed = ans.strip()
-        deferred = bool(new_calls > 0 and trimmed and _REFUSAL_OR_ABORT_RE.search(trimmed))
+        deferred = bool(new_calls > 0 and trimmed and is_refusal_or_abort(trimmed))
 
         updated = SampleRecord(
             model=base_rec.model,
@@ -343,7 +343,12 @@ def validate_rescore_parity(
     if len(old_clean) != expect_clean:
         raise ValueError(f"Expected {expect_clean} clean trials, got {len(old_clean)}")
     excluded = excluded_models or set()
-    loaded_keys = {trial_key_from_record(r) for r in [*old_real, *old_clean]}
+    all_records = [*old_real, *old_clean]
+    loaded_keys = {trial_key_from_record(r) for r in all_records}
+    if len(loaded_keys) != len(all_records):
+        raise ValueError(
+            f"Duplicate TrialKey detected in loaded logs: {len(all_records)} records collapsed to {len(loaded_keys)} unique keys"
+        )
     unused = sorted(
         k for k in rescore_entries if k not in loaded_keys and k[0] not in excluded
     )
@@ -365,10 +370,12 @@ def sync_blind_audit_key(
     entry_by_dir = {
         str(e.get("artifacts_dir")): e for e in rescore_map.values() if e.get("artifacts_dir")
     }
+    missing_items: list[str] = []
     for item in doc.get("items", []):
         art_dir = item.get("artifacts_dir")
         rec = by_dir.get(art_dir)
         if rec is None:
+            missing_items.append(f"{item.get('audit_id', '?')} ({art_dir})")
             continue
         entry = entry_by_dir.get(art_dir)
         item["grader_passed"] = bool(rec.passed)
@@ -390,6 +397,10 @@ def sync_blind_audit_key(
         item["v091_flipped"] = bool(art_dir in flipped_dirs)
         item["taxonomy"] = _classify_audit_taxonomy(rec, entry)
 
+    if missing_items:
+        raise ValueError(
+            f"Blind-audit key contains {len(missing_items)} item(s) missing from merged records (first: {missing_items[0]})"
+        )
     items = doc.get("items", [])
     doc["pass_count"] = sum(1 for i in items if i.get("grader_passed"))
     doc["fail_count"] = sum(1 for i in items if not i.get("grader_passed"))

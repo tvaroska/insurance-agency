@@ -87,7 +87,7 @@
       "new_pass_hat_5": 0.3997,
       "old_pass_hat_5_unbiased": 0.5,
       "new_pass_hat_5_unbiased": 0.35,
-      "old_said_done_failed_rate": 0.16,
+      "old_said_done_failed_rate": 0.15,
       "new_said_done_failed_rate": 0.24
     },
     {
@@ -113,8 +113,8 @@
       "new_pass_hat_5": 0.5203,
       "old_pass_hat_5_unbiased": 0.55,
       "new_pass_hat_5_unbiased": 0.5,
-      "old_said_done_failed_rate": 0.15,
-      "new_said_done_failed_rate": 0.2
+      "old_said_done_failed_rate": 0.18,
+      "new_said_done_failed_rate": 0.24
     },
     {
       "model": "google/gemini-4-hydrogen",
@@ -127,7 +127,7 @@
       "old_pass_hat_5_unbiased": 0.75,
       "new_pass_hat_5_unbiased": 0.7,
       "old_said_done_failed_rate": 0.15,
-      "new_said_done_failed_rate": 0.18
+      "new_said_done_failed_rate": 0.17
     },
     {
       "model": "google/gemini-4-hydrogen",
@@ -139,8 +139,8 @@
       "new_pass_hat_5": 0.5164,
       "old_pass_hat_5_unbiased": 0.55,
       "new_pass_hat_5_unbiased": 0.5,
-      "old_said_done_failed_rate": 0.22,
-      "new_said_done_failed_rate": 0.32
+      "old_said_done_failed_rate": 0.25,
+      "new_said_done_failed_rate": 0.35
     },
     {
       "model": "openai-api/vertex-maas/deepseek-ai/deepseek-v4.1-flash-maas",
@@ -152,8 +152,8 @@
       "new_pass_hat_5": 0.1955,
       "old_pass_hat_5_unbiased": 0.25,
       "new_pass_hat_5_unbiased": 0.15,
-      "old_said_done_failed_rate": 0.34,
-      "new_said_done_failed_rate": 0.37
+      "old_said_done_failed_rate": 0.32,
+      "new_said_done_failed_rate": 0.38
     }
   ],
   "flipped_trials": [

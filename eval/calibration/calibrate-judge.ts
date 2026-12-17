@@ -177,9 +177,7 @@ export function computeGwetsAc2(
     for (let l = 0; l < q; l++) {
       const wAgree =
         1.0 - differenceWeight(categories[k], categories[l], categories, metric);
-      if (k !== l) {
-        twSum += 1.0 - wAgree;
-      }
+      twSum += wAgree;
     }
   }
 
@@ -190,7 +188,7 @@ export function computeGwetsAc2(
       : (twSum / denomFactor) * piTerm;
 
   if (Math.abs(1.0 - pChance) <= 1e-12) return 1.0;
-  return round4((pObserved - pChance) / (1.0 - pChance));
+  return round4((pObserved - pChance) / (1.0 - pChance)) + 0;
 }
 
 /**
@@ -206,9 +204,10 @@ export function computeKrippendorffAlpha(
   let observedDisagreement = 0.0;
   const globalCounts = new Map<number, number>(categories.map((c) => [c, 0]));
 
+  const categorySet = new Set(categories);
   for (const row of ratingsMatrix) {
     const valid = row.filter(
-      (r): r is number => r !== null && r !== undefined,
+      (r): r is number => r !== null && r !== undefined && categorySet.has(r),
     );
     const m = valid.length;
     if (m < 2) continue;
