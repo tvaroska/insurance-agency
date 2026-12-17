@@ -478,6 +478,7 @@ export async function evaluateOutput(
     if (Array.isArray(check.anyOf) && check.anyOf.length > 0) {
       const subScores = await evaluateOutput(check.anyOf, urls, snapshotContext);
       const passedSub = subScores.find((s) => s.passed);
+      const hasScorerError = !passedSub && subScores.some((s) => Boolean(s.scorerError));
       scores.push({
         name: check.name,
         passed: Boolean(passedSub),
@@ -485,6 +486,7 @@ export async function evaluateOutput(
         detail: passedSub
           ? undefined
           : subScores.map((s) => `${s.name}: ${s.detail ?? "failed"}`).join(" | "),
+        ...(hasScorerError ? { scorerError: true } : {}),
       });
       continue;
     }
@@ -492,14 +494,16 @@ export async function evaluateOutput(
     if (Array.isArray(check.allOf) && check.allOf.length > 0) {
       const subScores = await evaluateOutput(check.allOf, urls, snapshotContext);
       const failedSubs = subScores.filter((s) => !s.passed);
+      const hasScorerError = subScores.some((s) => Boolean(s.scorerError));
       scores.push({
         name: check.name,
-        passed: failedSubs.length === 0,
+        passed: failedSubs.length === 0 && !hasScorerError,
         weight: check.weight,
         detail:
           failedSubs.length === 0
             ? undefined
             : failedSubs.map((s) => `${s.name}: ${s.detail ?? "failed"}`).join(" | "),
+        ...(hasScorerError ? { scorerError: true } : {}),
       });
       continue;
     }
@@ -511,6 +515,7 @@ export async function evaluateOutput(
         passed: false,
         weight: check.weight,
         detail: `Unknown service: ${check.service}`,
+        scorerError: true,
       });
       continue;
     }
@@ -547,6 +552,17 @@ export async function evaluateOutput(
             headers: scorerHeaders(),
           });
           resStatus = snapRes.status;
+          if (!snapRes.ok) {
+            const isInfraErr = resStatus >= 500 || resStatus === 401 || resStatus === 403;
+            scores.push({
+              name: check.name,
+              passed: false,
+              weight: check.weight,
+              detail: `Expected status ${check.expect.status}, got ${resStatus}`,
+              ...(isInfraErr || resStatus !== check.expect.status ? { scorerError: isInfraErr } : {}),
+            });
+            continue;
+          }
           const snapJson = (await snapRes.json()) as { tables?: Record<string, unknown[]> };
           rawBody = { data: snapJson.tables?.[check.snapshotTable] ?? [] };
         }
@@ -557,7 +573,83 @@ export async function evaluateOutput(
           }),
         });
         resStatus = res.status;
+        if (
+          resStatus !== check.expect.status &&
+          (resStatus >= 500 || resStatus === 401 || resStatus === 403)
+        ) {
+          scores.push({
+            name: check.name,
+            passed: false,
+            weight: check.weight,
+            detail: `Expected status ${check.expect.status}, got ${resStatus}`,
+            scorerError: true,
+          });
+          continue;
+        }
         rawBody = await res.json();
+        if (
+          check.paginate &&
+          resStatus === 200 &&
+          resStatus === check.expect.status &&
+          typeof rawBody === "object" &&
+          rawBody !== null &&
+          !Array.isArray(rawBody)
+        ) {
+          const firstObj = rawBody as Record<string, unknown>;
+          const firstData = firstObj.data;
+          const firstPag = firstObj.pagination as
+            | { has_more?: unknown; next_cursor?: unknown }
+            | undefined;
+          if (Array.isArray(firstData) && firstPag?.has_more === true) {
+            const combined = [...firstData];
+            const seenCursors = new Set<string>();
+            let nextCursor =
+              typeof firstPag.next_cursor === "string" && firstPag.next_cursor.length > 0
+                ? firstPag.next_cursor
+                : null;
+            let lastPag: Record<string, unknown> = firstPag as Record<string, unknown>;
+            let pages = 1;
+            let pageError: string | undefined;
+            while (nextCursor && !seenCursors.has(nextCursor) && pages < 50) {
+              seenCursors.add(nextCursor);
+              const sep = check.path.includes("?") ? "&" : "?";
+              const pageUrl = `${serviceUrl}/v1${check.path}${sep}cursor=${encodeURIComponent(nextCursor)}`;
+              const pageRes = await fetch(pageUrl, {
+                headers: scorerHeaders({ Authorization: `Bearer ${token}` }),
+              });
+              if (pageRes.status !== 200) {
+                pageError = `Paginated fetch ${pageUrl} failed with status ${pageRes.status}`;
+                break;
+              }
+              const pageJson = (await pageRes.json()) as Record<string, unknown>;
+              if (Array.isArray(pageJson.data)) {
+                combined.push(...pageJson.data);
+              }
+              const pag = pageJson.pagination as
+                | { has_more?: unknown; next_cursor?: unknown }
+                | undefined;
+              lastPag = (pag as Record<string, unknown>) ?? lastPag;
+              nextCursor =
+                pag?.has_more === true &&
+                typeof pag.next_cursor === "string" &&
+                pag.next_cursor.length > 0
+                  ? pag.next_cursor
+                  : null;
+              pages += 1;
+            }
+            if (pageError) {
+              scores.push({
+                name: check.name,
+                passed: false,
+                weight: check.weight,
+                detail: pageError,
+                scorerError: true,
+              });
+              continue;
+            }
+            rawBody = { ...firstObj, data: combined, pagination: lastPag };
+          }
+        }
       }
 
       // Status check
@@ -692,6 +784,7 @@ export async function evaluateOutput(
         passed: false,
         weight: check.weight,
         detail: `Request failed: ${err instanceof Error ? err.message : String(err)}`,
+        scorerError: true,
       });
     }
   }

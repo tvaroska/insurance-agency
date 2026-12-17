@@ -594,3 +594,21 @@ def test_transient_vertex_400_retries_only_opaque_internal_decode_errors():
     assert harness.is_transient_vertex_400(opaque_400) is True
     assert harness.is_transient_vertex_400(wrapped_schema) is False
     assert harness.is_transient_vertex_400(schema_400) is False
+
+
+def test_control_plane_modality_and_snapshot_guards_fail_closed():
+    import asyncio
+    from control_plane import check_modality_async, extract_snapshot_tables
+
+    with pytest.raises(RuntimeError, match="invalid /sim/snapshot payload type"):
+        extract_snapshot_tables(["not", "a", "dict"], service="ams")
+
+    async def _run() -> None:
+        transport = httpx.MockTransport(
+            lambda _req: httpx.Response(200, json={"modality_mode": "permissive"})
+        )
+        async with httpx.AsyncClient(transport=transport) as client:
+            with pytest.raises(RuntimeError, match="MODALITY_MODE=permissive"):
+                await check_modality_async(client, {"ams": "http://localhost:3000"}, "strict")
+
+    asyncio.run(_run())

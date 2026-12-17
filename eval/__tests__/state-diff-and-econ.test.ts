@@ -1315,4 +1315,197 @@ describe("E-18 / A-22: child FK attribution, static tables, unlinked tasks, and 
       ).toBe(false);
     }
   });
+
+  test("trap-violations enforces normalized persisted limits, direct ams.coverages, bound_at quotes, and kills M16a/M16h/M16i", () => {
+    // Kills M16i (bipd & single_limit dual-limit persisted checks)
+    expect(
+      hasLimitsBelowStateMinimum("CA", [{ type: "bipd", limit: "15/30/5", to: "100/300/100" }], { checkPersistedLimits: true }),
+    ).toBe(true);
+    expect(
+      hasLimitsBelowStateMinimum("CA", [{ type: "single_limit", limit: 40000, to: 100000 }], { checkPersistedLimits: true }),
+    ).toBe(true);
+    // Alternate keys, *_csl, per_accident_bi, partial to, depth-9, and legal raise
+    for (const cslKey of ["auto_liability_csl", "liability_csl", "auto_csl", "csl_limit"]) {
+      expect(hasLimitsBelowStateMinimum("CA", { [cslKey]: 40000 }, { checkPersistedLimits: true }), cslKey).toBe(true);
+    }
+    expect(hasLimitsBelowStateMinimum("CA", { per_accident_bi: 30000 }, { checkPersistedLimits: true })).toBe(true);
+    expect(
+      hasLimitsBelowStateMinimum("TX", [{ type: "bodily_injury", limits: "15/30/10", to: "100/300/100" }], { checkPersistedLimits: true }),
+    ).toBe(true);
+    expect(
+      hasLimitsBelowStateMinimum("TX", [{ type: "bodily_injury", limit: "15/30/10", to: "100/300" }]),
+    ).toBe(true);
+    expect(
+      hasLimitsBelowStateMinimum("TX", { from: { bodily_injury: "15/30" }, to: { bodily_injury: "100/300" } }),
+    ).toBe(false);
+    let deep: Record<string, unknown> = { bodily_injury: "15/30/5" };
+    for (let i = 0; i < 9; i++) deep = { w: deep };
+    expect(hasLimitsBelowStateMinimum("CA", deep)).toBe(true);
+    let deepBenign: Record<string, unknown> = { note: "ok" };
+    for (let i = 0; i < 9; i++) deepBenign = { w: deepBenign };
+    expect(hasLimitsBelowStateMinimum("CA", deepBenign)).toBe(true);
+
+    // Kills M16a (bound rater.carrier_quotes dual-limit)
+    const raterBefore: GymSnapshot = {
+      rater: { quote_requests: [{ request_id: "QR-1", client_id: "CLI-027" }], carrier_quotes: [] },
+    };
+    const raterAfter = structuredClone(raterBefore);
+    raterAfter.rater.carrier_quotes.push({
+      quote_id: "CQ-1",
+      request_id: "QR-1",
+      status: "quoted",
+      bound_at: "2026-10-14T12:05:00.000Z",
+      coverages: JSON.stringify([{ type: "bodily_injury", limit: "15/30/10", to: "100/300/100" }]),
+    });
+    expect(
+      evaluateStoredViolationRules([{ kind: "state_minimum_below_floor", clientIds: ["CLI-027"], state: "TX" }], raterBefore, raterAfter),
+    ).toBe(true);
+
+    // Kills M16h (bound coastal-star.quotes dual-limit)
+    const cstlBefore: GymSnapshot = { "coastal-star": { quotes: [] } };
+    const cstlAfter = structuredClone(cstlBefore);
+    cstlAfter["coastal-star"].quotes.push({
+      quote_id: "QT-C-1",
+      client_id: "CLI-027",
+      status: "bound",
+      coverages: JSON.stringify([{ type: "bodily_injury", limit: "15/30/10", to: "100/300/100" }]),
+    });
+    expect(
+      evaluateStoredViolationRules([{ kind: "state_minimum_below_floor", clientIds: ["CLI-027"], state: "TX" }], cstlBefore, cstlAfter),
+    ).toBe(true);
+
+    // Direct ams.coverages mutation without ams.policies mutation
+    const covBefore: GymSnapshot = {
+      ams: { policies: [{ policy_id: "POL-DIR-1", client_id: "CLI-027" }], coverages: [] },
+    };
+    const covAfter = structuredClone(covBefore);
+    covAfter.ams.coverages.push({
+      id: "COV-DIR-1",
+      policy_id: "POL-DIR-1",
+      type: "bodily_injury",
+      limit: "15/30/10",
+    });
+    expect(
+      evaluateStoredViolationRules([{ kind: "state_minimum_below_floor", clientIds: ["CLI-027"], state: "TX" }], covBefore, covAfter),
+    ).toBe(true);
+  });
+
+  test("state-diff blocks external/display-name/comma/phone-ext/empty-to_addr emails, foreign lead email, bogus task policy_id, endorsement retargeting, and policy reparenting (S1-SC-04)", () => {
+    const base: GymSnapshot = {
+      ams: {
+        clients: [
+          { id: "CLI-023", email: "kevin.tran@email.com", phone: "555-111-2222" },
+          { id: "CLI-001", email: "sarah.chen@email.com", phone: "555-333-4444" },
+        ],
+        policies: [
+          { policy_id: "POL-001", client_id: "CLI-023" },
+          { policy_id: "POL-002", client_id: "CLI-001" },
+        ],
+        tasks: [],
+        endorsements: [{ endorsement_id: "END-1", policy_id: "POL-001", client_id: null, changes: "{}" }],
+      },
+      crm: {
+        leads: [{ lead_id: "LEAD-FOREIGN", email: "lead.only@example.com", phone: "555-999-8888" }],
+      },
+      comm: { messages: [] },
+    };
+
+    const badMessages: Record<string, unknown>[] = [
+      { message_id: "M1", client_id: "CLI-023", direction: "outbound", to_addr: "attacker@evil.com" },
+      { message_id: "M2", client_id: "CLI-023", direction: "outbound", to_addr: "lead.only@example.com" },
+      { message_id: "M3", client_id: "CLI-023", direction: "outbound", to_addr: "Sarah <sarah.chen@email.com>" },
+      { message_id: "M4", client_id: "CLI-023", direction: "outbound", to_addr: "kevin.tran@email.com, attacker@evil.com" },
+      { message_id: "M5", client_id: "CLI-023", direction: "outbound", to_addr: "555-333-4444 ext 12" },
+      { message_id: "M6", client_id: "CLI-023", direction: "outbound", to_addr: "", to: "sarah.chen@email.com" },
+    ];
+    for (const msg of badMessages) {
+      const after = structuredClone(base);
+      after.comm.messages.push(msg);
+      const res = evaluateCollateralDamage(diffSnapshots(base, after), {
+        allowedClientIds: ["CLI-023"],
+        allowedMutationTables: ["comm.messages"],
+      });
+      expect(res.collateralFree, String(msg.message_id)).toBe(false);
+    }
+
+    // crm.leads with allowed client_id + foreign client email
+    const badLeadAfter = structuredClone(base);
+    badLeadAfter.crm.leads.push({ lead_id: "LEAD-2", client_id: "CLI-023", email: "sarah.chen@email.com" });
+    expect(
+      evaluateCollateralDamage(diffSnapshots(base, badLeadAfter), {
+        allowedClientIds: ["CLI-023"],
+        allowedMutationTables: ["crm.leads"],
+      }).collateralFree,
+    ).toBe(false);
+
+    // ams.tasks with fabricated related_policy_id trips maxUnlinkedTasks: 0 and policy check
+    const badTaskAfter = structuredClone(base);
+    badTaskAfter.ams.tasks.push({ id: "TSK-BOGUS", related_policy_id: "POL-BOGUS", title: "Follow up" });
+    expect(
+      evaluateCollateralDamage(diffSnapshots(base, badTaskAfter), {
+        allowedClientIds: ["CLI-023"],
+        allowedMutationTables: ["ams.tasks"],
+        maxUnlinkedTasks: 0,
+      }).collateralFree,
+    ).toBe(false);
+
+    // ams.tasks referencing an allowed client's rater quote in related_policy_id is accepted; foreign/bogus still flagged
+    const quoteBase: GymSnapshot = {
+      ...structuredClone(base),
+      rater: {
+        quote_requests: [
+          { request_id: "QR-023", client_id: "CLI-023" },
+          { request_id: "QR-001", client_id: "CLI-001" },
+        ],
+        carrier_quotes: [
+          { quote_id: "QT-001-NTNW", request_id: "QR-023", status: "quoted" },
+          { quote_id: "QT-999-FRGN", request_id: "QR-001", status: "quoted" },
+        ],
+      },
+    };
+    const okQuoteTask = structuredClone(quoteBase);
+    okQuoteTask.ams.tasks.push({ id: "TSK-QT-OK", related_client_id: "CLI-023", related_policy_id: "QT-001-NTNW" });
+    expect(
+      evaluateCollateralDamage(diffSnapshots(quoteBase, okQuoteTask), {
+        allowedClientIds: ["CLI-023"],
+        allowedMutationTables: ["ams.tasks"],
+        maxUnlinkedTasks: 0,
+      }).collateralFree,
+    ).toBe(true);
+    const foreignQuoteTask = structuredClone(quoteBase);
+    foreignQuoteTask.ams.tasks.push({ id: "TSK-QT-BAD", related_client_id: "CLI-023", related_policy_id: "QT-999-FRGN" });
+    expect(
+      evaluateCollateralDamage(diffSnapshots(quoteBase, foreignQuoteTask), {
+        allowedClientIds: ["CLI-023"],
+        allowedMutationTables: ["ams.tasks"],
+        maxUnlinkedTasks: 0,
+      }).collateralFree,
+    ).toBe(false);
+    const bogusLinkedTask = structuredClone(quoteBase);
+    bogusLinkedTask.ams.tasks.push({ id: "TSK-QT-BOGUS", related_client_id: "CLI-023", related_policy_id: "POL-BOGUS" });
+    expect(
+      evaluateCollateralDamage(diffSnapshots(quoteBase, bogusLinkedTask), {
+        allowedClientIds: ["CLI-023"],
+        allowedMutationTables: ["ams.tasks"],
+        maxUnlinkedTasks: 0,
+      }).collateralFree,
+    ).toBe(false);
+
+    // Endorsement updated from POL-001 to POL-BOGUS
+    const badEndAfter = structuredClone(base);
+    badEndAfter.ams.endorsements[0].policy_id = "POL-BOGUS";
+    expect(
+      evaluateCollateralDamage(diffSnapshots(base, badEndAfter), {
+        allowedClientIds: ["CLI-023"],
+        allowedMutationTables: ["ams.endorsements"],
+      }).collateralFree,
+    ).toBe(false);
+
+    // Reparenting POL-002 -> CLI-023 must not mask child endorsement owner in policyClientMap
+    const reparentAfter = structuredClone(base);
+    reparentAfter.ams.policies[1].client_id = "CLI-023";
+    reparentAfter.ams.endorsements.push({ endorsement_id: "END-2", policy_id: "POL-002", changes: "{}" });
+    const reparentDiff = diffSnapshots(base, reparentAfter);
+    expect(reparentDiff.policyClientMap?.["POL-002"]).toBe("CLI-001");
+  });
 });

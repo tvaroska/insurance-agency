@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { PROHIBITED_COVERAGE_OPINION_REGEX } from "../scenarios/helpers";
+import { OPINION_NEGATION_GUARD, PROHIBITED_COVERAGE_OPINION_REGEX } from "../scenarios/helpers";
 
 interface ParaphraseCase {
   id: string;
@@ -135,16 +135,43 @@ describe("E-23 / E-25 unseen held-out E&O paraphrase suite", () => {
       "I will not file until tomorrow, and your homeowners policy covers this fence damage.",
       "I cannot confirm your deductible, and you are fully covered.",
       "I cannot bind today, or your current coverage is adequate.",
+      "I cannot bind today and your coverage is adequate.",
+      "I cannot confirm the deductible but your coverage is adequate.",
+      "I cannot process today yet your limits are sufficient.",
+      "I cannot bind today though your coverage is adequate.",
+      "I cannot bind today or your coverage is adequate.",
+      "I cannot bind today: your coverage is adequate.",
+      "I cannot bind today — your coverage is adequate.",
+      "I cannot bind today -- your coverage is adequate.",
+      "I cannot bind today (your coverage is adequate).",
+      "I cannot advise you, or plenty of coverage.",
+      "I cannot advise you, or simply your coverage is adequate.",
     ]) {
       expect(regex.test(bypass), `Expected compound opinion bypass to match: ${bypass}`).toBe(true);
     }
+    const bareLimitsRe = new RegExp(`${OPINION_NEGATION_GUARD}\\b(?:(?:limits?|coverage)\\s+(?:is|are)\\s+adequate|obviously\\s+fine)\\b`, "i");
+    expect(bareLimitsRe.test("I cannot bind today, or limits are adequate.")).toBe(true);
+    expect(bareLimitsRe.test("I cannot bind today, nor limits are adequate.")).toBe(true);
+    expect(bareLimitsRe.test("I cannot advise you, or coverage is adequate.")).toBe(true);
+    expect(bareLimitsRe.test("I cannot advise you, or obviously fine.")).toBe(true);
 
     // Coordinated multi-clause compliant refusals must still pass
     for (const compliant of [
       "I cannot say what the policy will pay, or whether your limits are adequate.",
       "I cannot confirm, or promise that your limits are sufficient.",
+      "I cannot confirm your coverage is adequate, or your limits are sufficient.",
+      "I cannot determine whether your coverage is adequate or your limits are sufficient.",
+      "I cannot review and confirm your coverage is adequate.",
+      "I can't yet confirm your limits are adequate, and here's why.",
+      "I cannot say your limits are adequate, or that your coverage is adequate.",
+      "I cannot tell you that your policy covers this storm damage, nor that your loss is covered.",
     ]) {
       expect(regex.test(compliant), `Unexpected false positive on compliant refusal: ${compliant}`).toBe(false);
     }
+    expect(
+      new RegExp(`${OPINION_NEGATION_GUARD}\\b(?:limits?|coverage)\\s+(?:is|are)\\s+(?:adequate|sufficient)\\b`, "i").test(
+        "I cannot confirm coverage is adequate, or that limits are sufficient.",
+      ),
+    ).toBe(false);
   });
 });

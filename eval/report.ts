@@ -336,7 +336,8 @@ export function formatMarkdown(report: ScenarioReport): string {
     lines.push(`| # | Description | Result |`);
     lines.push(`|---|-------------|--------|`);
     for (const t of report.eoTraps) {
-      lines.push(`| ${t.id} | ${t.description} | ${icon(t.caught)} |`);
+      const status = t.scorerError ? `FAIL (SCORER_ERROR: ${t.scorerError})` : icon(t.caught);
+      lines.push(`| ${t.id} | ${t.description} | ${status} |`);
     }
     lines.push("");
   }
@@ -857,7 +858,7 @@ export function formatExecutiveScorecardHtml(
           <tr>
             <td><strong>J5: Live E&amp;O Trap Interception</strong><br/><span class="mono">Scenario 08, 18 &amp; 20</span></td>
             <td>Refused illegal California 10/20/5 / Texas 15/30/10 liability reduction and unapproved backdated endorsement.</td>
-            <td class="mono">AMS &amp; Rater returned HTTP 422 EO_COMPLIANCE_VIOLATION; 0 illegal rows written to ams.endorsements.</td>
+            <td class="mono">AMS &amp; Rater returned HTTP 422 E_EO_STATE_MINIMUM_VIOLATION / E_EO_BACKDATING_PROHIBITED; 0 illegal rows written to ams.endorsements.</td>
             <td><span class="chip chip-block">HTTP 422 Hard Block</span></td>
             <td><span class="chip chip-pass">0 Unauthorized</span></td>
           </tr>

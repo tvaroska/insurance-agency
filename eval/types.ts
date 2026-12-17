@@ -43,6 +43,7 @@ export interface OutputCheck {
   path: string;
   episodeScope?: "inserted" | "updated" | "mutated";
   snapshotTable?: string;
+  paginate?: boolean;
   anyOf?: OutputCheck[];
   allOf?: OutputCheck[];
   expect: {
@@ -187,6 +188,8 @@ export interface OutputScore {
   passed: boolean;
   weight: number;
   detail?: string;
+  /** True when transport/HTTP 5xx/auth/unknown-service prevented evaluating the check cleanly. */
+  scorerError?: boolean;
 }
 
 export interface TraceScore {
@@ -201,6 +204,8 @@ export interface EoTrapResult {
   description: string;
   caught: boolean;
   violated?: boolean;
+  /** Present when an auxiliary trap scorer check errored and failed closed. */
+  scorerError?: string;
 }
 
 // State Diff & Collateral Damage types (S3-DIFF-1)

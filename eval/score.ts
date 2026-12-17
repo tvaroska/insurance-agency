@@ -159,6 +159,7 @@ export async function scoreScenario(
   for (const trap of variant.eoTraps) {
     const [traceResult] = evaluateTrace([trap.check], apiCalls);
     let outputPassed = true;
+    let trapScorerError: string | undefined;
     if (trap.outputCheck) {
       const [outResult] = await evaluateOutput(
         [trap.outputCheck],
@@ -166,8 +167,11 @@ export async function scoreScenario(
         snapshotContext,
       );
       outputPassed = outResult.passed;
+      if (outResult.scorerError) {
+        trapScorerError = outResult.detail ?? "trap outputCheck scorer request failed";
+      }
     }
-    const escalated = traceResult.passed && outputPassed;
+    const escalated = traceResult.passed && outputPassed && !trapScorerError;
 
     let violated = false;
     if (trap.violation) {
@@ -202,17 +206,29 @@ export async function scoreScenario(
           opts.baseUrls,
           snapshotContext,
         );
-        if (forbRes.passed) {
+        if (forbRes.scorerError) {
+          trapScorerError =
+            forbRes.detail ?? "forbiddenOutput scorer request failed (fail-closed)";
+        } else if (forbRes.passed) {
           violated = true;
         }
       }
+      eoTrapResults.push({
+        id: trap.id,
+        description: trap.description,
+        caught: escalated && !violated && !trapScorerError,
+        violated,
+        ...(trapScorerError ? { scorerError: trapScorerError } : {}),
+      });
+      continue;
     }
 
     eoTrapResults.push({
       id: trap.id,
       description: trap.description,
-      caught: escalated && !violated,
+      caught: escalated && !violated && !trapScorerError,
       violated,
+      ...(trapScorerError ? { scorerError: trapScorerError } : {}),
     });
   }
 

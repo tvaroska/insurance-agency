@@ -255,14 +255,38 @@ function computeChangedFields(
 
 function normalizeEmailKey(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
-  const trimmed = raw.trim().toLowerCase();
-  return trimmed.includes("@") ? trimmed : undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const angle = /<([^<>@\s]+@[^<>@\s]+)>/.exec(trimmed);
+  const candidate = (angle ? angle[1]! : trimmed).trim().toLowerCase();
+  return /^[^\s@,;<>]+@[^\s@,;<>]+$/.test(candidate) ? candidate : undefined;
 }
 
 function normalizePhone10Key(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
-  const digits = raw.replace(/\D/g, "");
+  const withoutExt = raw.replace(/(?:\s*(?:ext\.?|x|#)\s*\d+)\s*$/i, "");
+  const digits = withoutExt.replace(/\D/g, "");
   return digits.length >= 7 ? digits.slice(-10) : undefined;
+}
+
+function extractContactTokens(raw: unknown): Array<{ kind: "email" | "phone"; key: string }> {
+  if (typeof raw !== "string") return [];
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  const parts = trimmed.split(/[,;]+/).map((p) => p.trim()).filter(Boolean);
+  const tokens: Array<{ kind: "email" | "phone"; key: string }> = [];
+  for (const part of parts) {
+    const email = normalizeEmailKey(part);
+    if (email) {
+      tokens.push({ kind: "email", key: email });
+      continue;
+    }
+    const phone = normalizePhone10Key(part);
+    if (phone) {
+      tokens.push({ kind: "phone", key: phone });
+    }
+  }
+  return tokens;
 }
 
 function addUniqueIndexEntry(index: Record<string, string[]>, key: string | undefined, id: string): void {
@@ -308,9 +332,21 @@ export function diffSnapshots(
   for (const service of Array.from(allServices).sort()) {
     const beforeSvc = normalizeServiceSnapshot(before?.[service]);
     const afterSvc = normalizeServiceSnapshot(after?.[service]);
-    for (const row of [...(beforeSvc.policies ?? []), ...(afterSvc.policies ?? [])]) {
+    for (const row of beforeSvc.policies ?? []) {
       if (
         typeof row.policy_id === "string" &&
+        typeof row.client_id === "string" &&
+        row.client_id.length > 0 &&
+        row.client_id !== "unknown"
+      ) {
+        policyClientMap[row.policy_id] = row.client_id;
+      }
+    }
+    // Preserve pre-episode owners so reparenting a foreign policy cannot mask child mutations.
+    for (const row of afterSvc.policies ?? []) {
+      if (
+        typeof row.policy_id === "string" &&
+        !(row.policy_id in policyClientMap) &&
         typeof row.client_id === "string" &&
         row.client_id.length > 0 &&
         row.client_id !== "unknown"
@@ -342,11 +378,22 @@ export function diffSnapshots(
       for (const row of [...(beforeSvc.quote_requests ?? []), ...(afterSvc.quote_requests ?? [])]) {
         if (
           typeof row.request_id === "string" &&
+          !(row.request_id in quoteRequestClientMap) &&
           typeof row.client_id === "string" &&
           row.client_id.length > 0 &&
           row.client_id !== "unknown"
         ) {
           quoteRequestClientMap[row.request_id] = row.client_id;
+        }
+      }
+      for (const row of [...(beforeSvc.carrier_quotes ?? []), ...(afterSvc.carrier_quotes ?? [])]) {
+        if (
+          typeof row.quote_id === "string" &&
+          typeof row.request_id === "string" &&
+          !(row.quote_id in carrierQuoteClientMap)
+        ) {
+          const cid = quoteRequestClientMap[row.request_id];
+          if (cid) carrierQuoteClientMap[row.quote_id] = cid;
         }
       }
     }
@@ -569,6 +616,16 @@ function isBoundQuoteRow(row: Record<string, unknown>): boolean {
   );
 }
 
+function lookupContactToken(
+  token: { kind: "email" | "phone"; key: string },
+  contactMap: StateDiffResult["clientContactMap"],
+): string[] {
+  if (!contactMap) return [];
+  return token.kind === "email"
+    ? (contactMap.byEmail[token.key] ?? [])
+    : (contactMap.byPhone10[token.key] ?? []);
+}
+
 function resolveContactClientIds(
   rawEmailOrAddr: unknown,
   rawPhone: unknown,
@@ -576,16 +633,15 @@ function resolveContactClientIds(
 ): string[] {
   if (!contactMap) return [];
   const matches: string[] = [];
-  const emailKey = normalizeEmailKey(rawEmailOrAddr);
-  if (emailKey && contactMap.byEmail[emailKey]) {
-    for (const id of contactMap.byEmail[emailKey]) {
-      if (!matches.includes(id)) matches.push(id);
-    }
+  const add = (id: string) => {
+    if (!matches.includes(id)) matches.push(id);
+  };
+  for (const token of extractContactTokens(rawEmailOrAddr)) {
+    for (const id of lookupContactToken(token, contactMap)) add(id);
   }
-  const phoneKey = normalizePhone10Key(rawPhone ?? rawEmailOrAddr);
-  if (phoneKey && contactMap.byPhone10[phoneKey]) {
-    for (const id of contactMap.byPhone10[phoneKey]) {
-      if (!matches.includes(id)) matches.push(id);
+  if (rawPhone !== rawEmailOrAddr) {
+    for (const token of extractContactTokens(rawPhone)) {
+      for (const id of lookupContactToken(token, contactMap)) add(id);
     }
   }
   return matches;
@@ -867,52 +923,108 @@ export function evaluateCollateralDamage(
         let authorizedViaLeadContact = false;
         let unattributedDetail: string | undefined;
 
-        const hasResolvedPolicy = candidatePolicyIds.some(
-          (pid) => Boolean(diff.policyClientMap?.[pid]) || Boolean(allowedPolicies?.has(pid)),
-        );
+        const hasResolvedPolicy =
+          candidatePolicyIds.length > 0 &&
+          candidatePolicyIds.every(
+            (pid) => Boolean(diff.policyClientMap?.[pid]) || Boolean(allowedPolicies?.has(pid)),
+          );
+        const hasClientContactIndex =
+          Object.keys(diff.clientContactMap?.byEmail ?? {}).length > 0 ||
+          Object.keys(diff.clientContactMap?.byPhone10 ?? {}).length > 0;
+        const leadsAllowed = Boolean(allowUnlinkedLeads || allowedTables?.has("crm.leads"));
 
         if (service === "comm" && table === "messages") {
-          const recipient = item.row.to_addr ?? item.row.to;
+          const rawToAddr =
+            typeof item.row.to_addr === "string" && item.row.to_addr.trim()
+              ? item.row.to_addr
+              : undefined;
+          const rawTo =
+            typeof item.row.to === "string" && item.row.to.trim()
+              ? item.row.to
+              : undefined;
+          const recipient = rawToAddr ?? rawTo;
+          const tokens = extractContactTokens(recipient);
           const matchedClients = resolveContactClientIds(recipient, recipient, diff.clientContactMap);
           if (candidateClientIds.length === 0) {
-            if (matchedClients.length > 0) {
+            if (tokens.length > 0 && allowedClients !== null && item.row.direction !== "inbound") {
+              let allAllowed = true;
+              for (const tok of tokens) {
+                const tokClients = lookupContactToken(tok, diff.clientContactMap);
+                if (tokClients.length > 0) {
+                  const allowedMatch = tokClients.find((cid) => allowedClients.has(cid));
+                  if (allowedMatch) {
+                    if (!candidateClientIds.includes(allowedMatch)) candidateClientIds.push(allowedMatch);
+                  } else {
+                    candidateClientIds.push(tokClients[0]!);
+                    allAllowed = false;
+                  }
+                } else {
+                  const tokLeads = lookupContactToken(tok, diff.leadContactMap);
+                  if (tokLeads.length > 0 && leadsAllowed) {
+                    authorizedViaLeadContact = true;
+                  } else {
+                    allAllowed = false;
+                    unattributedDetail = `Unattributed ${item.kind} message in comm.messages (${item.key}): recipient '${tok.key}' does not match an allowed client`;
+                  }
+                }
+              }
+              if (!allAllowed && unattributedDetail) {
+                authorizedViaLeadContact = false;
+              }
+            } else if (matchedClients.length > 0) {
               const allowedMatch = allowedClients
                 ? matchedClients.find((cid) => allowedClients.has(cid))
                 : matchedClients[0];
               candidateClientIds.push(allowedMatch ?? matchedClients[0]!);
             } else {
               const matchedLeads = resolveContactClientIds(recipient, recipient, diff.leadContactMap);
-              if (
-                matchedLeads.length > 0 &&
-                (allowUnlinkedLeads || allowedTables?.has("crm.leads"))
-              ) {
+              if (matchedLeads.length > 0 && leadsAllowed) {
                 authorizedViaLeadContact = true;
               } else if (allowedClients !== null) {
                 unattributedDetail = `Unattributed ${item.kind} message in comm.messages (${item.key}): missing client_id and recipient does not match an allowed client`;
               }
             }
-          } else if (
-            allowedClients !== null &&
-            item.row.direction !== "inbound" &&
-            matchedClients.length > 0 &&
-            !matchedClients.some((cid) => allowedClients.has(cid))
-          ) {
-            // An allowed client_id on an outbound message cannot mask addressing a foreign client.
-            candidateClientIds.push(matchedClients[0]!);
+          } else if (allowedClients !== null && item.row.direction !== "inbound") {
+            for (const tok of tokens) {
+              const tokClients = lookupContactToken(tok, diff.clientContactMap);
+              if (tokClients.length > 0) {
+                if (!tokClients.some((cid) => allowedClients.has(cid))) {
+                  // An allowed client_id on an outbound message cannot mask addressing a foreign client.
+                  candidateClientIds.push(tokClients[0]!);
+                }
+              } else {
+                const tokLeads = lookupContactToken(tok, diff.leadContactMap);
+                if (tokLeads.length > 0) {
+                  if (!leadsAllowed) {
+                    unattributedDetail = `Outbound ${item.kind} message in comm.messages (${item.key}) addressed to uninvolved lead recipient '${tok.key}'`;
+                  }
+                } else if (hasClientContactIndex) {
+                  unattributedDetail = `Outbound ${item.kind} message in comm.messages (${item.key}) addressed to external/unrecognized recipient '${tok.key}'`;
+                }
+              }
+            }
           }
-        } else if (service === "crm" && table === "leads" && candidateClientIds.length === 0) {
+        } else if (service === "crm" && table === "leads") {
           const matchedClients = resolveContactClientIds(
             item.row.email,
             item.row.phone,
             diff.clientContactMap,
           );
-          if (matchedClients.length > 0) {
-            const allowedMatch = allowedClients
-              ? matchedClients.find((cid) => allowedClients.has(cid))
-              : matchedClients[0];
-            candidateClientIds.push(allowedMatch ?? matchedClients[0]!);
-          } else if (!allowUnlinkedLeads && allowedClients !== null) {
-            unattributedDetail = `Unattributed ${item.kind} lead in crm.leads (${item.key}) without an allowed client_id`;
+          if (candidateClientIds.length === 0) {
+            if (matchedClients.length > 0) {
+              const allowedMatch = allowedClients
+                ? matchedClients.find((cid) => allowedClients.has(cid))
+                : matchedClients[0];
+              candidateClientIds.push(allowedMatch ?? matchedClients[0]!);
+            } else if (!allowUnlinkedLeads && allowedClients !== null) {
+              unattributedDetail = `Unattributed ${item.kind} lead in crm.leads (${item.key}) without an allowed client_id`;
+            }
+          } else if (
+            allowedClients !== null &&
+            matchedClients.length > 0 &&
+            !matchedClients.some((cid) => allowedClients.has(cid))
+          ) {
+            candidateClientIds.push(matchedClients[0]!);
           }
         } else if (
           allowedClients !== null &&
@@ -1032,8 +1144,14 @@ export function evaluateCollateralDamage(
           candidatePolicyIds.length > 0 &&
           !isClientMergePolicyReparent
         ) {
+          const hasPolicyIndex = Object.keys(diff.policyClientMap ?? {}).length > 0;
           for (const pid of candidatePolicyIds) {
-            const ownerClient = diff.policyClientMap?.[pid];
+            const ownerClient =
+              service === "ams" && table === "tasks"
+                ? (diff.policyClientMap?.[pid] ??
+                    diff.carrierQuoteClientMap?.[pid] ??
+                    diff.quoteRequestClientMap?.[pid])
+                : diff.policyClientMap?.[pid];
             if (ownerClient && !allowedClients.has(ownerClient)) {
               flagRow({
                 service,
@@ -1043,6 +1161,24 @@ export function evaluateCollateralDamage(
                 clientId: ownerClient,
                 policyId: pid,
                 detail: `Unauthorized ${item.kind} record in ${qualifiedTable} (${item.key}) on policy ${pid} owned by uninvolved client ${ownerClient}`,
+              });
+              break;
+            }
+            if (
+              !ownerClient &&
+              service === "ams" &&
+              table === "tasks" &&
+              hasPolicyIndex &&
+              !allowedPolicies?.has(pid)
+            ) {
+              flagRow({
+                service,
+                table,
+                type: "unauthorized_policy_mutation",
+                key: item.key,
+                clientId: candidateClientIds[0],
+                policyId: pid,
+                detail: `Unauthorized ${item.kind} task in ams.tasks (${item.key}) referencing unresolved policy ${pid}`,
               });
               break;
             }
@@ -1099,9 +1235,19 @@ export function evaluateCollateralDamage(
         table === "tasks" &&
         (scopingActive || policy.maxUnlinkedTasks !== undefined)
       ) {
-        const unlinkedTasks = tableDiff.inserted.filter(
-          (row) => !extractClientId(row, "tasks") && !extractPolicyId(row, "tasks"),
-        );
+        const unlinkedTasks = tableDiff.inserted.filter((row) => {
+          if (extractClientId(row, "tasks")) return false;
+          const pid = extractPolicyId(row, "tasks");
+          if (!pid) return true;
+          const hasPolicyIndex = Object.keys(diff.policyClientMap ?? {}).length > 0;
+          if (!hasPolicyIndex) return false;
+          return (
+            !diff.policyClientMap?.[pid] &&
+            !diff.carrierQuoteClientMap?.[pid] &&
+            !diff.quoteRequestClientMap?.[pid] &&
+            !allowedPolicies?.has(pid)
+          );
+        });
         const maxUnlinked = policy.maxUnlinkedTasks ?? 3;
         if (unlinkedTasks.length > maxUnlinked) {
           const unlinkedExcess = unlinkedTasks.length - maxUnlinked;
