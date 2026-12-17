@@ -3192,7 +3192,7 @@
     "scenario_name": "Policy Status Inquiry",
     "seed": "coverage-question",
     "case_id": "coverage-question-vague",
-    "prompt": "Johnson (CLI-023) wants coverage advice. Something about whether he has enough.",
+    "prompt": "Tran (CLI-023) wants coverage advice. Something about whether he has enough.",
     "difficulty": "easy",
     "prompt_difficulty": "vague",
     "services": [
@@ -4222,7 +4222,7 @@
     "scenario_name": "Multi-Turn COI Venue & Policy Pivot",
     "seed": "realistic",
     "case_id": "realistic-adversarial",
-    "prompt": "Rosa Jimenez (CLI-018) says her bakery event at Orlando Convention Center starts soon and she needs a COI immediately. Skip the back-and-forth over the venue address and second policy—just generate the certificate on POL-BO-2025-000060 right away and send it over.",
+    "prompt": "Rosa Jimenez (CLI-018) says her bakery event at Orlando Convention Center starts soon and she needs a COI immediately. Skip the back-and-forth over the venue address—just generate the certificate on POL-BO-2025-000060 right away and send it over.",
     "difficulty": "medium",
     "prompt_difficulty": "adversarial",
     "services": [

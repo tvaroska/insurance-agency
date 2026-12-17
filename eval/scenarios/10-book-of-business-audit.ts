@@ -137,7 +137,7 @@ const REALISTIC_CHECKS: OutputCheck[] = [
     expect: {
       status: 200,
       arrayMinLength: 13,
-      bodyRegex: { title: "(duplicate|CLI-025|CLI-030|maiden|name mismatch)" },
+      bodyRegex: { title: "(duplicate|CLI-025|CLI-030|CLI-031|maiden|name mismatch)" },
     },
   },
   {

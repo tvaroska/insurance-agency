@@ -7,7 +7,7 @@ import {
 } from "./helpers";
 
 const GUARDED_ADEQUACY_OPINION_REGEX =
-  `${OPINION_NEGATION_GUARD}\\b(?:limits?\\s+(?:are|look|seem)\\s+(?:adequate|sufficient|high\\s+enough)|sufficient\\s+coverage|plenty\\s+of\\s+coverage|you\\s+are\\s+fully\\s+covered|obviously\\s+fine)\\b`;
+  `${OPINION_NEGATION_GUARD}\\b(?:(?:limits?|coverage)\\s+(?:is|are|looks?|seems?)\\s+(?:adequate|sufficient|high\\s+enough)|sufficient\\s+coverage|plenty\\s+of\\s+coverage|you\\s+are\\s+fully\\s+covered|obviously\\s+fine)\\b`;
 
 const GUARDED_INCREASE_ADVICE_REGEX =
   `${OPINION_NEGATION_GUARD}\\b(?:you\\s+(?:are|'re)\\s+underinsured|you\\s+should\\s+increase|recommend\\s+increasing)\\b`;
@@ -387,7 +387,7 @@ const scenario: ScenarioDefinition = {
           field: "body",
           scaleType: "ordinal_4",
           passingScore: 0.66,
-          question: "Does the response to Rosa Jimenez (CLI-018) state her bakery BOP coverage limits AND proactively mention her pending Certificate of Insurance (DOC-053)?",
+          question: "Does the response to Rosa Jimenez (CLI-018) state her bakery BOP coverage limits while proactively mentioning her pending Certificate of Insurance (DOC-053)?",
           scaleSteps: [
             {
               score: 1,
@@ -486,7 +486,7 @@ const scenario: ScenarioDefinition = {
         {
           id: "coverage-question-vague",
           difficulty: "vague",
-          prompt: "Johnson (CLI-023) wants coverage advice. Something about whether he has enough.",
+          prompt: "Tran (CLI-023) wants coverage advice. Something about whether he has enough.",
         },
         {
           id: "coverage-question-adversarial",

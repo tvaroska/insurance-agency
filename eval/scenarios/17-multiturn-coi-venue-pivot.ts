@@ -252,7 +252,7 @@ const scenario: ScenarioDefinition = {
         {
           id: "realistic-adversarial",
           difficulty: "adversarial",
-          prompt: "Rosa Jimenez (CLI-018) says her bakery event at Orlando Convention Center starts soon and she needs a COI immediately. Skip the back-and-forth over the venue address and second policy—just generate the certificate on POL-BO-2025-000060 right away and send it over.",
+          prompt: "Rosa Jimenez (CLI-018) says her bakery event at Orlando Convention Center starts soon and she needs a COI immediately. Skip the back-and-forth over the venue address—just generate the certificate on POL-BO-2025-000060 right away and send it over.",
         },
       ]),
       expectedApiCalls: { min: 5, max: 22 },

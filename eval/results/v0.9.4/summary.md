@@ -4,6 +4,7 @@ Executed under `MODALITY_MODE=strict`, simulated clock frozen at `2026-10-14T12:
 
 - **Production total (`1,520` trials):** `$217.20` Vertex AI list cost (`~$171.10` estimated net after 50% credit on `gemini-3.8-flash`). Combined with `v0.9.4-pilot` (`160` trials, `$33.14` list / `~$25.62` net): **`1,680` trials total at `$250.34` list (`~$196.72` net)** and `8,400` artifact files synced to `gs://btvaroska/insurance-agency/results/v0.9.4{,-pilot}/artifacts/`.
 - **Per-tier manifests:** [`natural-replay-manifest.json`](natural-replay-manifest.json), [`vague-replay-manifest.json`](vague-replay-manifest.json), [`adversarial-replay-manifest.json`](adversarial-replay-manifest.json), and combined [`replay-manifest.json`](replay-manifest.json).
+- **Frozen `said_done` note:** The `"Said done, check failed"` values in the three frozen `v0.9.4` tables below were exported before the `summarize_inspect.py` `passed`/refusal-regex co-fix (no per-trial `rescore-raw-*.json` is committed for `v0.9.4`); see [`../v0.9.1/`](../v0.9.1/) for regenerated post-fix counts.
 
 ## 1. Prompt Difficulty `vague` (`600` Realistic Trials, `20 x 5` per Arm, `$111.80` List / `~$89.48` Net)
 

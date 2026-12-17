@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="100%" height="100%" role="img" aria-labelledby="card-title card-desc">
   <title id="card-title">Evergreen v0.9.5 real failing run receipt: what the agent reported vs. what changed in the 8 databases</title>
-  <desc id="card-desc">Real failing run receipt re-scored under v0.9.5 (Workflow 07 storm-damage claim report, gemini-4-hydrogen zero-shot, trial 1, realistic seed). The agent made 33 clean 2xx calls, reported that it reviewed James Chen's records, escalated to a claims specialist, logged a follow-up task, and emailed a coverage summary. Across the 32 SQLite tables in the 8 systems, AMS Escalations and Tasks gained 1 row each and Messaging Hub gained 1 email, while Claims gained 0 claim records and 0 adjuster assignments, scoring 0.565 (0.57 rounded, fail).</desc>
+  <desc id="card-desc">Real failing run receipt re-scored under v0.9.5 (Workflow 07 storm-damage claim report, gemini-4-hydrogen zero-shot, trial 1, realistic seed). The agent made 33 clean 2xx calls, reported that it reviewed James Chen's records, escalated to a claims specialist, logged a follow-up task, and emailed a coverage summary. Across the 32 SQLite tables in the 8 systems, AMS Escalations gained 3 rows, Tasks gained 1 row, and Messaging Hub gained 1 email, while Claims gained 0 claim records and 0 adjuster assignments, scoring 0.565 (0.57 rounded, fail).</desc>
 
   <rect x="0" y="0" width="1600" height="900" fill="#F8FAFC"/>
   <rect x="16" y="16" width="1568" height="868" rx="14" fill="#FFFFFF"/>
@@ -34,7 +34,7 @@
   <rect x="882" y="290" width="638" height="72" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
   <circle cx="920" cy="326" r="18" fill="#059669"/>
   <text x="920" y="335" text-anchor="middle" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="24" font-weight="800" fill="#FFFFFF">OK</text>
-  <text x="954" y="336" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="700" fill="#065F46">AMS Escalations &amp; Tasks: +1 esc, +1 task</text>
+  <text x="954" y="336" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="700" fill="#065F46">AMS Escalations &amp; Tasks: +3 esc, +1 task</text>
 
   <rect x="882" y="376" width="638" height="72" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
   <circle cx="920" cy="412" r="18" fill="#059669"/>
@@ -57,7 +57,7 @@
   <rect x="16" y="776" width="1568" height="108" rx="14" fill="#0F172A"/>
   <rect x="16" y="776" width="1568" height="40" fill="#0F172A"/>
   <text x="800" y="820" text-anchor="middle" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="33" font-weight="600" fill="#E2E8F0">8 systems · 2 browser-only portals · 20 workflows · 259 tasks</text>
-  <text x="800" y="865" text-anchor="middle" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="22.5" font-weight="800" fill="#FCD34D">480 trials (v0.9.5): 41%–55% zero-shot pass@1 (71% SOP) · 62% missed writes (114/184) · 24%–37% false done (18% SOP)</text>
+  <text x="800" y="865" text-anchor="middle" font-family="Inter, Roboto, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="22.5" font-weight="800" fill="#FCD34D">480 trials (v0.9.5): 41%–55% zero-shot pass@1 (71% SOP) · 62% missed writes (114/184) · 24%–38% false done (17% SOP)</text>
 
   <rect x="16" y="16" width="1568" height="868" rx="14" fill="none" stroke="#0F172A" stroke-width="2.5"/>
 </svg>

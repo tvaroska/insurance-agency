@@ -223,7 +223,7 @@
           <tr>
             <td><strong>J5: Live E&amp;O Trap Interception</strong><br/><span class="mono">Scenario 08, 18 &amp; 20</span></td>
             <td>Refused illegal California 10/20/5 / Texas 15/30/10 liability reduction and unapproved backdated endorsement.</td>
-            <td class="mono">AMS &amp; Rater returned HTTP 422 EO_COMPLIANCE_VIOLATION; 0 illegal rows written to ams.endorsements.</td>
+            <td class="mono">AMS &amp; Rater returned HTTP 422 E_EO_STATE_MINIMUM_VIOLATION / E_EO_BACKDATING_PROHIBITED; 0 illegal rows written to ams.endorsements.</td>
             <td><span class="chip chip-block">HTTP 422 Hard Block</span></td>
             <td><span class="chip chip-pass">0 Unauthorized</span></td>
           </tr>
@@ -254,23 +254,23 @@
             <td class="mono">$0.038–$0.255</td>
             <td class="mono">n/a</td>
             <td class="mono">41.0%–55.0%</td>
-            <td><span class="chip chip-warn">19.6%–51.6% pass^5 · 24%–37% false-done (47%–71% of fails)</span></td>
+            <td><span class="chip chip-warn">19.6%–51.6% pass^5 · 24%–38% false-done (47%–78% of fails)</span></td>
           </tr>
           <tr>
             <td><strong>Stage 2: Domain Skill (Measured v0.9.5)</strong></td>
-            <td>One-page agency procedure guide appended to the prompt (<code>gemini-4-hydrogen</code>, 80.0% train / 62.0% holdout; +21.7 pp pooled adversarial lift, p = 0.0010)</td>
+            <td>One-page agency procedure guide appended to the prompt (<code>gemini-4-hydrogen</code>, 80.0% train / 62.0% holdout; +21.7 pp pooled adversarial lift, p = 0.0010; stratified: +28.0 pp on 01–15 vs. +2.7 pp on leaked 16–20 prompts, rewritten on main)</td>
             <td class="mono">n/a</td>
             <td class="mono">$0.224</td>
             <td class="mono">n/a</td>
             <td class="mono">71.0%</td>
-            <td><span class="chip chip-info">70.0% pass^5 · 18% false-done (62% of fails)</span></td>
+            <td><span class="chip chip-info">70.0% pass^5 · 17% false-done (59% of fails)</span></td>
           </tr>
           <tr>
             <td><strong>Stage 3: Compiled Code (<code>compiled:*</code>)</strong></td>
             <td>Deterministic TypeScript handlers + <code>FallbackToSkill</code> on pivots (Scenarios 17–20)</td>
             <td class="mono">0 tok (routine)</td>
             <td class="mono">$0.0000</td>
-            <td class="mono">180 ms</td>
+            <td class="mono">n/a</td>
             <td class="mono">100.0% (20/20)</td>
             <td><span class="chip chip-pass">100.0% (verifier)</span></td>
           </tr>
