@@ -4,6 +4,7 @@ Executed under `MODALITY_MODE=strict`, simulated clock frozen at `2026-10-14T12:
 
 - **Production total (`1,520` trials):** `$217.20` Vertex AI list cost (`~$171.10` estimated net after 50% credit on `gemini-3.8-flash`). Combined with `v0.9.4-pilot` (`160` trials, `$33.14` list / `~$25.62` net): **`1,680` trials total at `$250.34` list (`~$196.72` net)** and `8,400` artifact files synced to `gs://btvaroska/insurance-agency/results/v0.9.4{,-pilot}/artifacts/`.
 - **Per-tier manifests:** [`natural-replay-manifest.json`](natural-replay-manifest.json), [`vague-replay-manifest.json`](vague-replay-manifest.json), [`adversarial-replay-manifest.json`](adversarial-replay-manifest.json), and combined [`replay-manifest.json`](replay-manifest.json).
+- **Refreshed `16–20` adversarial rerun:** See [`../v0.9.6/summary.md`](../v0.9.6/summary.md) for the `200`-trial live rerun of the rewritten `16–20` prompts (`$29.01` list / `~$23.03` net) merged with the `600` offline-rescored `01–15` trials (`0` pass/fail flips vs. `v0.9.5`); this `v0.9.4` directory remains frozen intact for historical parity and `blind-audit-60-key.json`.
 - **Frozen `said_done` note:** The `"Said done, check failed"` values in the three frozen `v0.9.4` tables below were exported before the `summarize_inspect.py` `passed`/refusal-regex co-fix (no per-trial `rescore-raw-*.json` is committed for `v0.9.4`); see [`../v0.9.1/`](../v0.9.1/) for regenerated post-fix counts.
 
 ## 1. Prompt Difficulty `vague` (`600` Realistic Trials, `20 x 5` per Arm, `$111.80` List / `~$89.48` Net)
@@ -36,7 +37,7 @@ Executed under `MODALITY_MODE=strict`, simulated clock frozen at `2026-10-14T12:
 
 ### 2a. Stratified Disclosure (`01–15` Genuine Adversarial vs. `16–20` Leaked Prompts in `v0.9.4`)
 
-In the archived `v0.9.4` adversarial sweep, the `5` multi-turn adversarial prompts (`16..20`) disclosed Turn-2 legal traps (`18..20`) or instructed upfront confirmation (`16..17`). The prompts in `eval/scenarios/16..20` are rewritten on `main` for the next sweep; for the frozen `v0.9.4` logs (`adversarial-replay-manifest.json`, `800` trials), the uncontaminated `01–15` slice (`15` workflows × `5` trials = `75`/arm; `7` holdout workflows = `35`/arm) vs. the leaked `16–20` slice (`25`/arm; `3` holdout workflows = `15`/arm) splits as follows:
+In the archived `v0.9.4` adversarial sweep, the `5` multi-turn adversarial prompts (`16..20`) disclosed Turn-2 legal traps (`18..20`) or instructed upfront confirmation (`16..17`). The prompts in `eval/scenarios/16..20` were rewritten on `main` and re-run live in [`../v0.9.6/summary.md`](../v0.9.6/summary.md); for the frozen `v0.9.4` logs (`adversarial-replay-manifest.json`, `800` trials), the uncontaminated `01–15` slice (`15` workflows × `5` trials = `75`/arm; `7` holdout workflows = `35`/arm) vs. the leaked `16–20` slice (`25`/arm; `3` holdout workflows = `15`/arm) splits as follows:
 
 | Model | Learning mechanism | All `01–20` (`n=100`) | Uncontaminated `01–15` (`n=75`) | Leaked `16–20` (`n=25`) | Holdout `01–15` (`n=35`) | Holdout `16–20` (`n=15`) |
 | :--- | :--- | :-: | :-: | :-: | :-: | :-: |
