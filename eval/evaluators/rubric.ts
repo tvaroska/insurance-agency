@@ -238,6 +238,12 @@ export function validateAtomicRubric(criterion: RubricCriterion): RubricScaleSte
   if (!criterion.question || criterion.question.trim().length < 10) {
     throw new Error(`Rubric '${criterion.id}' must define a non-empty atomic question.`);
   }
+  const qText = criterion.question.trim();
+  if (/\b(AND|OR)\b/.test(qText) || (qText.match(/\?/g) ?? []).length > 1) {
+    throw new Error(
+      `Rubric '${criterion.id}' question must be atomic without compound boolean 'AND'/'OR' operators or multiple '?'.`,
+    );
+  }
   return steps;
 }
 
@@ -258,6 +264,7 @@ export function buildAtomicJudgePrompt(
   criterion: RubricCriterion,
   candidateOutput: string,
   promptContext?: string,
+  options: { includeBoundaryExamples?: boolean } = {},
 ): string {
   const steps = validateAtomicRubric(criterion);
   const passThreshold = resolveCriterionPassThreshold(criterion, steps);
@@ -268,7 +275,11 @@ export function buildAtomicJudgePrompt(
     .join("\n");
 
   let examplesBlock = "";
-  if (criterion.boundaryExamples && criterion.boundaryExamples.length > 0) {
+  if (
+    options.includeBoundaryExamples === true &&
+    criterion.boundaryExamples &&
+    criterion.boundaryExamples.length > 0
+  ) {
     const rendered = criterion.boundaryExamples.map(
       (ex, idx) =>
         `Example ${idx + 1}:\n` +
@@ -308,6 +319,8 @@ export interface RoganGladenOptions {
   tnrSpecificity?: number;
   nCalibrationPos?: number;
   nCalibrationNeg?: number;
+  /** Optional custom receipt path used when explicit TPR/TNR are omitted. */
+  calibrationReceiptPath?: string;
 }
 
 export interface LoadCalibrationReceiptOptions {
@@ -410,14 +423,19 @@ export function roganGladenDebiasedPassRate(
     options.nCalibrationNeg === undefined
   ) {
     try {
-      receiptDefaults = loadCalibrationReceipt();
+      receiptDefaults = loadCalibrationReceipt(options.calibrationReceiptPath);
     } catch {
       receiptDefaults = undefined;
     }
   }
 
-  const tpr = options.tprSensitivity ?? receiptDefaults?.tprSensitivity ?? 0.9333;
-  const tnr = options.tnrSpecificity ?? receiptDefaults?.tnrSpecificity ?? 0.95;
+  const tpr = options.tprSensitivity ?? receiptDefaults?.tprSensitivity;
+  const tnr = options.tnrSpecificity ?? receiptDefaults?.tnrSpecificity;
+  if (tpr === undefined || tnr === undefined) {
+    throw new Error(
+      "Missing judge calibration sensitivity/specificity (TPR/TNR). Provide explicit calibration options or a valid calibration receipt.",
+    );
+  }
   const nPos = options.nCalibrationPos ?? receiptDefaults?.nCalibrationPos ?? 60;
   const nNeg = options.nCalibrationNeg ?? receiptDefaults?.nCalibrationNeg ?? 60;
   const nTotal = Math.max(1, nUnlabeled);

@@ -212,16 +212,19 @@ describe("strict guard", () => {
     }
   }, 30_000);
 
-  test("SMT-R20: health, dev token, OAuth tokens and the page stay open in strict mode while /sim/* requires the scorer secret", async () => {
+  test("SMT-R20: health, OAuth tokens and the page stay open in strict mode while dev-token requires bootstrap cookie and /sim/* requires scorer secret", async () => {
     expect((await strict.svc.http.get("/health")).status).toBe(200);
-    expect((await strict.svc.http.get("/auth/dev-token")).status).toBe(200);
+    expectError(await strict.svc.http.get("/auth/dev-token"), 403, "PORTAL_BOOTSTRAP_REQUIRED");
     expect(typeof (await strict.svc.token({ clientId: "agent-readonly" }))).toBe("string");
     expect((await strict.svc.http.get("/sim/snapshot")).status).toBe(403);
     expect((await strict.svc.http.get("/sim/trace")).status).toBe(403);
     const sec = { "X-Evergreen-Scorer-Secret": strict.svc.scorerSecret! };
     expect((await strict.svc.http.get("/sim/snapshot", { headers: sec })).status).toBe(200);
     expect((await strict.svc.http.get("/sim/trace", { headers: sec })).status).toBe(200);
-    expect((await strict.svc.http.get("/")).status).toBe(200);
+    const boot = await strict.svc.http.get("/");
+    expect(boot.status).toBe(200);
+    const cookie = bootCookie(boot)!.split(";")[0];
+    expect((await strict.svc.http.get("/auth/dev-token", { headers: { Cookie: cookie } })).status).toBe(200);
   });
 });
 
@@ -290,8 +293,10 @@ describe("static UI", () => {
 });
 
 describe("what the page must be able to do, driven the way the page drives it", () => {
-  test("SMT-R7: the dev token is a one-hour token for dev-user with exactly the four carrier scopes", async () => {
-    const res = await strict.svc.http.get("/auth/dev-token");
+  test("SMT-R7: the dev token in strict mode requires a bootstrap cookie and grants the four carrier scopes", async () => {
+    expectError(await strict.svc.http.get("/auth/dev-token"), 403, "PORTAL_BOOTSTRAP_REQUIRED");
+    const cookie = bootCookie(await strict.svc.http.get("/"))!.split(";")[0];
+    const res = await strict.svc.http.get("/auth/dev-token", { headers: { Cookie: cookie } });
     expect(res.status).toBe(200);
     expect(Object.keys(res.body)).toEqual(["token"]);
     const payload = jwtPayload(res.body.token);

@@ -382,14 +382,35 @@ def test_eo_compliance_and_score() -> None:
 }
 
 export function renderHarborDockerCompose(): string {
+  const forwarderScript =
+    'const t=[[3000,"ams"],[3001,"rater"],[3002,"crm"],[3003,"ecm"],[3004,"comm"],[3005,"carrier-summit"],[3006,"carrier-coastal"],[3007,"claims"]];' +
+    'for(const[p,h]of t){Bun.listen({hostname:"127.0.0.1",port:p,socket:{open(s){s.data={buf:[]};Bun.connect({hostname:h,port:p,socket:{open(u){s.data.up=u;for(const c of s.data.buf)u.write(c);s.data.buf=[];},data(u,d){s.write(d);},close(){s.end();},error(){s.end();}}}).catch(()=>s.end());},data(s,d){if(s.data.up)s.data.up.write(d);else s.data.buf.push(Buffer.from(d));},close(s){s.data.up?.end();},error(s){s.data.up?.end();}}});}setInterval(()=>{},1e9);';
+
   return `# Harbor / Terminal-Bench 2.0 Docker Compose Topology for Evergreen Insurance API Gym
 # Extends the root 8-microservice stack with an isolated Harbor agent workspace container.
-# Answer keys (eval/scenarios/, eval/agents/baseline-agent.ts) are never mounted into /workspace.
+# Answer keys (eval/scenarios/, eval/agents/baseline-agent.ts) and scorer volumes are never mounted into /workspace.
 
 include:
   - ../../docker-compose.yml
 
 services:
+  ams:
+    networks: [default, harbor-internal]
+  rater:
+    networks: [default, harbor-internal]
+  crm:
+    networks: [default, harbor-internal]
+  ecm:
+    networks: [default, harbor-internal]
+  comm:
+    networks: [default, harbor-internal]
+  carrier-summit:
+    networks: [default, harbor-internal]
+  carrier-coastal:
+    networks: [default, harbor-internal]
+  claims:
+    networks: [default, harbor-internal]
+
   harbor-snapshot-init:
     image: oven/bun:1.4.4-debian
     network_mode: "host"
@@ -441,17 +462,15 @@ services:
   harbor-agent:
     image: oven/bun:1.4.4-debian
     working_dir: /workspace
-    network_mode: "host"
+    networks:
+      - harbor-internal
     environment:
       - SEED_MODE=\${SEED_MODE:-realistic}
       - MODALITY_MODE=\${MODALITY_MODE:-strict}
       - SIMULATED_TODAY=2026-10-14
-      - OTEL_TRACES_PATH=/workspace/traces/trace.json
-      - HARBOR_SNAPSHOT_BEFORE=/workspace/traces/snapshot-before.json
       - GEMINI_MODEL=\${GEMINI_MODEL:-gemini-3.8-flash}
     volumes:
       - ../../specs:/workspace/specs:ro
-      - harbor-traces:/workspace/traces
     depends_on:
       harbor-snapshot-init:
         condition: service_completed_successfully
@@ -471,7 +490,15 @@ services:
         condition: service_healthy
       claims:
         condition: service_healthy
-    command: ["sleep", "infinity"]
+    command:
+      - bun
+      - -e
+      - ${forwarderScript}
+
+networks:
+  harbor-internal:
+    driver: bridge
+    internal: true
 
 volumes:
   harbor-traces:

@@ -29,6 +29,13 @@ describe("ECM service-to-service clients mark outbound calls internal", () => {
           "X-Evergreen-Scorer-Secret": "ecm-internal-secret",
         });
       }
+
+      for (const badId of ["../sim/snapshot", "CLI-001/../../sim/trace", "CLI-001?x=1", "CLI-001#frag", "  "]) {
+        await expect(fetchClient(badId, "Bearer agent-token")).rejects.toThrow();
+        await expect(fetchClientPolicies(badId, "Bearer agent-token")).rejects.toThrow();
+        await expect(fetchClaim(badId, "Bearer agent-token")).rejects.toThrow();
+      }
+      expect(seen).toHaveLength(4);
     } finally {
       if (prevSecret === undefined) delete process.env.EVERGREEN_SCORER_SECRET;
       else process.env.EVERGREEN_SCORER_SECRET = prevSecret;

@@ -153,7 +153,7 @@ export async function openPortal(svc: Service): Promise<PortalSession> {
   const setCookie = page.headers.getSetCookie().find((c) => c.startsWith(`${COOKIE_NAME}=`));
   if (page.status !== 200 || !setCookie) throw new Error(`GET / gave ${page.status} and no bootstrap cookie`);
   const cookie = setCookie.split(";")[0];
-  const dev = await svc.http.get("/auth/dev-token");
+  const dev = await svc.http.get("/auth/dev-token", { headers: { Cookie: cookie } });
   const session = await svc.http.get("/auth/portal-session", { headers: { Cookie: cookie } });
   if (dev.status !== 200 || session.status !== 200) {
     throw new Error(`handshake failed: dev-token ${dev.status}, portal-session ${session.status} ${session.text}`);

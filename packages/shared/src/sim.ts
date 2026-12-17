@@ -470,6 +470,40 @@ export function strictModalityGuard(
   });
 }
 
+function rejectMissingPortalBootstrap(serviceName: string, c: any) {
+  const mode = (process.env.MODALITY_MODE || "permissive").toLowerCase();
+  if (mode !== "strict") {
+    return null;
+  }
+  const cookieHeader = c.req.header("Cookie");
+  if (hasValidPortalBootstrapCookie(serviceName, cookieHeader)) {
+    return null;
+  }
+  const correlationId = c.get?.("correlationId") ?? crypto.randomUUID();
+  return c.json(
+    createErrorResponse(
+      "PORTAL_BOOTSTRAP_REQUIRED",
+      `MODALITY_MODE=strict requires loading the ${serviceName} web portal root (GET /) in a browser session before requesting ${c.req.path}.`,
+      { correlationId },
+    ),
+    403,
+  );
+}
+
+/**
+ * Middleware gating carrier portal `/auth/dev-token` in `MODALITY_MODE=strict`
+ * behind a valid bootstrap cookie minted by `GET /` or `GET /index.html`.
+ */
+export function portalDevTokenGuard(serviceName: string) {
+  return createMiddleware(async (c, next) => {
+    const rejection = rejectMissingPortalBootstrap(serviceName, c);
+    if (rejection) {
+      return rejection;
+    }
+    await next();
+  });
+}
+
 /**
  * Creates the `/auth/portal-session` endpoint for React carrier portals. Each
  * issued token is recorded so `strictModalityGuard("web-portal")` can accept it
@@ -479,20 +513,9 @@ export function strictModalityGuard(
 export function portalSessionEndpoint(serviceName: string) {
   const router = new Hono();
   router.get("/auth/portal-session", (c) => {
-    const mode = (process.env.MODALITY_MODE || "permissive").toLowerCase();
-    if (mode === "strict") {
-      const cookieHeader = c.req.header("Cookie");
-      if (!hasValidPortalBootstrapCookie(serviceName, cookieHeader)) {
-        const correlationId = (c as any).get?.("correlationId") ?? crypto.randomUUID();
-        return c.json(
-          createErrorResponse(
-            "PORTAL_BOOTSTRAP_REQUIRED",
-            `MODALITY_MODE=strict requires loading the ${serviceName} web portal root (GET /) in a browser session before requesting /auth/portal-session.`,
-            { correlationId },
-          ),
-          403,
-        );
-      }
+    const rejection = rejectMissingPortalBootstrap(serviceName, c);
+    if (rejection) {
+      return rejection;
     }
 
     return c.json({

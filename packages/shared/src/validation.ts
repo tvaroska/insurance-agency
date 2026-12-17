@@ -147,6 +147,25 @@ export function checkNonSentinelClientId(field: string, value: unknown): FieldEr
   return null;
 }
 
+const UNSAFE_RESOURCE_ID_RE = /[/?#\\\s%]|\.\./;
+
+/**
+ * Validates a single URL path segment (e.g. `client_id`, `claim_id`) before embedding it
+ * in internal service-to-service URLs, rejecting traversal/query/fragment characters.
+ */
+export function encodeSafeResourceSegment(field: string, value: unknown): string {
+  if (typeof value !== "string" || value.trim().length === 0 || UNSAFE_RESOURCE_ID_RE.test(value)) {
+    throw validationError([
+      {
+        field,
+        message: `${field} must be a non-empty single resource identifier without path traversal characters.`,
+        code: "invalid_format",
+      },
+    ]);
+  }
+  return encodeURIComponent(value);
+}
+
 export function throwIfErrors(errors: (FieldError | null)[]): void {
   const actual = errors.filter((e): e is FieldError => e !== null);
   if (actual.length > 0) {

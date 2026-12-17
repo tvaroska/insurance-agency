@@ -1,5 +1,10 @@
 import { HTTPException } from "hono/http-exception";
-import { createErrorResponse, getInternalRequestHeaders, notFoundError } from "@evergreen/shared";
+import {
+  createErrorResponse,
+  encodeSafeResourceSegment,
+  getInternalRequestHeaders,
+  notFoundError,
+} from "@evergreen/shared";
 
 function getClaimsBaseUrl(): string {
   return (
@@ -32,7 +37,8 @@ export interface ClaimDetail {
 }
 
 export async function fetchClaim(claimId: string, authToken: string): Promise<ClaimDetail> {
-  const res = await fetch(`${getClaimsBaseUrl()}/v1/claims/${claimId}`, {
+  const safeClaimId = encodeSafeResourceSegment("claim_id", claimId);
+  const res = await fetch(`${getClaimsBaseUrl()}/v1/claims/${safeClaimId}`, {
     headers: { Authorization: authToken, ...getInternalRequestHeaders() },
   });
   if (res.status === 404) {

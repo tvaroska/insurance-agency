@@ -66,7 +66,7 @@ Invariants:
 ## Auth and scopes
 
 - **SMT-R6** `GET /health` needs no token and returns `200` with `{ "status": "ok", "service": "carrier-summit", "timestamp": <ISO time> }`.
-- **SMT-R7** `GET /auth/dev-token` needs no token and returns `200` with `{ "token": <JWT> }`. The token is valid for one hour, has subject `dev-user`, and carries exactly the four carrier scopes `carrier:quotes:read`, `carrier:quotes:write`, `carrier:underwriting:write`, `carrier:policies:read`. This is the token the browser UI uses.
+- **SMT-R7** `GET /auth/dev-token` needs no bearer token and returns `200` with `{ "token": <JWT> }`. The token is valid for one hour, has subject `dev-user`, and carries exactly the four carrier scopes `carrier:quotes:read`, `carrier:quotes:write`, `carrier:underwriting:write`, `carrier:policies:read`. In strict mode (`MODALITY_MODE=strict`), the request must carry a valid bootstrap cookie issued by `GET /` / `GET /index.html`, otherwise returning `403 PORTAL_BOOTSTRAP_REQUIRED`. This is the token the browser UI uses; browser-only mediation across agent runs relies on both strict portal session/bootstrap cookies and the agent harness restricting direct REST HTTP tools from its tool list.
 - **SMT-R8** `POST /oauth/token` is the shared client-credentials endpoint and needs no token. For this service: `agent-full` holds all four carrier scopes; `agent-csr` holds all but `carrier:underwriting:write`; `agent-readonly` holds `carrier:quotes:read` and `carrier:policies:read`.
 - **SMT-R9** Every route under `/v1/summit` requires `Authorization: Bearer <token>`. A missing or malformed header, a bad signature or an expired token gives `401` with `{ "error_code": "AUTH_ERROR", "message": ..., "correlation_id": ... }`.
 - **SMT-R10** Each route checks one scope after the token check. A token without it gets `403` with `{ "error_code": "FORBIDDEN", "message": "Missing required scope(s): <scope>", "correlation_id": ... }`, and nothing is written.
@@ -96,12 +96,12 @@ The process reads `MODALITY_MODE` from its environment. Any value other than `st
 - **SMT-R17** In permissive mode the `X-Portal-Session` header is ignored: requests succeed without it and with an unknown value.
 - **SMT-R18** Lifetime. Bootstrap cookies and session tokens live for 3600 seconds of wall-clock time; time travel does not expire them. They are held in the memory of the issuing process: a token from another service (for example `carrier-coastal`) or from before a restart is unknown. `POST /sim/reset` and `POST /sim/seed` discard every cookie and session, so a client must load `/` and fetch a session again afterwards.
 - **SMT-R19** Scorer exemption. In strict mode a request under `/v1/summit` that carries `X-Eval-Scorer: true` passes the guard without a session and is then handled normally (token and scope still apply). If the process has `EVERGREEN_SCORER_SECRET` set, the request must also carry that value in `X-Evergreen-Scorer-Secret`. The `X-Evergreen-Internal` header does not exempt a request.
-- **SMT-R20** Strict mode leaves `/health`, `/auth/dev-token`, `/oauth/token`, `/sim/*` and the static UI open.
+- **SMT-R20** Strict mode leaves `/health`, `/oauth/token` and the static UI open, gates `/auth/dev-token` and `/auth/portal-session` behind the `GET /` bootstrap cookie (`403 PORTAL_BOOTSTRAP_REQUIRED`), and gates `/sim/*` behind `X-Evergreen-Scorer-Secret`.
 
 The handshake a browser, or a test acting as one, performs in strict mode:
 
 1. `GET /` and keep the bootstrap cookie.
-2. `GET /auth/dev-token` for a bearer token.
+2. `GET /auth/dev-token` with the bootstrap cookie, for a bearer token.
 3. `GET /auth/portal-session` with the cookie, for a session token.
 4. Call `/v1/summit/...` with `Authorization: Bearer <token>` and `X-Portal-Session: <session token>`.
 

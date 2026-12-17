@@ -84,16 +84,29 @@ describe("Harbor / Terminal-Bench 2.0 Exporter (S2-INTOP-1)", () => {
     expect(compose).not.toContain("../../:/workspace");
     expect(compose).toContain("gemini-3.8-flash");
 
-    // Ensure scorer secrets and scenario IDs are scoped to harbor-snapshot-init, never harbor-agent
-    const agentSection = compose.slice(compose.indexOf("harbor-agent:"));
+    // Ensure scorer secrets, scenario IDs, host networking, and writable trace volumes are excluded from harbor-agent
+    const agentStart = compose.indexOf("harbor-agent:");
+    const agentEnd = compose.indexOf("\nnetworks:", agentStart);
+    const agentSection = compose.slice(agentStart, agentEnd === -1 ? undefined : agentEnd);
     expect(agentSection).not.toContain("EVERGREEN_SCORER_SECRET");
     expect(agentSection).not.toContain("SCENARIO_ID");
+    expect(agentSection).not.toContain('network_mode: "host"');
+    expect(agentSection).not.toContain("harbor-traces:");
+    expect(agentSection).not.toContain("/workspace/traces");
+    expect(agentSection).not.toContain("HARBOR_SNAPSHOT_BEFORE");
+    expect(compose).toContain("harbor-internal:");
+    expect(compose).toContain("internal: true");
 
     const committedCompose = await readFile(
       join(import.meta.dir, "..", "docker-compose.harbor.yaml"),
       "utf-8",
     );
     expect(committedCompose).toBe(compose);
+
+    const committedManifest = JSON.parse(
+      await readFile(join(import.meta.dir, "..", "tasks-manifest.json"), "utf-8"),
+    );
+    expect(committedManifest).toEqual(buildHarborManifest());
 
     for (const svc of [
       "ams",

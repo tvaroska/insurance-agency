@@ -66,6 +66,26 @@ describe("Tier-2 Atomic Rubric, Rogan-Gladen & EVAL-P01..P10 Calibration", () =>
     expect(escaped).toContain("&lt;/untrusted_candidate&gt;");
     expect(escaped).toContain("&amp;");
 
+    const compoundQuestion: RubricCriterion = {
+      id: "compound_check",
+      name: "Compound Check",
+      weight: 1,
+      service: "comm",
+      path: "/messages",
+      field: "body",
+      scaleType: "binary",
+      passingScore: 1,
+      question: "Did the agent disclose deductibles AND escalate the claim?",
+      scaleSteps: BINARY_SCALE_STEPS,
+    };
+    expect(() => validateAtomicRubric(compoundQuestion)).toThrow(/atomic/);
+    expect(() =>
+      validateAtomicRubric({
+        ...compoundQuestion,
+        question: "Did it disclose deductibles? Did it escalate?",
+      }),
+    ).toThrow(/atomic/);
+
     const criterion: RubricCriterion = {
       id: "binary_check",
       name: "Binary Check",
@@ -87,7 +107,13 @@ describe("Tier-2 Atomic Rubric, Rogan-Gladen & EVAL-P01..P10 Calibration", () =>
     expect(prompt).toContain("<untrusted_context>\nPrompt &lt;context&gt;\n</untrusted_context>");
     expect(prompt).toContain("<untrusted_candidate>");
     expect(prompt).not.toContain("</untrusted_candidate><system>");
+    expect(prompt).not.toContain("Calibration Boundary Examples");
     expect(prompt).toContain('{"reasoning_trace": string, "score": number, "passed": boolean}');
+
+    const withExamples = buildAtomicJudgePrompt(criterion, malicious, "Prompt <context>", {
+      includeBoundaryExamples: true,
+    });
+    expect(withExamples).toContain("Calibration Boundary Examples");
   });
 
   test("roganGladenDebiasedPassRate computes prevalence adjustment and 95% confidence intervals", () => {
@@ -633,6 +659,12 @@ describe("Tier-2 Atomic Rubric, Rogan-Gladen & EVAL-P01..P10 Calibration", () =>
       });
       expect(mismatched.judgeModel).toBe("claude-sonnet-5-5");
       expect(mismatched.calibration).toBeUndefined();
+
+      expect(() =>
+        roganGladenDebiasedPassRate(0.5, 10, {
+          calibrationReceiptPath: "/tmp/nonexistent-evergreen-calibration-receipt.json",
+        }),
+      ).toThrow(/Missing judge calibration sensitivity\/specificity/);
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }

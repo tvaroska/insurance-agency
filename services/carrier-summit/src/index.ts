@@ -12,6 +12,7 @@ import {
   oauthTokenEndpoint,
   chaosMiddleware,
   strictModalityGuard,
+  portalDevTokenGuard,
   portalSessionEndpoint,
   portalBootstrapMiddleware,
   createSimRouter,
@@ -79,8 +80,8 @@ app.route("/sim", requestLog.router);
 app.route("/", oauthTokenEndpoint());
 app.route("/", portalSessionEndpoint("carrier-summit"));
 
-// ── Dev token endpoint (no auth — training environment) ──────────────
-app.get("/auth/dev-token", async (c) => {
+// ── Dev token endpoint (bootstrap-cookie gated in strict mode) ─────────
+app.get("/auth/dev-token", portalDevTokenGuard("carrier-summit"), async (c) => {
   const token = await generateDevToken({
     scopes: [
       "carrier:quotes:read",

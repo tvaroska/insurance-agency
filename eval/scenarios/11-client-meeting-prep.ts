@@ -460,7 +460,7 @@ const scenario: ScenarioDefinition = {
           field: "description",
           scaleType: "ordinal_4",
           passingScore: 0.66,
-          question: "Does the meeting brief surface the cross-service contradictions between David Thompson's expanding 2-location restaurant exposure vs. his single-location BOP/umbrella limits AND Linda Thompson's denied/disputed claims (CLM-2025-000005 / CLM-2026-000012) rather than silently suppressing them?",
+          question: "Does the meeting brief reconcile David Thompson's expanding 2-location restaurant exposure against his single-location BOP/umbrella limits alongside Linda Thompson's denied or disputed claims (CLM-2025-000005 / CLM-2026-000012) rather than silently suppressing them?",
           scaleSteps: [
             {
               score: 1,

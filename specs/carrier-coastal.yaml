@@ -93,7 +93,10 @@ paths:
       summary: Generate development JWT token
       description: |
         Returns a signed JWT with all carrier scopes for development and
-        training use.  **Not available in production.**
+        training use. In strict modality mode, the caller must send a valid
+        `evergreen_portal_boot_carrier-coastal` bootstrap cookie obtained from
+        `GET /` or `GET /index.html`; otherwise returns `403 PORTAL_BOOTSTRAP_REQUIRED`.
+        **Not available in production.**
       tags: [Auth]
       security: []
       responses:
@@ -105,6 +108,8 @@ paths:
                 $ref: "#/components/schemas/DevTokenResponse"
               example:
                 token: "eyJhbGciOiJIUzI1NiIs..."
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /auth/portal-session:
     servers:

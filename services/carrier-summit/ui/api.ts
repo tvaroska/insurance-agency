@@ -4,7 +4,12 @@ let portalSessionRequest: Promise<string> | null = null;
 
 async function getToken(): Promise<string> {
   if (cachedToken) return cachedToken;
-  const res = await fetch("/auth/dev-token");
+  let res = await fetch("/auth/dev-token");
+  if (res.status === 403) {
+    await fetch("/", { cache: "no-store" });
+    res = await fetch("/auth/dev-token");
+  }
+  if (!res.ok) throw new Error(`Dev token error ${res.status}`);
   const data = await res.json();
   const token: string = data.token;
   cachedToken = token;

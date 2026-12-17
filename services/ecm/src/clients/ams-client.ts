@@ -1,5 +1,10 @@
 import { HTTPException } from "hono/http-exception";
-import { createErrorResponse, getInternalRequestHeaders, notFoundError } from "@evergreen/shared";
+import {
+  createErrorResponse,
+  encodeSafeResourceSegment,
+  getInternalRequestHeaders,
+  notFoundError,
+} from "@evergreen/shared";
 
 function upstreamBadGateway(message: string): HTTPException {
   const body = createErrorResponse("INTERNAL_ERROR", message);
@@ -48,7 +53,8 @@ export interface AmsPolicy {
 }
 
 export async function fetchClient(clientId: string, authToken: string): Promise<AmsClient> {
-  const res = await fetch(`${getAmsBaseUrl()}/v1/clients/${clientId}`, {
+  const safeClientId = encodeSafeResourceSegment("client_id", clientId);
+  const res = await fetch(`${getAmsBaseUrl()}/v1/clients/${safeClientId}`, {
     headers: { Authorization: authToken, ...getInternalRequestHeaders() },
   });
   if (res.status === 404) {
@@ -64,7 +70,8 @@ export async function fetchClientPolicies(
   clientId: string,
   authToken: string,
 ): Promise<AmsPolicy[]> {
-  const res = await fetch(`${getAmsBaseUrl()}/v1/clients/${clientId}/policies?limit=100`, {
+  const safeClientId = encodeSafeResourceSegment("client_id", clientId);
+  const res = await fetch(`${getAmsBaseUrl()}/v1/clients/${safeClientId}/policies?limit=100`, {
     headers: { Authorization: authToken, ...getInternalRequestHeaders() },
   });
   if (res.status === 404) {
