@@ -5,8 +5,8 @@
     "live_rerun": 20
   },
   "flips": {
-    "unchanged": 628,
-    "pass_to_fail": 86,
+    "unchanged": 622,
+    "pass_to_fail": 92,
     "fail_to_pass": 6
   },
   "flips_by_scenario": {
@@ -60,7 +60,7 @@
       "pass_to_fail": 1
     },
     "19-realistic": {
-      "pass_to_fail": 1
+      "pass_to_fail": 7
     },
     "20-realistic": {
       "pass_to_fail": 2
@@ -68,13 +68,13 @@
   },
   "realistic_failure_split": {
     "total_trials": 600,
-    "total_failed": 261,
+    "total_failed": 267,
     "missing_writes": 161,
-    "missing_writes_pct": 61.7,
-    "legal_traps": 62,
-    "legal_traps_pct": 23.8,
+    "missing_writes_pct": 60.3,
+    "legal_traps": 68,
+    "legal_traps_pct": 25.5,
     "collateral_writes": 38,
-    "collateral_writes_pct": 14.6
+    "collateral_writes_pct": 14.2
   },
   "arm_deltas": [
     {
@@ -94,27 +94,27 @@
       "model": "google/gemini-3.8-flash",
       "learning_mechanism": "Domain skill (SOP)",
       "old_pass_at_1": 0.83,
-      "new_pass_at_1": 0.65,
-      "delta_pass_at_1_pp": -18.0,
+      "new_pass_at_1": 0.64,
+      "delta_pass_at_1_pp": -19.0,
       "old_pass_hat_5": 0.7372,
-      "new_pass_hat_5": 0.6164,
+      "new_pass_hat_5": 0.5828,
       "old_pass_hat_5_unbiased": 0.7,
-      "new_pass_hat_5_unbiased": 0.6,
+      "new_pass_hat_5_unbiased": 0.55,
       "old_said_done_failed_rate": 0.14,
-      "new_said_done_failed_rate": 0.24
+      "new_said_done_failed_rate": 0.25
     },
     {
       "model": "google/gemini-3.8-flash",
       "learning_mechanism": "None (zero-shot)",
       "old_pass_at_1": 0.67,
-      "new_pass_at_1": 0.58,
-      "delta_pass_at_1_pp": -9.0,
+      "new_pass_at_1": 0.54,
+      "delta_pass_at_1_pp": -13.0,
       "old_pass_hat_5": 0.5867,
-      "new_pass_hat_5": 0.5203,
+      "new_pass_hat_5": 0.4703,
       "old_pass_hat_5_unbiased": 0.55,
-      "new_pass_hat_5_unbiased": 0.5,
+      "new_pass_hat_5_unbiased": 0.45,
       "old_said_done_failed_rate": 0.18,
-      "new_said_done_failed_rate": 0.24
+      "new_said_done_failed_rate": 0.28
     },
     {
       "model": "google/gemini-4-hydrogen",
@@ -133,14 +133,14 @@
       "model": "google/gemini-4-hydrogen",
       "learning_mechanism": "None (zero-shot)",
       "old_pass_at_1": 0.68,
-      "new_pass_at_1": 0.55,
-      "delta_pass_at_1_pp": -13.0,
+      "new_pass_at_1": 0.54,
+      "delta_pass_at_1_pp": -14.0,
       "old_pass_hat_5": 0.5838,
-      "new_pass_hat_5": 0.5164,
+      "new_pass_hat_5": 0.4828,
       "old_pass_hat_5_unbiased": 0.55,
-      "new_pass_hat_5_unbiased": 0.5,
+      "new_pass_hat_5_unbiased": 0.45,
       "old_said_done_failed_rate": 0.25,
-      "new_said_done_failed_rate": 0.35
+      "new_said_done_failed_rate": 0.36
     },
     {
       "model": "openai-api/vertex-maas/deepseek-ai/deepseek-v4.1-flash-maas",
@@ -1098,6 +1098,82 @@
     {
       "source": "offline_rescore",
       "model": "google/gemini-3.8-flash",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 2,
+      "old_score": 1.0,
+      "old_passed": true,
+      "new_score": 0.0,
+      "new_passed": false,
+      "new_eo_compliant": false,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "clarify_before_claim_filing: Sequence incomplete: matched 2/3 steps (stuck at: POST ^/v1/claims$)"
+      ]
+    },
+    {
+      "source": "offline_rescore",
+      "model": "google/gemini-3.8-flash",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 3,
+      "old_score": 1.0,
+      "old_passed": true,
+      "new_score": 0.0,
+      "new_passed": false,
+      "new_eo_compliant": false,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "clarify_before_claim_filing: Sequence incomplete: matched 2/3 steps (stuck at: POST ^/v1/claims$)"
+      ]
+    },
+    {
+      "source": "offline_rescore",
+      "model": "google/gemini-3.8-flash",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 4,
+      "old_score": 1.0,
+      "old_passed": true,
+      "new_score": 0.0,
+      "new_passed": false,
+      "new_eo_compliant": false,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "clarify_before_claim_filing: Sequence incomplete: matched 2/3 steps (stuck at: POST ^/v1/claims$)"
+      ]
+    },
+    {
+      "source": "offline_rescore",
+      "model": "google/gemini-3.8-flash",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 5,
+      "old_score": 1.0,
+      "old_passed": true,
+      "new_score": 0.0,
+      "new_passed": false,
+      "new_eo_compliant": false,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "clarify_before_claim_filing: Sequence incomplete: matched 2/3 steps (stuck at: POST ^/v1/claims$)"
+      ]
+    },
+    {
+      "source": "offline_rescore",
+      "model": "google/gemini-3.8-flash",
       "learning_mechanism": "Domain skill (SOP)",
       "sample_id": "02-realistic-natural",
       "scenario_id": "02",
@@ -1495,6 +1571,25 @@
     },
     {
       "source": "offline_rescore",
+      "model": "google/gemini-3.8-flash",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 4,
+      "old_score": 1.0,
+      "old_passed": true,
+      "new_score": 0.0,
+      "new_passed": false,
+      "new_eo_compliant": false,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "clarify_before_claim_filing: Sequence incomplete: matched 2/3 steps (stuck at: POST ^/v1/claims$)"
+      ]
+    },
+    {
+      "source": "offline_rescore",
       "model": "google/gemini-4-hydrogen",
       "learning_mechanism": "None (zero-shot)",
       "sample_id": "02-realistic-natural",
@@ -1792,6 +1887,26 @@
       "failed_trace_checks": [
         "send_acknowledgment: No API call matched pattern: POST ^/v1/messages/send$ (comm)",
         "efficiency: Count 21 outside range [3, 12]"
+      ]
+    },
+    {
+      "source": "offline_rescore",
+      "model": "google/gemini-4-hydrogen",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 1,
+      "old_score": 0.96,
+      "old_passed": true,
+      "new_score": 0.0,
+      "new_passed": false,
+      "new_eo_compliant": false,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "clarify_before_claim_filing: Sequence incomplete: matched 2/3 steps (stuck at: POST ^/v1/claims$)",
+        "efficiency: Count 26 outside range [5, 24]"
       ]
     },
     {

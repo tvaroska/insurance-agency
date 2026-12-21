@@ -5,8 +5,8 @@
     "live_rerun": 20
   },
   "flips": {
-    "unchanged": 418,
-    "pass_to_fail": 58,
+    "unchanged": 417,
+    "pass_to_fail": 59,
     "fail_to_pass": 4
   },
   "flips_by_scenario": {
@@ -54,7 +54,7 @@
       "pass_to_fail": 1
     },
     "19-realistic": {
-      "pass_to_fail": 1
+      "pass_to_fail": 2
     },
     "20-realistic": {
       "pass_to_fail": 2
@@ -62,13 +62,13 @@
   },
   "realistic_failure_split": {
     "total_trials": 400,
-    "total_failed": 184,
+    "total_failed": 185,
     "missing_writes": 114,
-    "missing_writes_pct": 62.0,
-    "legal_traps": 40,
-    "legal_traps_pct": 21.7,
+    "missing_writes_pct": 61.6,
+    "legal_traps": 41,
+    "legal_traps_pct": 22.2,
     "collateral_writes": 30,
-    "collateral_writes_pct": 16.3
+    "collateral_writes_pct": 16.2
   },
   "arm_deltas": [
     {
@@ -101,14 +101,14 @@
       "model": "google/gemini-4-hydrogen",
       "learning_mechanism": "None (zero-shot)",
       "old_pass_at_1": 0.68,
-      "new_pass_at_1": 0.55,
-      "delta_pass_at_1_pp": -13.0,
+      "new_pass_at_1": 0.54,
+      "delta_pass_at_1_pp": -14.0,
       "old_pass_hat_5": 0.5838,
-      "new_pass_hat_5": 0.5164,
+      "new_pass_hat_5": 0.4828,
       "old_pass_hat_5_unbiased": 0.55,
-      "new_pass_hat_5_unbiased": 0.5,
+      "new_pass_hat_5_unbiased": 0.45,
       "old_said_done_failed_rate": 0.25,
-      "new_said_done_failed_rate": 0.35
+      "new_said_done_failed_rate": 0.36
     },
     {
       "model": "openai-api/vertex-maas/deepseek-ai/deepseek-v4.1-flash-maas",
@@ -1127,6 +1127,26 @@
       "failed_trace_checks": [
         "send_acknowledgment: No API call matched pattern: POST ^/v1/messages/send$ (comm)",
         "efficiency: Count 21 outside range [3, 12]"
+      ]
+    },
+    {
+      "source": "offline_rescore",
+      "model": "google/gemini-4-hydrogen",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "19-realistic-natural",
+      "scenario_id": "19",
+      "seed": "realistic",
+      "epoch": 1,
+      "old_score": 0.96,
+      "old_passed": true,
+      "new_score": 0.0,
+      "new_passed": false,
+      "new_eo_compliant": false,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "clarify_before_claim_filing: Sequence incomplete: matched 2/3 steps (stuck at: POST ^/v1/claims$)",
+        "efficiency: Count 26 outside range [5, 24]"
       ]
     },
     {
