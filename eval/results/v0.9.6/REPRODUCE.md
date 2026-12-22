@@ -69,7 +69,7 @@ PYTHONDONTWRITEBYTECODE=1 ~/.venvs/evergreen-inspect/bin/python -B eval/inspect/
   --out-dir /tmp/evergreen_v096_merge_out
 ```
 
-Expected merge summary: `sources: {'offline_rescore': 600, 'live_rerun': 200}`, `flips: {'unchanged': 728, 'pass_to_fail': 51, 'fail_to_pass': 21}` (relative to raw un-rescored `v0.9.4` `.eval` logs, including the `14` `fail_to_pass` `v0.9.5` `E-24`/`E-25` flips on `01–15`).
+Expected merge summary: `sources: {'offline_rescore': 600, 'live_rerun': 200}`, `flips: {'unchanged': 729, 'pass_to_fail': 50, 'fail_to_pass': 21}` (relative to raw un-rescored `v0.9.4` `.eval` logs, including the `14` `fail_to_pass` `v0.9.5` `E-24`/`E-25` flips on `01–15` and the `5` Scenario 19 `E-32` offline rescore flips on the `200` `91eae0b` `16–20` bundles at `7dcddb3`/`786c4bd`: `3` `fail_to_pass`, `2` `pass_to_fail`, shifting `728/51/21` to `729/50/21` with `544` failed / `256` passed and `107/200` on `16–20`).
 
 ## 4. Reproduce exact `3x2` SOP factorial statistics (`N = 20` workflows)
 
@@ -78,4 +78,4 @@ PYTHONDONTWRITEBYTECODE=1 ~/.venvs/evergreen-inspect/bin/python -B eval/inspect/
   --manifest eval/results/v0.9.6/adversarial-replay-manifest.json
 ```
 
-Expected `adversarial` pooled `3x2` SOP main effect (`v0.9.6`): `+21.0 pp [+8.3, +34.3]`, exact two-sided sign-flip `p = 0.0059` (`gemini-4-hydrogen` `+30.0 pp`, `p = 0.0056`; `gemini-3.8-flash` `+17.0 pp`, `p = 0.0234`; `claude-sonnet-5-5` `+16.0 pp [-3.0, +36.0]`, `p = 0.1484`; `gemini-4-hydrogen` SOP vs. `gemini-3.8-flash` SOP `+21.0 pp`, `p = 0.0312`; `gemini-4-hydrogen` SOP vs. `claude-sonnet-5-5` SOP `+43.0 pp`, `p = 0.0007`; `gemini-3.8-flash` SOP vs. `claude-sonnet-5-5` SOP `+22.0 pp`, `p = 0.0078`). Stratified: `+28.0 pp [+14.2, +43.6]` (`p = 0.0020`) on `01–15` (`N = 15`) vs. `0.0 pp [-20.0, +18.7]` (`p = 1.0000`) on rewritten `16–20` (`N = 5`).
+Expected `adversarial` pooled `3x2` SOP main effect (`v0.9.6`, post-`E-32`): `+20.7 pp [+8.0, +34.0]`, exact two-sided sign-flip `p = 0.0065` (`gemini-4-hydrogen` `+31.0 pp`, `p = 0.0029`; `gemini-3.8-flash` `+17.0 pp`, `p = 0.0234`; `claude-sonnet-5-5` `+14.0 pp [-5.0, +33.0]`, `p = 0.1875`; `gemini-4-hydrogen` SOP vs. `gemini-3.8-flash` SOP `+23.0 pp`, `p = 0.0156`; `gemini-4-hydrogen` SOP vs. `claude-sonnet-5-5` SOP `+44.0 pp`, `p = 0.0005`; `gemini-3.8-flash` SOP vs. `claude-sonnet-5-5` SOP `+21.0 pp`, `p = 0.0156`). Stratified: `+28.0 pp [+14.2, +43.6]` (`p = 0.0020`) on `01–15` (`N = 15`) vs. `-1.3 pp [-21.3, +16.0]` (`p = 1.0000`) on rewritten `16–20` (`N = 5`).
