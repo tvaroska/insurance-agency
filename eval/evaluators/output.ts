@@ -83,7 +83,7 @@ export function defaultBaseUrls(
 
 // ── Body matching ───────────────────────────────────────────────────
 
-function deepPartialMatch(
+export function deepPartialMatch(
   actual: unknown,
   expected: unknown,
   path = "",
@@ -295,7 +295,7 @@ function extractTraceCoiTags(trace: OtlpTrace | undefined): Array<{ policyId?: s
   return out;
 }
 
-function enrichEcmCoiTagsFromTrace(body: unknown, trace: OtlpTrace | undefined): unknown {
+export function enrichEcmCoiTagsFromTrace(body: unknown, trace: OtlpTrace | undefined): unknown {
   const coiTraceEntries = extractTraceCoiTags(trace);
   if (coiTraceEntries.length === 0) return body;
   const enrichItem = (item: unknown): unknown => {
@@ -351,7 +351,7 @@ const SNAPSHOT_TABLE_PK_MAP: Record<string, string> = {
   claims: "claim_id",
 };
 
-function resolveSnapshotTable(service: string, path: string, explicitTable?: string): string | undefined {
+export function resolveSnapshotTable(service: string, path: string, explicitTable?: string): string | undefined {
   if (explicitTable) return explicitTable;
   const pathname = path.split("?")[0];
   if (service === "ams") {
@@ -393,7 +393,7 @@ function extractRawRowId(row: Record<string, unknown>, tableName: string): strin
   return undefined;
 }
 
-function hasSnapshotTable(
+export function hasSnapshotTable(
   snapshotBefore: GymSnapshot | undefined,
   snapshotAfter: GymSnapshot | undefined,
   service: string,
@@ -405,7 +405,7 @@ function hasSnapshotTable(
   );
 }
 
-function collectEpisodeRowIds(
+export function collectEpisodeRowIds(
   diff: StateDiffResult,
   service: string,
   table: string,
@@ -429,7 +429,7 @@ function collectEpisodeRowIds(
   return ids;
 }
 
-function filterBodyToEpisodeIds(
+export function filterBodyToEpisodeIds(
   body: unknown,
   table: string,
   allowedIds: Set<string>,

@@ -74,4 +74,4 @@ Fix everything the pilot surfaces in one pass, then run the production sweep onc
 | [`prompts/REGENERATE.md`](prompts/REGENERATE.md) | Single-service Phoenix regeneration blueprint (`services/claims` `:3007`) for Claude Code & Antigravity |
 | `docs/features/*.md` | Completed work history per feature area |
 
-Run `scripts/gate.sh` (or workspace `gate test insurance-agency`, or a targeted subtarget like `scripts/gate.sh claims`) before committing. Tests must pass before marking tasks complete.
+Run `scripts/gate.sh` (or workspace `gate test insurance-agency`, or a targeted subtarget like `scripts/gate.sh claims`) before committing. Tests must pass before marking tasks complete. On Linux hosts where `/tmp` is disk-backed (`ext4`), point `EVERGREEN_DATA_DIR` for sharded `eval/rescore.ts` / `eval/ablate-oracles.ts` and `TMPDIR` for `scripts/gate.sh` at `/dev/shm/...` (`tmpfs`) to avoid SQLite rollback-journal `fsync` thrash; keep logs and outputs read across commands in `/tmp` or the repo when a runner isolates `/dev/shm` per command.

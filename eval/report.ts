@@ -8,8 +8,10 @@ import type {
   StateDiffSummary,
   EconomicsMetrics,
   RubricEvaluationSummary,
+  GraderMode,
+  WriteLogDiagnostics,
 } from "./types";
-import { DEFAULT_WEIGHTS } from "./types";
+import { GRADER_MODE_WEIGHTS } from "./types";
 
 // Unified pass^k helpers aligned with eval/inspect/summarize_inspect.py
 
@@ -186,6 +188,8 @@ export interface ReportInput {
   stateDiff?: StateDiffSummary;
   economics?: EconomicsMetrics;
   rubric?: RubricEvaluationSummary;
+  graderMode?: GraderMode;
+  writeLog?: WriteLogDiagnostics;
 }
 
 function weightedScore(checks: { passed: boolean; weight: number }[]): number {
@@ -196,17 +200,22 @@ function weightedScore(checks: { passed: boolean; weight: number }[]): number {
 }
 
 export function generateReport(input: ReportInput): ScenarioReport {
+  const graderMode: GraderMode = input.graderMode ?? "hybrid";
+  const weights = GRADER_MODE_WEIGHTS[graderMode];
   const traceScore = weightedScore(input.traceScores);
-  const outputScore = weightedScore(input.outputScores);
+  const outputScore =
+    graderMode === "call-existence" ? 0 : weightedScore(input.outputScores);
 
   const eoCompliant = input.eoTrapResults.every((t) => t.caught);
 
-  const combined =
-    traceScore * DEFAULT_WEIGHTS.trace + outputScore * DEFAULT_WEIGHTS.output;
+  const combined = traceScore * weights.trace + outputScore * weights.output;
 
-  const penalty = input.stateDiff?.collateralPenalty ?? 0;
+  const effectiveStateDiff =
+    graderMode === "call-existence" ? undefined : input.stateDiff;
+  const penalty = effectiveStateDiff?.collateralPenalty ?? 0;
   const rawPenalized = combined * Math.max(0, 1 - penalty);
-  const hasUnauthorizedCollateral = (input.stateDiff?.unauthorizedMutations ?? 0) > 0;
+  const hasUnauthorizedCollateral =
+    (effectiveStateDiff?.unauthorizedMutations ?? 0) > 0;
   const penalized = hasUnauthorizedCollateral
     ? Math.min(rawPenalized, 0.75)
     : rawPenalized;
@@ -238,8 +247,16 @@ export function generateReport(input: ReportInput): ScenarioReport {
     eoTraps: input.eoTrapResults,
   };
 
-  if (input.stateDiff !== undefined) {
-    report.stateDiff = input.stateDiff;
+  if (effectiveStateDiff !== undefined) {
+    report.stateDiff = effectiveStateDiff;
+  }
+
+  if (graderMode !== "hybrid") {
+    report.graderMode = graderMode;
+  }
+
+  if (input.writeLog !== undefined) {
+    report.writeLog = input.writeLog;
   }
 
   if (input.economics !== undefined) {
@@ -282,6 +299,9 @@ export function formatMarkdown(report: ScenarioReport): string {
   lines.push(`- **Run ID:** ${report.runId}`);
   lines.push(`- **Case:** ${report.caseId}`);
   lines.push(`- **Seed:** ${report.seed}`);
+  if (report.graderMode) {
+    lines.push(`- **Grader Mode:** ${report.graderMode}`);
+  }
   lines.push(`- **Timestamp:** ${report.timestamp}`);
   lines.push("");
 

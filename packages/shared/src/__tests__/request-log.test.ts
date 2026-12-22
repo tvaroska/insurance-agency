@@ -14,7 +14,10 @@ type Span = {
   kind: number;
   startTimeUnixNano: string;
   endTimeUnixNano: string;
-  attributes: { key: string; value: { stringValue?: string; intValue?: number } }[];
+  attributes: {
+    key: string;
+    value: { stringValue?: string; intValue?: number; boolValue?: boolean };
+  }[];
 };
 
 function attr(span: Span, key: string) {
@@ -50,6 +53,23 @@ function createApp(options: RequestLogOptions = { serviceName: "ams", port: 3000
   app.get("/v1/boom", () => {
     throw new Error("boom");
   });
+  app.post("/v1/quotes/:id/bind", (c) => c.json({ id: c.req.param("id"), bound: true }));
+  app.post("/v1/policies/:id/endorsements", (c) =>
+    c.json({ id: c.req.param("id"), error: "E_EO_STATE_MINIMUM_VIOLATION" }, 422),
+  );
+  app.get("/v1/documents/:id/pdf", () =>
+    new Response(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]), {
+      status: 200,
+      headers: { "Content-Type": "application/pdf" },
+    }),
+  );
+  app.delete("/v1/empty", () => new Response(null, { status: 204 }));
+  app.get("/v1/gzip", () =>
+    new Response(new Uint8Array([0x1f, 0x8b, 0x08, 0x00]), {
+      status: 200,
+      headers: { "Content-Type": "application/json", "Content-Encoding": "gzip" },
+    }),
+  );
   // Echoes the raw body, as the MCP transport reads c.req.raw directly.
   app.all("/mcp", async (c) => c.text(await c.req.raw.text()));
   return {
@@ -112,6 +132,9 @@ describe("Service-side request log (packages/shared/src/request-log.ts)", () => 
       { key: "http.response.status_code", value: { intValue: 200 } },
       { key: "server.port", value: { intValue: 3000 } },
       { key: "http.request.body", value: { stringValue: "" } },
+      { key: "http.request.body.truncated", value: { boolValue: false } },
+      { key: "http.response.body", value: { stringValue: "{\"data\":[]}" } },
+      { key: "http.response.body.truncated", value: { boolValue: false } },
     ]);
   });
 
@@ -146,6 +169,99 @@ describe("Service-side request log (packages/shared/src/request-log.ts)", () => 
     const body = attr(span, "http.request.body")?.stringValue ?? "";
     expect(body).toHaveLength(16 * 1024);
     expect(JSON.stringify(payload).startsWith(body)).toBe(true);
+    expect(attr(span, "http.request.body.truncated")).toEqual({ boolValue: true });
+    const respBody = attr(span, "http.response.body")?.stringValue ?? "";
+    expect(respBody).toHaveLength(16 * 1024);
+    expect(JSON.stringify(payload).startsWith(respBody)).toBe(true);
+    expect(attr(span, "http.response.body.truncated")).toEqual({ boolValue: true });
+  });
+
+  test("logs routed path for percent-encoded route segments while preserving %2F, %5C, %3F, %23, and C0/space", async () => {
+    const { app } = createApp({ serviceName: "rater", port: 3001 });
+    app.post("/v1/items/:id", (c) => c.json({ id: c.req.param("id") }));
+    const r1 = await app.request("/v1/quotes/Q1/%62ind?dry=1", { method: "POST" });
+    expect(r1.status).toBe(200);
+    const r2 = await app.request("/v1/policies/POL-1/%65ndorsements", { method: "POST" });
+    expect(r2.status).toBe(422);
+    const r3 = await app.request("/v1/quotes/Q%2F1/%62ind", { method: "POST" });
+    expect(r3.status).toBe(200);
+    const r4 = await app.request("/v1/quotes/Q%3F1%23x/%62ind", { method: "POST" });
+    expect(r4.status).toBe(200);
+    const r5 = await app.request("/v1/quotes/QT%5C1/%62ind", { method: "POST" });
+    expect(r5.status).toBe(200);
+    const r6 = await app.request("/v1/quotes/%09/%62ind", { method: "POST" });
+    expect(r6.status).toBe(200);
+    const r7 = await app.request("/v1/quotes/.%0A./%62ind", { method: "POST" });
+    expect(r7.status).toBe(200);
+    const r8 = await app.request("/v1/quotes/.%0D./%62ind", { method: "POST" });
+    expect(r8.status).toBe(200);
+    const r9 = await app.request("/v1/quotes/%252e%252e/%62ind", { method: "POST" });
+    expect(r9.status).toBe(200);
+    const r10 = await app.request("/v1/quotes/%2e%2e/bind", { method: "POST" });
+    expect(r10.status).toBe(404);
+    const r11 = await app.request("/v1/items/..%20", { method: "POST" });
+    expect(r11.status).toBe(200);
+    const r12 = await app.request("/v1/items/%20", { method: "POST" });
+    expect(r12.status).toBe(200);
+    const r13 = await app.request("/v1/items/CLI-1%00", { method: "POST" });
+    expect(r13.status).toBe(200);
+    const r14 = await app.request("/v1/quotes/Q1/bind%20", { method: "POST" });
+    expect(r14.status).toBe(404);
+
+    const expectedPaths = [
+      "/v1/quotes/Q1/bind",
+      "/v1/policies/POL-1/endorsements",
+      "/v1/quotes/Q%2F1/bind",
+      "/v1/quotes/Q%3F1%23x/bind",
+      "/v1/quotes/QT%5C1/bind",
+      "/v1/quotes/%09/bind",
+      "/v1/quotes/.%0A./bind",
+      "/v1/quotes/.%0D./bind",
+      "/v1/quotes/%252e%252e/bind",
+      "/v1/bind",
+      "/v1/items/..%20",
+      "/v1/items/%20",
+      "/v1/items/CLI-1%00",
+      "/v1/quotes/Q1/bind%20",
+    ];
+    const recorded = await spans(app);
+    expect(recorded.map((s) => s.name)).toEqual(expectedPaths.map((p) => `POST ${p}`));
+    expect(attr(recorded[0]!, "url.full")?.stringValue).toBe(
+      "http://localhost:3001/v1/quotes/Q1/bind?dry=1",
+    );
+    const parsedPaths = recorded.map(
+      (s) => new URL(attr(s, "url.full")!.stringValue!).pathname,
+    );
+    expect(parsedPaths).toEqual(expectedPaths);
+    const bindRe = /^\/v1\/quotes\/[^/]+\/bind$/;
+    for (const idx of [0, 2, 3, 4, 5, 6, 7, 8]) {
+      expect(bindRe.test(parsedPaths[idx]!)).toBe(true);
+    }
+    expect(bindRe.test(parsedPaths[9]!)).toBe(false);
+    expect(bindRe.test(parsedPaths[13]!)).toBe(false);
+  });
+
+  test("omits http.response.body for binary, compressed, 204, and HEAD responses", async () => {
+    const { app } = createApp();
+    const pdfRes = await app.request("/v1/documents/doc_1/pdf");
+    expect(pdfRes.status).toBe(200);
+    expect(new Uint8Array(await pdfRes.arrayBuffer()).byteLength).toBe(8);
+
+    const emptyRes = await app.request("/v1/empty", { method: "DELETE" });
+    expect(emptyRes.status).toBe(204);
+
+    const gzRes = await app.request("/v1/gzip");
+    expect(gzRes.status).toBe(200);
+
+    await app.request("/v1/clients", { method: "HEAD" });
+
+    const recorded = await spans(app);
+    expect(recorded).toHaveLength(4);
+    for (const span of recorded) {
+      expect(attr(span, "http.response.body")).toBeUndefined();
+      expect(attr(span, "http.response.body.truncated")).toBeUndefined();
+      expect(attr(span, "http.request.body.truncated")).toEqual({ boolValue: false });
+    }
   });
 
   test("records error responses with their final status", async () => {

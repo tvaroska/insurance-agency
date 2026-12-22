@@ -132,12 +132,16 @@ export function getInternalRequestHeaders(): Record<string, string> {
 const SCOPE_NAME = "evergreen-request-log";
 const SPAN_KIND_CLIENT = 3;
 const MAX_BODY_BYTES = 16 * 1024;
+// Allows extracting MCP isError from responses larger than the 16 KiB logged slice
+// without buffering unbounded streams.
+const MAX_MCP_PARSE_BYTES = 1024 * 1024;
 // Bounds memory on a long-running stack that nobody resets.
 const MAX_SPANS = 10_000;
 
 type OtlpAttribute =
   | { key: string; value: { stringValue: string } }
-  | { key: string; value: { intValue: number } };
+  | { key: string; value: { intValue: number } }
+  | { key: string; value: { boolValue: boolean } };
 
 export interface RequestLogSpan {
   traceId: string;
@@ -170,22 +174,178 @@ function randomHex(bytes: number): string {
   ).join("");
 }
 
-/** Tool name of each JSON-RPC tools/call message in an MCP request body (single or batch). */
-function mcpToolCalls(body: Uint8Array): (string | undefined)[] {
+export interface McpToolCallMeta {
+  id?: string | number | null;
+  name?: string;
+}
+
+/** JSON-RPC id and tool name of each tools/call message in an MCP request body (single or batch). */
+export function parseMcpToolCalls(raw: string): McpToolCallMeta[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(decoder.decode(body));
+    parsed = JSON.parse(raw);
   } catch {
     return [];
   }
   const messages = Array.isArray(parsed) ? parsed : [parsed];
-  const names: (string | undefined)[] = [];
-  for (const message of messages as { method?: unknown; params?: { name?: unknown } }[]) {
+  const calls: McpToolCallMeta[] = [];
+  for (const message of messages as {
+    id?: unknown;
+    method?: unknown;
+    params?: { name?: unknown };
+  }[]) {
     if (message?.method !== "tools/call") continue;
-    const name = message.params?.name;
-    names.push(typeof name === "string" ? name : undefined);
+    const name = typeof message.params?.name === "string" ? message.params.name : undefined;
+    const rawId = message.id;
+    const id =
+      typeof rawId === "string" || typeof rawId === "number" || rawId === null
+        ? rawId
+        : undefined;
+    calls.push({ id, name });
   }
-  return names;
+  return calls;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function pushJsonRpcObjects(parsed: unknown, out: Record<string, unknown>[]): void {
+  if (Array.isArray(parsed)) {
+    for (const item of parsed) {
+      if (isPlainRecord(item)) out.push(item);
+    }
+  } else if (isPlainRecord(parsed)) {
+    out.push(parsed);
+  }
+}
+
+/** Extracts JSON-RPC message objects from an application/json or text/event-stream MCP response. */
+export function parseMcpResponseMessages(raw: string): Record<string, unknown>[] {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  const out: Record<string, unknown>[] = [];
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      pushJsonRpcObjects(JSON.parse(trimmed), out);
+      return out;
+    } catch {
+      // Fall through to SSE framing in case of partial/mixed payload.
+    }
+  }
+
+  let dataLines: string[] = [];
+  const flush = () => {
+    if (dataLines.length === 0) return;
+    const payload = dataLines.join("\n").trim();
+    dataLines = [];
+    if (!payload) return;
+    try {
+      pushJsonRpcObjects(JSON.parse(payload), out);
+    } catch {
+      // Ignore non-JSON or truncated SSE event frames.
+    }
+  };
+
+  for (const line of raw.split(/\r?\n/)) {
+    if (line === "") {
+      flush();
+    } else if (line.startsWith("data:")) {
+      const rest = line.slice(5);
+      dataLines.push(rest.startsWith(" ") ? rest.slice(1) : rest);
+    }
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Resolves whether a single MCP tools/call failed from parsed JSON-RPC response messages.
+ * Returns undefined when no matching JSON-RPC result/error envelope is present.
+ */
+export function resolveMcpToolIsError(
+  call: McpToolCallMeta,
+  messages: Record<string, unknown>[],
+  totalCalls: number,
+): boolean | undefined {
+  const responses = messages.filter((m) => "result" in m || "error" in m);
+  if (responses.length === 0) return undefined;
+
+  let matched: Record<string, unknown> | undefined;
+  if (call.id !== undefined) {
+    matched = responses.find((m) => m.id === call.id);
+  }
+  if (
+    !matched &&
+    responses.length === 1 &&
+    ((totalCalls === 1 &&
+      (call.id === undefined || responses[0]!.id === undefined || responses[0]!.id === null)) ||
+      (responses[0]!.id === null && responses[0]!.error !== undefined))
+  ) {
+    matched = responses[0];
+  }
+  if (!matched) return undefined;
+
+  if (matched.error !== undefined && matched.error !== null) return true;
+  if (isPlainRecord(matched.result) && matched.result.isError === true) return true;
+  if (matched.result !== undefined) return false;
+  return undefined;
+}
+
+function isTextualContentType(contentType: string | null): boolean {
+  if (!contentType) return false;
+  const mediaType = contentType.split(";", 1)[0]!.trim().toLowerCase();
+  return (
+    mediaType === "application/json" ||
+    mediaType.endsWith("+json") ||
+    mediaType.startsWith("text/") ||
+    mediaType === "application/xml" ||
+    mediaType.endsWith("+xml") ||
+    mediaType === "application/x-www-form-urlencoded"
+  );
+}
+
+async function readResponseSlice(
+  res: Response,
+  maxBytes: number,
+): Promise<{ bytes: Uint8Array; exceeded: boolean } | undefined> {
+  if (!res.body || res.bodyUsed) return undefined;
+  const encoding = res.headers.get("content-encoding")?.trim().toLowerCase();
+  if (encoding && encoding !== "identity") return undefined;
+  if (!isTextualContentType(res.headers.get("content-type"))) return undefined;
+
+  try {
+    const cloned = res.clone();
+    if (!cloned.body) return undefined;
+    const reader = cloned.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    let exceeded = false;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      if (total + value.byteLength > maxBytes) {
+        const remaining = maxBytes - total;
+        if (remaining > 0) chunks.push(value.subarray(0, remaining));
+        total = maxBytes;
+        exceeded = true;
+        await reader.cancel();
+        break;
+      }
+      chunks.push(value);
+      total += value.byteLength;
+    }
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return { bytes: merged, exceeded };
+  } catch {
+    return undefined;
+  }
 }
 
 function compareStart(a: RequestLogSpan, b: RequestLogSpan): number {
@@ -224,19 +384,37 @@ export function createRequestLog(options: RequestLogOptions) {
     const body = c.req.raw.body
       ? new Uint8Array(await c.req.raw.clone().arrayBuffer())
       : new Uint8Array();
-    const toolNames = isMcp ? mcpToolCalls(body) : [undefined];
+    const toolCalls: McpToolCallMeta[] = isMcp
+      ? parseMcpToolCalls(decoder.decode(body))
+      : [{}];
 
     await next();
-    if (toolNames.length === 0) return;
+    if (toolCalls.length === 0) return;
+
+    const shouldCaptureResponse =
+      method !== "HEAD" && c.res.status !== 204 && c.res.status !== 304;
+    const responseSlice = shouldCaptureResponse
+      ? await readResponseSlice(c.res, isMcp ? MAX_MCP_PARSE_BYTES : MAX_BODY_BYTES)
+      : undefined;
     const end = unixNanoNow();
 
     const url = new URL(c.req.url);
+    // Log Hono's routed path (not the raw encoded URL) so percent-encoded route
+    // segments cannot evade trace patterns; keep decoded '\', '?', '#', and ASCII
+    // C0 controls/space (U+0000-U+0020) escaped so WHATWG URL parsing cannot
+    // strip, split, truncate, or collapse segments (e.g. %5C -> '/', .%09. -> '..',
+    // or trailing %20 stripped when url.search is empty).
+    const routedPath = path.replace(
+      /[\x00-\x20\\?#]/g,
+      (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`,
+    );
+    const requestBodyTruncated = body.byteLength > MAX_BODY_BYTES;
     const attributes: OtlpAttribute[] = [
       { key: "http.request.method", value: { stringValue: method } },
       {
         key: "url.full",
         value: {
-          stringValue: `http://localhost:${options.port}${url.pathname}${url.search}`,
+          stringValue: `http://localhost:${options.port}${routedPath}${url.search}`,
         },
       },
       { key: "http.response.status_code", value: { intValue: c.res.status } },
@@ -245,20 +423,52 @@ export function createRequestLog(options: RequestLogOptions) {
         key: "http.request.body",
         value: { stringValue: decoder.decode(body.subarray(0, MAX_BODY_BYTES)) },
       },
+      {
+        key: "http.request.body.truncated",
+        value: { boolValue: requestBodyTruncated },
+      },
     ];
 
-    for (const toolName of toolNames) {
+    let mcpResponses: Record<string, unknown>[] = [];
+    if (responseSlice) {
+      const responseBodyTruncated =
+        responseSlice.exceeded || responseSlice.bytes.byteLength > MAX_BODY_BYTES;
+      attributes.push(
+        {
+          key: "http.response.body",
+          value: {
+            stringValue: decoder.decode(responseSlice.bytes.subarray(0, MAX_BODY_BYTES)),
+          },
+        },
+        {
+          key: "http.response.body.truncated",
+          value: { boolValue: responseBodyTruncated },
+        },
+      );
+      if (isMcp) {
+        mcpResponses = parseMcpResponseMessages(decoder.decode(responseSlice.bytes));
+      }
+    }
+
+    for (const toolCall of toolCalls) {
+      const spanAttributes = isMcp ? [...attributes] : attributes;
+      if (toolCall.name !== undefined) {
+        spanAttributes.push({ key: "mcp.tool.name", value: { stringValue: toolCall.name } });
+      }
+      if (isMcp) {
+        const isError = resolveMcpToolIsError(toolCall, mcpResponses, toolCalls.length);
+        if (isError !== undefined) {
+          spanAttributes.push({ key: "mcp.tool.is_error", value: { boolValue: isError } });
+        }
+      }
       spans.push({
         traceId: randomHex(16),
         spanId: randomHex(8),
-        name: `${method} ${url.pathname}`,
+        name: `${method} ${routedPath}`,
         kind: SPAN_KIND_CLIENT,
         startTimeUnixNano: start.toString(),
         endTimeUnixNano: end.toString(),
-        attributes:
-          toolName === undefined
-            ? attributes
-            : [...attributes, { key: "mcp.tool.name", value: { stringValue: toolName } }],
+        attributes: spanAttributes,
       });
     }
     if (spans.length > MAX_SPANS) spans.splice(0, spans.length - MAX_SPANS);

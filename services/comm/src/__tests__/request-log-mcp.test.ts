@@ -35,7 +35,10 @@ async function recordedSpans() {
   const trace = await (await app.request("/sim/trace")).json();
   return trace.resourceSpans[0].scopeSpans[0].spans as {
     name: string;
-    attributes: { key: string; value: { stringValue?: string; intValue?: number } }[];
+    attributes: {
+      key: string;
+      value: { stringValue?: string; intValue?: number; boolValue?: boolean };
+    }[];
   }[];
 }
 
@@ -78,7 +81,8 @@ describe("comm request log over the real MCP transport", () => {
     };
     const res = await mcp(call);
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain("queued");
+    const resText = await res.text();
+    expect(resText).toContain("queued");
 
     const rows = testSqlite.query("SELECT client_id, to_addr FROM messages").all();
     expect(rows).toContainEqual({ client_id: "CLI-023", to_addr: "marcus.johnson@example.com" });
@@ -92,7 +96,97 @@ describe("comm request log over the real MCP transport", () => {
       { key: "http.response.status_code", value: { intValue: 200 } },
       { key: "server.port", value: { intValue: 3004 } },
       { key: "http.request.body", value: { stringValue: JSON.stringify(call) } },
+      { key: "http.request.body.truncated", value: { boolValue: false } },
+      { key: "http.response.body", value: { stringValue: resText } },
+      { key: "http.response.body.truncated", value: { boolValue: false } },
       { key: "mcp.tool.name", value: { stringValue: "comm_send_message" } },
+      { key: "mcp.tool.is_error", value: { boolValue: false } },
+    ]);
+  });
+
+  test("marks MCP isError:true and schema errors (-32602) on HTTP 200, including JSON-RPC batches", async () => {
+    const beforeCount = (await recordedSpans()).length;
+    const findAttr = (
+      span: Awaited<ReturnType<typeof recordedSpans>>[number],
+      key: string,
+    ) => span.attributes.find((a) => a.key === key)?.value;
+
+    // 1. Business validation error (email missing subject) -> HTTP 200 + isError: true
+    const missingSubject = await mcp({
+      jsonrpc: "2.0",
+      id: 10,
+      method: "tools/call",
+      params: {
+        name: "comm_send_message",
+        arguments: {
+          client_id: "CLI-023",
+          to: "marcus.johnson@example.com",
+          channel: "email",
+          body: "Missing subject",
+        },
+      },
+    });
+    expect(missingSubject.status).toBe(200);
+    expect(await missingSubject.text()).toContain("subject is required");
+
+    // 2. Zod schema error (invalid channel) -> HTTP 200 + JSON-RPC error / isError: true
+    const badSchema = await mcp({
+      jsonrpc: "2.0",
+      id: 11,
+      method: "tools/call",
+      params: {
+        name: "comm_send_message",
+        arguments: {
+          to: "marcus.johnson@example.com",
+          channel: "pigeon",
+          body: "Invalid channel",
+        },
+      },
+    });
+    expect(badSchema.status).toBe(200);
+    await badSchema.text();
+
+    // 3. JSON-RPC batch with 1 failing call and 1 succeeding call
+    const batch = await mcp([
+      {
+        jsonrpc: "2.0",
+        id: 21,
+        method: "tools/call",
+        params: {
+          name: "comm_send_message",
+          arguments: {
+            to: "marcus.johnson@example.com",
+            channel: "email",
+            body: "Batch missing subject",
+          },
+        },
+      },
+      {
+        jsonrpc: "2.0",
+        id: 22,
+        method: "tools/call",
+        params: {
+          name: "comm_send_message",
+          arguments: {
+            client_id: "CLI-023",
+            to: "marcus.johnson@example.com",
+            channel: "email",
+            subject: "Batch OK",
+            body: "Batch valid body",
+          },
+        },
+      },
+    ]);
+    expect(batch.status).toBe(200);
+    await batch.text();
+
+    const added = (await recordedSpans()).slice(beforeCount);
+    expect(added).toHaveLength(4);
+    expect(added.map((s) => findAttr(s, "mcp.tool.is_error")?.boolValue)).toEqual([
+      true,
+      true,
+      true,
+      false,
     ]);
   });
 });

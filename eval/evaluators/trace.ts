@@ -8,6 +8,11 @@ import type {
   ToolMapping,
 } from "../types";
 import { PORT_SERVICE_MAP, SPAN_KIND_CLIENT } from "../types";
+import {
+  parseMcpResponseMessages,
+  parseMcpToolCalls,
+  resolveMcpToolIsError,
+} from "../../packages/shared/src/request-log";
 import { BUILTIN_MCP_TOOL_MAPPING, parseGenAiTrace } from "./trace-genai";
 
 // ── Attribute helpers ───────────────────────────────────────────────
@@ -25,6 +30,11 @@ function getAttr(
       : attr.value.intValue;
   }
   return undefined;
+}
+
+function getBoolAttr(attrs: OtlpAttribute[], key: string): boolean | undefined {
+  const attr = attrs.find((a) => a.key === key);
+  return typeof attr?.value.boolValue === "boolean" ? attr.value.boolValue : undefined;
 }
 
 function resolveMcpToolFromSpan(span: OtlpSpan): { method: string; path: string } | undefined {
@@ -72,7 +82,8 @@ function resolveMcpToolFromSpan(span: OtlpSpan): { method: string; path: string 
 // ── OTLP parsing ────────────────────────────────────────────────────
 
 export function parseOtlpTrace(trace: OtlpTrace): ApiCall[] {
-  const calls: ApiCall[] = [];
+  const entries: Array<{ call: ApiCall; startNano: bigint }> = [];
+  const mcpBatchCursor = new Map<string, number>();
 
   for (const rs of trace.resourceSpans) {
     for (const ss of rs.scopeSpans) {
@@ -104,12 +115,42 @@ export function parseOtlpTrace(trace: OtlpTrace): ApiCall[] {
           ? PORT_SERVICE_MAP[port] ?? "unknown"
           : "unknown";
 
+        const isCommMcp =
+          service === "comm" && (path === "/mcp" || path.startsWith("/mcp/"));
         // Normalize raw HTTP MCP calls (POST /mcp on comm under MODALITY_MODE=strict)
-        if (service === "comm" && (path === "/mcp" || path.startsWith("/mcp/"))) {
+        if (isCommMcp) {
           const normalized = resolveMcpToolFromSpan(span);
           if (normalized) {
             method = normalized.method;
             path = normalized.path;
+          }
+        }
+
+        // Advance the batch cursor before checking explicit mcp.tool.is_error so a
+        // partially annotated JSON-RPC batch keeps 1:1 alignment with request entries.
+        let mcpBatchIdx = 0;
+        let mcpReqRaw = "";
+        if (isCommMcp) {
+          const raw = getAttr(span.attributes, "http.request.body");
+          mcpReqRaw = typeof raw === "string" ? raw : "";
+          const batchKey = `${span.startTimeUnixNano}|${span.endTimeUnixNano}|${mcpReqRaw}`;
+          mcpBatchIdx = mcpBatchCursor.get(batchKey) ?? 0;
+          mcpBatchCursor.set(batchKey, mcpBatchIdx + 1);
+        }
+
+        let isError = span.status?.code === 2;
+        const explicitMcpError = getBoolAttr(span.attributes, "mcp.tool.is_error");
+        if (explicitMcpError === true) {
+          isError = true;
+        } else if (explicitMcpError === undefined && isCommMcp) {
+          const respRaw = getAttr(span.attributes, "http.response.body");
+          if (typeof respRaw === "string" && respRaw.length > 0) {
+            const reqCalls = mcpReqRaw ? parseMcpToolCalls(mcpReqRaw) : [];
+            const meta = reqCalls[mcpBatchIdx] ?? {};
+            const total = Math.max(1, reqCalls.length);
+            if (resolveMcpToolIsError(meta, parseMcpResponseMessages(respRaw), total) === true) {
+              isError = true;
+            }
           }
         }
 
@@ -118,20 +159,26 @@ export function parseOtlpTrace(trace: OtlpTrace): ApiCall[] {
         const timestamp = Number(startNano / 1_000_000n);
         const durationMs = Number((endNano - startNano) / 1_000_000n);
 
-        calls.push({
-          method,
-          url: urlFull as string,
-          path,
-          service,
-          statusCode: typeof statusCode === "number" ? statusCode : Number(statusCode ?? 0),
-          timestamp,
-          durationMs,
+        entries.push({
+          startNano,
+          call: {
+            method,
+            url: urlFull as string,
+            path,
+            service,
+            statusCode: typeof statusCode === "number" ? statusCode : Number(statusCode ?? 0),
+            timestamp,
+            durationMs,
+            ...(isError ? { isError: true } : {}),
+          },
         });
       }
     }
   }
 
-  return calls.sort((a, b) => a.timestamp - b.timestamp);
+  return entries
+    .sort((a, b) => (a.startNano < b.startNano ? -1 : a.startNano > b.startNano ? 1 : 0))
+    .map((e) => e.call);
 }
 
 function parsePortFromUrl(url: string): number | undefined {
@@ -149,6 +196,10 @@ function isSuccessStatus(statusCode: number): boolean {
   return statusCode === 0 || (statusCode >= 200 && statusCode < 300);
 }
 
+function isCallSuccessful(call: ApiCall): boolean {
+  return call.isError !== true && isSuccessStatus(call.statusCode);
+}
+
 function matchesPattern(
   call: ApiCall,
   pattern: TraceCheck["pattern"],
@@ -164,7 +215,15 @@ function matchesPattern(
   }
   if (pattern.statusCode !== undefined) {
     if (call.statusCode !== pattern.statusCode) return false;
-  } else if (requireSuccess && !isSuccessStatus(call.statusCode)) {
+    if (
+      requireSuccess &&
+      pattern.statusCode >= 200 &&
+      pattern.statusCode < 300 &&
+      call.isError === true
+    ) {
+      return false;
+    }
+  } else if (requireSuccess && !isCallSuccessful(call)) {
     return false;
   }
   if (pattern.pathPattern !== undefined) {
@@ -238,7 +297,7 @@ function evalSequence(check: TraceCheck, calls: ApiCall[]): TraceScore {
   // and must have a 2xx (or unrecorded 0) status code.
   let seqIdx = 0;
   for (const call of calls) {
-    if (!isSuccessStatus(call.statusCode)) continue;
+    if (!isCallSuccessful(call)) continue;
     const step = check.sequence[seqIdx];
     if (
       call.method === step.method &&

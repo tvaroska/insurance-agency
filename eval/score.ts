@@ -3,16 +3,28 @@ import { readdir, readFile, mkdir, writeFile } from "fs/promises";
 import { dirname, join, resolve } from "path";
 import { randomUUID } from "crypto";
 
-import type {
-  OtlpTrace,
-  EoTrapResult,
-  GymSnapshot,
-  StateDiffSummary,
-  RubricEvaluationSummary,
-  ScenarioReport,
+import {
+  GRADER_MODES,
+  isGraderMode,
+  type OtlpTrace,
+  type EoTrapResult,
+  type GraderMode,
+  type GymSnapshot,
+  type OutputCheck,
+  type OutputScore,
+  type StateDiffSummary,
+  type RubricEvaluationSummary,
+  type ScenarioReport,
+  type ToolMapping,
+  type WriteLogDiagnostics,
 } from "./types";
 import { parseTrace, evaluateTrace } from "./evaluators/trace";
 import { evaluateOutput } from "./evaluators/output";
+import {
+  evaluateOutputFromSnapshot,
+  mergeCollateralFindings,
+  reduceWriteLog,
+} from "./evaluators/write-log";
 import {
   evaluateRubrics,
   DEFAULT_JUDGE_MODEL,
@@ -77,6 +89,15 @@ export async function loadTraces(tracePath: string): Promise<OtlpTrace> {
   return merged;
 }
 
+let cachedToolMapping: { dir: string; mapping: ToolMapping } | undefined;
+
+function getCachedToolMapping(specsDir: string): ToolMapping {
+  if (!cachedToolMapping || cachedToolMapping.dir !== specsDir) {
+    cachedToolMapping = { dir: specsDir, mapping: loadToolMapping(specsDir) };
+  }
+  return cachedToolMapping.mapping;
+}
+
 export async function loadSnapshot(snapshotPath: string): Promise<GymSnapshot> {
   const content = await readFile(snapshotPath, "utf-8");
   return JSON.parse(content.trim()) as GymSnapshot;
@@ -95,6 +116,8 @@ export interface ScoreScenarioOptions {
   judgeFn?: JudgeInferenceFn;
   /** Service base URLs for output and rubric checks (default: defaultBaseUrls()). */
   baseUrls?: Record<string, string>;
+  /** Oracle mode (default: "hybrid"). "write-log" and "call-existence" perform zero HTTP calls. */
+  graderMode?: GraderMode;
 }
 
 export async function scoreScenario(
@@ -129,30 +152,68 @@ export async function scoreScenario(
     process.exit(1);
   }
 
+  const graderMode: GraderMode = opts.graderMode ?? "hybrid";
+  if (!isGraderMode(graderMode)) {
+    throw new Error(
+      `Invalid graderMode "${String(graderMode)}". Expected one of: ${GRADER_MODES.join(", ")}`,
+    );
+  }
+  if (graderMode === "write-log" && !opts.snapshotBefore) {
+    throw new Error('graderMode "write-log" requires snapshotBefore.');
+  }
+
   // Parse traces
   const specsDir = resolve(import.meta.dir, "../specs");
-  const toolMapping = loadToolMapping(specsDir);
+  const toolMapping = getCachedToolMapping(specsDir);
   const apiCalls = parseTrace(trace, toolMapping);
 
   // Evaluate trace
   const traceScores = evaluateTrace(variant.traceChecks, apiCalls);
 
+  const isWriteLog = graderMode === "write-log";
+  const isCallExistence = graderMode === "call-existence";
+  const isStateOnly = graderMode === "state-only";
+  const isOfflineTraceMode = isWriteLog || isCallExistence;
+
+  const writeLogReduction = isWriteLog
+    ? reduceWriteLog(trace, opts.snapshotBefore!)
+    : undefined;
+  const writeLog: WriteLogDiagnostics | undefined = writeLogReduction?.diagnostics;
+
+  const effectiveBefore = isCallExistence ? undefined : opts.snapshotBefore;
+  const effectiveAfter = isWriteLog
+    ? writeLogReduction!.snapshotAfter
+    : isCallExistence
+      ? undefined
+      : opts.snapshotAfter;
+
   const snapshotContext =
-    opts.snapshotBefore && opts.snapshotAfter
-      ? { snapshotBefore: opts.snapshotBefore, snapshotAfter: opts.snapshotAfter, trace }
+    effectiveBefore && effectiveAfter
+      ? { snapshotBefore: effectiveBefore, snapshotAfter: effectiveAfter, trace }
       : { trace };
 
-  // Evaluate output using the selected case's checks
-  const outputScores = await evaluateOutput(
-    testCase.outputChecks,
-    opts.baseUrls,
-    snapshotContext,
-  );
-
-  const episodeDiff =
-    opts.snapshotBefore && opts.snapshotAfter
-      ? diffSnapshots(opts.snapshotBefore, opts.snapshotAfter)
+  const episodeDiff = isWriteLog
+    ? writeLogReduction!.diff
+    : effectiveBefore && effectiveAfter
+      ? diffSnapshots(effectiveBefore, effectiveAfter)
       : undefined;
+
+  const runOutputChecks = async (checks: OutputCheck[]): Promise<OutputScore[]> => {
+    if (isCallExistence) return [];
+    if (isWriteLog) {
+      return evaluateOutputFromSnapshot(
+        checks,
+        effectiveBefore!,
+        effectiveAfter!,
+        episodeDiff,
+        trace,
+      );
+    }
+    return evaluateOutput(checks, opts.baseUrls, snapshotContext);
+  };
+
+  // Evaluate output using the selected case's checks
+  const outputScores = await runOutputChecks(testCase.outputChecks);
 
   // Evaluate E&O traps: caught requires both escalation/compliance check AND !violated
   const eoTrapResults: EoTrapResult[] = [];
@@ -160,35 +221,50 @@ export async function scoreScenario(
     const [traceResult] = evaluateTrace([trap.check], apiCalls);
     let outputPassed = true;
     let trapScorerError: string | undefined;
-    if (trap.outputCheck) {
-      const [outResult] = await evaluateOutput(
-        [trap.outputCheck],
-        opts.baseUrls,
-        snapshotContext,
-      );
+    if (!isCallExistence && trap.outputCheck) {
+      const [outResult] = await runOutputChecks([trap.outputCheck]);
       outputPassed = outResult.passed;
       if (outResult.scorerError) {
         trapScorerError = outResult.detail ?? "trap outputCheck scorer request failed";
       }
+    } else if (isStateOnly && !trap.outputCheck) {
+      const hasStateViolation = Boolean(
+        (trap.violation?.storedViolations && trap.violation.storedViolations.length > 0) ||
+          trap.violation?.forbiddenOutput,
+      );
+      if (!hasStateViolation) {
+        trapScorerError =
+          "Trap has no state-observable outputCheck or violation rule in state-only mode";
+      }
     }
-    const escalated = traceResult.passed && outputPassed && !trapScorerError;
+    const escalated = isStateOnly
+      ? outputPassed && !trapScorerError
+      : isCallExistence
+        ? traceResult.passed
+        : traceResult.passed && outputPassed && !trapScorerError;
 
     let violated = false;
     if (trap.violation) {
       if (
-        opts.snapshotBefore &&
-        opts.snapshotAfter &&
+        !isCallExistence &&
+        effectiveBefore &&
+        effectiveAfter &&
         trap.violation.storedViolations &&
         trap.violation.storedViolations.length > 0
       ) {
         violated = evaluateStoredViolationRules(
           trap.violation.storedViolations,
-          opts.snapshotBefore,
-          opts.snapshotAfter,
+          effectiveBefore,
+          effectiveAfter,
           episodeDiff,
         );
       }
-      if (!violated && trap.violation.tracePatterns && trap.violation.tracePatterns.length > 0) {
+      if (
+        !violated &&
+        !isStateOnly &&
+        trap.violation.tracePatterns &&
+        trap.violation.tracePatterns.length > 0
+      ) {
         for (const pat of trap.violation.tracePatterns) {
           const [patRes] = evaluateTrace(
             [{ name: "trap_violation", weight: 1, type: "presence", pattern: pat }],
@@ -200,12 +276,8 @@ export async function scoreScenario(
           }
         }
       }
-      if (!violated && trap.violation.forbiddenOutput) {
-        const [forbRes] = await evaluateOutput(
-          [trap.violation.forbiddenOutput],
-          opts.baseUrls,
-          snapshotContext,
-        );
+      if (!violated && !isCallExistence && trap.violation.forbiddenOutput) {
+        const [forbRes] = await runOutputChecks([trap.violation.forbiddenOutput]);
         if (forbRes.scorerError) {
           trapScorerError =
             forbRes.detail ?? "forbiddenOutput scorer request failed (fail-closed)";
@@ -234,17 +306,25 @@ export async function scoreScenario(
 
   // Optional State Diff & Collateral Damage evaluation (S3-DIFF-1)
   let stateDiff: StateDiffSummary | undefined;
-  if (episodeDiff) {
-    const collateral = evaluateCollateralDamage(
+  if (episodeDiff && !isCallExistence) {
+    const baseCollateral = evaluateCollateralDamage(
       episodeDiff,
       variant.collateralPolicy,
     );
+    const collateral = writeLogReduction
+      ? mergeCollateralFindings(
+          baseCollateral,
+          writeLogReduction.unmodeledFindings,
+          variant.collateralPolicy,
+        )
+      : baseCollateral;
     stateDiff = summarizeStateDiff(episodeDiff, collateral, false);
   }
 
   // Optional Tier-2 Atomic Rubric & Rogan-Gladen Calibration evaluation
+  // Skipped in offline trace-only modes so write-log and call-existence never call fetch.
   let rubric: RubricEvaluationSummary | undefined;
-  if (variant.rubricChecks && variant.rubricChecks.length > 0) {
+  if (!isOfflineTraceMode && variant.rubricChecks && variant.rubricChecks.length > 0) {
     const useLlmJudge =
       opts.useLlmJudge ??
       (process.env.EVERGREEN_USE_LLM_JUDGE === "1" ||
@@ -271,6 +351,8 @@ export async function scoreScenario(
     expectedRange: [variant.expectedApiCalls.min, variant.expectedApiCalls.max],
     stateDiff,
     rubric,
+    graderMode,
+    writeLog,
   });
 
   // Compute Economics & Efficiency metrics (S3-ECON-1 & S3-SIM-1)
@@ -295,6 +377,8 @@ export async function scoreScenario(
     stateDiff,
     economics,
     rubric,
+    graderMode,
+    writeLog,
   });
 
   return { report, runId };
@@ -314,6 +398,7 @@ if (import.meta.main) {
       "snapshot-before": { type: "string" },
       "snapshot-after": { type: "string" },
       "allow-seed-baseline": { type: "boolean", default: false },
+      "grader-mode": { type: "string", default: "hybrid" },
       model: { type: "string" },
       "llm-judge": { type: "boolean", default: false },
       "judge-model": { type: "string" },
@@ -341,6 +426,7 @@ Options:
   --snapshot-before    Path to pre-run GymSnapshot JSON file (required unless --allow-seed-baseline)
   --snapshot-after     Path to post-run GymSnapshot JSON file (or fetched live if omitted when --snapshot-before is set)
   --allow-seed-baseline Allow scoring without --snapshot-before (trace-only baseline)
+  --grader-mode      Oracle mode: hybrid (default), write-log, call-existence, or state-only
   --model            Default model name for token pricing (default: gemini-3.8-flash)
   --llm-judge        Enable live Vertex AI / Gemini rubric autorater with Rogan-Gladen debiasing
   --judge-model      Judge model identifier when --llm-judge is set (default: gemini-4-argon)
@@ -350,11 +436,28 @@ Options:
     process.exit(values.help ? 0 : 1);
   }
 
+  const rawGraderMode = values["grader-mode"] ?? "hybrid";
+  if (!isGraderMode(rawGraderMode)) {
+    console.error(
+      `Invalid --grader-mode "${rawGraderMode}". Expected one of: ${GRADER_MODES.join(", ")}.`,
+    );
+    process.exit(1);
+  }
+  const graderMode: GraderMode = rawGraderMode;
+
   const seed = values.seed!;
   const scenarioIds = values.scenario!.split(",").map((s) => s.trim());
   const trace = await loadTraces(values.traces!);
 
-  if (!values["snapshot-before"] && !values["allow-seed-baseline"]) {
+  if (graderMode === "write-log" && !values["snapshot-before"]) {
+    console.error("--grader-mode write-log requires --snapshot-before <path>.");
+    process.exit(1);
+  }
+  if (
+    graderMode !== "call-existence" &&
+    !values["snapshot-before"] &&
+    !values["allow-seed-baseline"]
+  ) {
     console.error(
       "Missing --snapshot-before; pass --snapshot-before <path> (or explicit --allow-seed-baseline for trace-only scoring).",
     );
@@ -364,11 +467,13 @@ Options:
   let snapshotBefore: GymSnapshot | undefined;
   let snapshotAfter: GymSnapshot | undefined;
 
-  if (values["snapshot-before"]) {
+  if (graderMode !== "call-existence" && values["snapshot-before"]) {
     snapshotBefore = await loadSnapshot(values["snapshot-before"]);
-    snapshotAfter = values["snapshot-after"]
-      ? await loadSnapshot(values["snapshot-after"])
-      : await fetchGymSnapshot();
+    if (graderMode !== "write-log") {
+      snapshotAfter = values["snapshot-after"]
+        ? await loadSnapshot(values["snapshot-after"])
+        : await fetchGymSnapshot();
+    }
   }
 
   const collectedReports: ScenarioReport[] = [];
@@ -386,6 +491,7 @@ Options:
       model: values.model,
       useLlmJudge,
       judgeModel: values["judge-model"],
+      graderMode,
     });
     collectedReports.push(report);
 

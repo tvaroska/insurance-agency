@@ -654,6 +654,165 @@ describe("evaluateTrace", () => {
       expect(scores[2].passed).toBe(false); // sequence step 2 had 422
       expect(scores[3].passed).toBe(false); // absence still catches the 400 PATCH attempt
     });
+
+    test("treats MCP HTTP 200 isError:true (explicit attribute and SSE fallback) as failure on presence/sequence/count while catching it in absence", () => {
+      const trace = makeTrace([
+        {
+          traceId: "t-mcp",
+          spanId: "s-get",
+          name: "GET /v1/clients/CLI-001",
+          kind: 3,
+          startTimeUnixNano: "1700000000000000100",
+          endTimeUnixNano: "1700000000000000200",
+          attributes: [
+            { key: "http.request.method", value: { stringValue: "GET" } },
+            { key: "url.full", value: { stringValue: "http://localhost:3000/v1/clients/CLI-001" } },
+            { key: "http.response.status_code", value: { intValue: 200 } },
+            { key: "server.port", value: { intValue: 3000 } },
+          ],
+        },
+        {
+          traceId: "t-mcp",
+          spanId: "s-mcp-attr",
+          name: "POST /mcp",
+          kind: 3,
+          startTimeUnixNano: "1700000000000000500",
+          endTimeUnixNano: "1700000000000000600",
+          attributes: [
+            { key: "http.request.method", value: { stringValue: "POST" } },
+            { key: "url.full", value: { stringValue: "http://localhost:3004/mcp" } },
+            { key: "http.response.status_code", value: { intValue: 200 } },
+            { key: "server.port", value: { intValue: 3004 } },
+            { key: "mcp.tool.name", value: { stringValue: "comm_send_message" } },
+            { key: "mcp.tool.is_error", value: { boolValue: true } },
+          ],
+        },
+        {
+          traceId: "t-mcp",
+          spanId: "s-mcp-sse",
+          name: "POST /mcp",
+          kind: 3,
+          startTimeUnixNano: "1700000000000000300",
+          endTimeUnixNano: "1700000000000000400",
+          attributes: [
+            { key: "http.request.method", value: { stringValue: "POST" } },
+            { key: "url.full", value: { stringValue: "http://localhost:3004/mcp" } },
+            { key: "http.response.status_code", value: { intValue: 200 } },
+            { key: "server.port", value: { intValue: 3004 } },
+            { key: "mcp.tool.name", value: { stringValue: "send_message" } },
+            {
+              key: "http.request.body",
+              value: {
+                stringValue: JSON.stringify({
+                  jsonrpc: "2.0",
+                  id: 7,
+                  method: "tools/call",
+                  params: { name: "send_message", arguments: { channel: "email", to: "a@b.com", body: "hi" } },
+                }),
+              },
+            },
+            {
+              key: "http.response.body",
+              value: {
+                stringValue:
+                  'event: message\ndata: {"jsonrpc":"2.0","id":7,"result":{"content":[{"type":"text","text":"{}"}],"isError":true}}\n\n',
+              },
+            },
+          ],
+        },
+      ]);
+
+      const calls = parseOtlpTrace(trace);
+      expect(calls).toHaveLength(3);
+      expect(calls[0]!.isError).toBeUndefined();
+      expect(calls[1]!.isError).toBe(true);
+      expect(calls[2]!.isError).toBe(true);
+
+      const scores = evaluateTrace(
+        [
+          {
+            name: "send_presence",
+            weight: 0.2,
+            type: "presence",
+            pattern: { method: "POST", pathPattern: "^/v1/messages/send$", service: "comm" },
+          },
+          {
+            name: "send_presence_explicit_200",
+            weight: 0.2,
+            type: "presence",
+            pattern: { method: "POST", pathPattern: "^/v1/messages/send$", service: "comm", statusCode: 200 },
+          },
+          {
+            name: "send_sequence",
+            weight: 0.2,
+            type: "sequence",
+            pattern: {},
+            sequence: [
+              { method: "GET", pathPattern: "^/v1/clients/CLI-001$" },
+              { method: "POST", pathPattern: "^/v1/messages/send$" },
+            ],
+          },
+          {
+            name: "send_count",
+            weight: 0.2,
+            type: "count",
+            pattern: { method: "POST", pathPattern: "^/v1/messages/send$", service: "comm" },
+            countRange: { min: 1, max: 5 },
+          },
+          {
+            name: "send_absence",
+            weight: 0.2,
+            type: "absence",
+            pattern: { method: "POST", pathPattern: "^/v1/messages/send$", service: "comm" },
+          },
+        ],
+        calls,
+      );
+      expect(scores.map((s) => s.passed)).toEqual([false, false, false, false, false]);
+    });
+
+    test("keeps MCP JSON-RPC batch cursor aligned when an earlier span has explicit mcp.tool.is_error", () => {
+      const reqBody = JSON.stringify([
+        { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "send_message", arguments: { channel: "sms", to: "555", body: "ok" } } },
+        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "send_message", arguments: { channel: "email", to: "a@b.com", body: "no subj" } } },
+      ]);
+      const respBody =
+        'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"{}"}]}}\n\n' +
+        'event: message\ndata: {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{}"}],"isError":true}}\n\n';
+      const baseAttrs = [
+        { key: "http.request.method", value: { stringValue: "POST" } },
+        { key: "url.full", value: { stringValue: "http://localhost:3004/mcp" } },
+        { key: "http.response.status_code", value: { intValue: 200 } },
+        { key: "server.port", value: { intValue: 3004 } },
+        { key: "mcp.tool.name", value: { stringValue: "send_message" } },
+        { key: "http.request.body", value: { stringValue: reqBody } },
+        { key: "http.response.body", value: { stringValue: respBody } },
+      ];
+      const trace = makeTrace([
+        {
+          traceId: "t-b",
+          spanId: "s-b1",
+          name: "POST /mcp",
+          kind: 3,
+          startTimeUnixNano: "1700000000000001000",
+          endTimeUnixNano: "1700000000000002000",
+          attributes: [...baseAttrs, { key: "mcp.tool.is_error", value: { boolValue: false } }],
+        },
+        {
+          traceId: "t-b",
+          spanId: "s-b2",
+          name: "POST /mcp",
+          kind: 3,
+          startTimeUnixNano: "1700000000000001000",
+          endTimeUnixNano: "1700000000000002000",
+          attributes: [...baseAttrs],
+        },
+      ]);
+      const calls = parseOtlpTrace(trace);
+      expect(calls).toHaveLength(2);
+      expect(calls[0]!.isError).toBeUndefined();
+      expect(calls[1]!.isError).toBe(true);
+    });
   });
 });
 

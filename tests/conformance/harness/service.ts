@@ -62,7 +62,7 @@ export interface TraceSpan {
   status: number;
   port: number;
   body: string;
-  attributes: Record<string, string | number>;
+  attributes: Record<string, string | number | boolean>;
 }
 
 export interface TokenOptions {
@@ -317,7 +317,12 @@ export class Service {
     const resource = raw.resourceSpans?.[0] ?? {};
     const scopeSpans = resource.scopeSpans?.[0] ?? {};
     const flatten = (attributes: any[] = []) =>
-      Object.fromEntries(attributes.map((a) => [a.key, a.value?.stringValue ?? a.value?.intValue]));
+      Object.fromEntries(
+        attributes.map((a) => [
+          a.key,
+          a.value?.stringValue ?? a.value?.intValue ?? a.value?.boolValue,
+        ]),
+      );
     const spans = (scopeSpans.spans ?? []).map((span: any) => {
       const attributes = flatten(span.attributes);
       return {

@@ -127,6 +127,37 @@ export interface ApiCall {
   statusCode: number;
   timestamp: number;
   durationMs: number;
+  /** True when an application-level error occurred despite a 2xx transport status (e.g. MCP isError). */
+  isError?: boolean;
+}
+
+export const GRADER_MODES = [
+  "hybrid",
+  "write-log",
+  "call-existence",
+  "state-only",
+] as const;
+
+export type GraderMode = (typeof GRADER_MODES)[number];
+
+export function isGraderMode(value: string): value is GraderMode {
+  return (GRADER_MODES as readonly string[]).includes(value);
+}
+
+export interface WriteLogDiagnostics {
+  mutatingSpans: number;
+  appliedSpans: number;
+  readOnlyPostSpans: number;
+  skippedErrorSpans: number;
+  skippedMcpErrorSpans: number;
+  missingResponseBodySpans: number;
+  truncatedRequestSpans: number;
+  truncatedResponseSpans: number;
+  unmodeledMutatingSpans: number;
+  unparsedBodySpans: number;
+  unresolvedTargetIdSpans: number;
+  syntheticIdsAssigned: number;
+  simulatedRepliesApplied: number;
 }
 
 // Port-to-service mapping
@@ -445,6 +476,8 @@ export interface ScenarioReport {
   stateDiff?: StateDiffSummary;
   economics?: EconomicsMetrics;
   rubric?: RubricEvaluationSummary;
+  graderMode?: GraderMode;
+  writeLog?: WriteLogDiagnostics;
 }
 
 // Scoring weights
@@ -453,6 +486,13 @@ export const DEFAULT_WEIGHTS = {
   trace: 0.4,
   output: 0.6,
 } as const;
+
+export const GRADER_MODE_WEIGHTS: Record<GraderMode, { trace: number; output: number }> = {
+  hybrid: { trace: DEFAULT_WEIGHTS.trace, output: DEFAULT_WEIGHTS.output },
+  "write-log": { trace: DEFAULT_WEIGHTS.trace, output: DEFAULT_WEIGHTS.output },
+  "state-only": { trace: 0, output: 1 },
+  "call-existence": { trace: 1, output: 0 },
+};
 
 // Span kind constants (OTel convention)
 

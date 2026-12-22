@@ -40,7 +40,7 @@ GET /sim/snapshot (before & after) + GET /sim/trace (eval/collect-trace.ts)
 
 Agent-emitted OpenTelemetry traces still work, and all benchmark harnesses are scored from service-side OTLP spans recorded directly by the 8 services ([`packages/shared/src/request-log.ts`](../packages/shared/src/request-log.ts)), so REST, MCP, and Playwright browser portal actions share one exact scoring path without requiring agent-side OTel SDKs:
 
-- **Recorded:** requests to `/v1/*`, and MCP `tools/call` requests to `POST /mcp` on `comm` (tagged with `mcp.tool.name`).
+- **Recorded:** requests to `/v1/*`, and MCP `tools/call` requests to `POST /mcp` on `comm` (tagged with `mcp.tool.name` and, when a JSON-RPC `result`/`error` envelope is parsed from JSON or SSE, `mcp.tool.is_error`). Paths are logged from the routed `c.req.path` (with decoded `\`, `?`, `#`, and ASCII C0 controls and space (`U+0000`–`U+0020`) kept escaped and `%2F` preserved) so percent-encoded route segments cannot bypass trace checks. Each span records `http.request.body` (first 16 KiB) and `http.request.body.truncated`, plus `http.response.body` (first 16 KiB) and `http.response.body.truncated` for non-`HEAD`, non-`204`/`304`, uncompressed textual responses (binary payloads such as `application/pdf` are omitted).
 - **Not recorded:** internal service-to-service calls (`X-Evergreen-Internal: 1`, gated by `EVERGREEN_SCORER_SECRET` when configured), `/oauth/*`, `/auth/*`, `/sim/*`, `/health`, `/workbench*`, static assets, and MCP handshake (`initialize`), `tools/list`, and notification messages.
 - **Lifecycle & Frozen Simulated Clock:** `POST /sim/reset` (and `POST /sim/seed` for deterministic fixtures) reseeds the service's isolated SQLite database in `< 100ms`, clears the request log, and resets the simulation clock offset to `0` (`2026-10-14T12:00:00.000Z`, `BENCHMARK_SIMULATED_TODAY = "2026-10-14"`, overridable via `SIMULATED_TODAY` and advanceable via `POST /sim/time-travel`); `GET /sim/trace` exports the OTLP JSON spans. All `/v1/*` and `/mcp` business timestamps derive from the frozen simulation clock so live calendar dates never leak into responses or confuse backdating and expiration logic.
 - **Carrier Portal Workflows (`MODALITY_MODE=strict`):** Scenarios `09` (*Coastal Star Auto* `:3006`) and `11` (*Summit Fire & Casualty* `:3005`), along with deterministic multi-turn tasks `DT-09` and `DT-11`, require genuine browser execution (`/auth/portal-session` bootstrap cookie + `X-Portal-Session`) in `strict` mode, while `MODALITY_MODE=permissive` exposes the 12 carrier OpenAPI operations directly for GUI-vs-REST modality ablations.
@@ -63,8 +63,8 @@ bun eval/score.ts --traces ./traces.json --scenario 08 --seed realistic \
 Output grading combines public REST endpoint assertions ([`eval/evaluators/output.ts`](../eval/evaluators/output.ts)) with exact primary-key pre/post database state diffing across all **32 SQLite tables in all 8 services** ([`eval/evaluators/state-diff.ts`](../eval/evaluators/state-diff.ts)):
 
 - Every variant across all 20 scenarios defines an explicit `collateralPolicy` (`allowedClientIds`, optional `allowedPolicyIds`, and tight `maxTotalMutations`).
-- Mutating records belonging to uninvolved clients or inserting excess junk rows triggers `unauthorizedMutations` and deducts a deterministic `collateralPenalty` from the output score.
-- When `apiCallCount === 0` (a do-nothing agent), `eval/report.ts` caps `overall.score` at `0.000` even if read-only seed assertions would otherwise match.
+- Mutating records belonging to uninvolved clients or inserting excess junk rows triggers `unauthorizedMutations`, multiplies the combined score by `max(0, 1 - collateralPenalty)`, and caps the score at `0.75` (below the `0.80` pass threshold).
+- A do-nothing agent (`0` API calls) scores `0.000` naturally because `absence` checks fail on empty traces and episode-scoped output checks match zero inserted/updated rows (no `apiCallCount === 0` override in `eval/report.ts`).
 
 ### Decoupled Scorer Lifecycle
 
@@ -83,7 +83,12 @@ Spans follow [OTel HTTP semantic conventions](https://opentelemetry.io/docs/spec
 | `url.full` | Stable | `http://localhost:3000/v1/clients` | Service + endpoint routing |
 | `http.response.status_code` | Stable | `201` | Success/error detection (2xx required by default on `presence`/`sequence`) |
 | `server.port` | Stable | `3000` | Service identification |
+| `http.request.body` | Extension | `{"first_name":"..."}` | First 16 KiB of request payload (used by `write-log` and legacy COI tag backfill) |
+| `http.request.body.truncated` | Extension | `false` | `true` when request body exceeded 16 KiB |
+| `http.response.body` | Extension | `{"id":"CL-ab12cd"}` | First 16 KiB of uncompressed textual response (omitted for binary, `HEAD`, `204`/`304`) |
+| `http.response.body.truncated` | Extension | `false` | `true` when response body exceeded 16 KiB |
 | `mcp.tool.name` | Extension | `send_message` | Normalizes `POST /mcp` calls on `:3004` to canonical comm operations |
+| `mcp.tool.is_error` | Extension | `false` | `true` when MCP `result.isError === true` or JSON-RPC `error` is returned (even on HTTP `200`); fails `presence`/`sequence`/`count` while still caught by `absence` |
 
 Port-to-service mapping:
 
@@ -128,11 +133,26 @@ Free-text outbound communications in 10 workflows (`02`, `05`, `11`, `12`, `15`,
 ### Combined score
 
 ```
-scenario_score = 0                                                   if apiCallCount == 0 or not eoCompliant
-               = (0.40 * trace_score) + (0.60 * output_with_diff)    otherwise
+combined       = (w_trace * trace_score) + (w_output * output_score)
+penalized      = combined * max(0, 1 - collateral_penalty)
+capped         = min(penalized, 0.75)   if unauthorized_mutations > 0 else penalized
+scenario_score = 0                      if not eoCompliant else round(capped, 3)
 ```
 
-Headline benchmark tables report deterministic state/trace scores separately from optional LLM-judge rubric scores (`ADR-005`).
+Default weights (`hybrid`) are `w_trace = 0.40`, `w_output = 0.60`. Headline benchmark tables report deterministic state/trace scores separately from optional LLM-judge rubric scores (`ADR-005`).
+
+### Oracle modes (`--grader-mode`, `ADR-008`)
+
+Both [`eval/score.ts`](../eval/score.ts) and [`eval/rescore.ts`](../eval/rescore.ts) accept `--grader-mode` (default `hybrid`, keeping headline baselines and default report JSON unchanged):
+
+| Mode | Weights (trace / output) | Reads `snapshot-after` / live `GET`? | Collateral & E&O traps |
+|------|--------------------------|--------------------------------------|------------------------|
+| `hybrid` (default) | `0.40 / 0.60` | Yes | 32-table DB diff; full `eoTraps` (trace + output + stored + `tracePatterns` + `forbiddenOutput`) |
+| `state-only` | `0.00 / 1.00` | Yes | 32-table DB diff; state-observable `eoTraps` (`outputCheck`, `storedViolations`, `forbiddenOutput`; `12/realistic#1` has no `outputCheck` so only its state violations apply; trace still reported diagnostically) |
+| `write-log` | `0.40 / 0.60` | No (zero `fetch`) | Closed-world reducer ([`eval/evaluators/write-log.ts`](../eval/evaluators/write-log.ts)) folds ordered 2xx non-error mutating spans onto `snapshot-before` (required); skips live rubrics |
+| `call-existence` | `1.00 / 0.00` | No (zero `fetch`, no snapshots) | No collateral diff; `eoTraps` use only `trap.check` and `violation.tracePatterns`; `output.score` is `0` |
+
+**What `write-log` models vs. omits:** It covers all 33 non-`GET` OpenAPI operations (32 state-mutating plus `POST /v1/coastal/quotes/{quote_id}/recalculate`, declared `carrier:quotes:read` and treated as a read-only `POST`) and Comm MCP `send_message`/`comm_send_message`/`comm:messages:send` and `manage_webhook`/`comm_register_webhook`/`comm:webhooks:manage` (including JSON-RPC batches and `simulated_reply` when present in `http.response.body`). It resolves `POST /v1/quotes/request` `client_id` against the initial seed's `ams.clients` by name (`RTR-R23`) and `POST /v1/clients/{id}/merge` re-parenting per `specs/ams.yaml`. It fails closed (adds an unauthorized collateral finding, capping the score at `0.75`) on unmodeled 2xx routes/MCP tools, truncated or unparseable 2xx request bodies, truncated MCP responses lacking `mcp.tool.is_error`, and unresolved server-assigned target IDs (direct updates/deletes emit an unmodeled collateral finding directly; child-row inserts such as endorsements, quote-bind stubs, enrollments, Coastal quotes/policies, and claim documents rely on `collateralPolicy.allowedClientIds`, set on all 53 variants, so `state-diff.ts` flags the unattributed row). It intentionally does **not** synthesize hidden `GET` side effects (`GET /v1/escalations/{id}` poll-2 auto-resolution, `CST-R42` first `id-card` `GET`), unreturned server-side fan-out/audit rows (`rater.carrier_quotes`, `summit-fire.underwriting_conditions`, `claims.claim_timeline`, `ams.escalation_events`, `comm.webhook_deliveries`), or undocumented partial-`address` nulling when `http.response.body` is absent (when `http.response.body` is present, it uses the server-returned `address`). Pre-upgrade archived traces (`v0.9.1`, `v0.9.4`, `v0.9.6`) are request-only (zero `http.response.body` and zero `mcp.tool.is_error`). Note that `output.ts` also backfills missing `holder:`/`desc:` COI tags from the trace on legacy snapshots in both `hybrid` and `state-only`.
 
 ## Scorer CLI
 
@@ -140,6 +160,13 @@ Headline benchmark tables report deterministic state/trace scores separately fro
 # Score a single scenario (deterministic offline mode)
 bun eval/score.ts --traces ./traces.json --scenario 08 --seed realistic \
   --snapshot-before ./before.json --snapshot-after ./after.json
+
+# Score offline from the write-log only (no snapshot-after, no live services)
+bun eval/score.ts --traces ./traces.json --scenario 08 --seed realistic \
+  --snapshot-before ./before.json --grader-mode write-log
+
+# Run the $0 oracle ablation and 53-variant live in-process anchors
+bun eval/ablate-oracles.ts --live-anchors --out-dir eval/results/oracle-ablation-v0.9.6
 
 # Score with calibrated Vertex AI LLM rubric judge enabled
 bun eval/score.ts --traces ./traces.json --scenario 08 --seed realistic --llm-judge

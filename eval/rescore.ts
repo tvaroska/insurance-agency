@@ -2,7 +2,14 @@ import { parseArgs } from "util";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import { dirname, isAbsolute, join, normalize, resolve } from "path";
 
-import type { EoTrapResult, GymSnapshot, ScenarioReport } from "./types";
+import {
+  GRADER_MODES,
+  isGraderMode,
+  type EoTrapResult,
+  type GraderMode,
+  type GymSnapshot,
+  type ScenarioReport,
+} from "./types";
 import { resolveBaseUrls } from "./collect-trace";
 import { scorerHeaders } from "./evaluators/output";
 import { loadSnapshot, loadTraces, scoreScenario } from "./score";
@@ -60,6 +67,7 @@ export interface RescoredTrialEntry {
 
 export interface RescoreReport {
   grader_version: string;
+  grader_mode?: GraderMode;
   pass_threshold: number;
   total_trials: number;
   pass_to_fail: number;
@@ -167,6 +175,7 @@ function assertSafeBundleRelativePath(fileName: string): string {
 export async function verifyBundleIntegrity(
   bundleDir: string,
   expectedSha256?: Record<string, string>,
+  opts: { requiredFiles?: readonly string[]; onlyRequired?: boolean } = {},
 ): Promise<void> {
   const expected = new Map<string, string>();
   const sumsPath = join(bundleDir, "sha256sums.txt");
@@ -202,13 +211,20 @@ export async function verifyBundleIntegrity(
 
   if (expected.size === 0) return;
 
-  for (const requiredFile of ["trace.json", "snapshot-before.json", "snapshot-after.json"]) {
+  const requiredFiles = opts.requiredFiles ?? [
+    "trace.json",
+    "snapshot-before.json",
+    "snapshot-after.json",
+  ];
+  for (const requiredFile of requiredFiles) {
     if (!expected.has(requiredFile)) {
       throw new Error(`Manifest checksum map for ${bundleDir} is missing '${requiredFile}'`);
     }
   }
 
+  const requiredSet = opts.onlyRequired ? new Set(requiredFiles) : null;
   for (const [fileName, expectedDigest] of expected.entries()) {
+    if (requiredSet && !requiredSet.has(fileName)) continue;
     const targetPath = join(bundleDir, fileName);
     if (!(await Bun.file(targetPath).exists())) {
       throw new Error(`Missing bundle file '${fileName}' expected by SHA-256 manifest in ${bundleDir}`);
@@ -268,8 +284,53 @@ export async function rescoreBundle(
     model?: string;
     baseUrls?: Record<string, string>;
     expectedSha256?: Record<string, string>;
+    graderMode?: GraderMode;
   },
 ): Promise<ScenarioReport> {
+  const graderMode: GraderMode = opts.graderMode ?? "hybrid";
+  if (!isGraderMode(graderMode)) {
+    throw new Error(
+      `Invalid graderMode "${String(graderMode)}". Expected one of: ${GRADER_MODES.join(", ")}`,
+    );
+  }
+
+  if (graderMode === "call-existence") {
+    await verifyBundleIntegrity(bundleDir, opts.expectedSha256, {
+      requiredFiles: ["trace.json"],
+      onlyRequired: true,
+    });
+    const trace = await loadTraces(join(bundleDir, "trace.json"));
+    const { report } = await scoreScenario(opts.scenarioId, trace, {
+      seed: opts.seed,
+      caseId: opts.caseId,
+      model: opts.model,
+      useLlmJudge: false,
+      graderMode,
+    });
+    return report;
+  }
+
+  if (graderMode === "write-log") {
+    await verifyBundleIntegrity(bundleDir, opts.expectedSha256, {
+      requiredFiles: ["trace.json", "snapshot-before.json"],
+      onlyRequired: true,
+    });
+    const [trace, snapshotBefore] = await Promise.all([
+      loadTraces(join(bundleDir, "trace.json")),
+      loadSnapshot(join(bundleDir, "snapshot-before.json")),
+    ]);
+    validateCompleteSnapshot(snapshotBefore, join(bundleDir, "snapshot-before.json"));
+    const { report } = await scoreScenario(opts.scenarioId, trace, {
+      seed: opts.seed,
+      caseId: opts.caseId,
+      snapshotBefore,
+      model: opts.model,
+      useLlmJudge: false,
+      graderMode,
+    });
+    return report;
+  }
+
   const baseUrls = opts.baseUrls ?? resolveBaseUrls();
   await verifyBundleIntegrity(bundleDir, opts.expectedSha256);
 
@@ -292,6 +353,7 @@ export async function rescoreBundle(
     model: opts.model,
     useLlmJudge: false,
     baseUrls,
+    graderMode,
   });
   return report;
 }
@@ -304,11 +366,13 @@ export async function rescoreTrials(
   trials: ReplayManifestTrial[],
   opts: {
     graderVersion?: string;
+    graderMode?: GraderMode;
     passThreshold?: number;
     baseUrls?: Record<string, string>;
     onProgress?: (index: number, total: number, entry: RescoredTrialEntry) => void;
   } = {},
 ): Promise<RescoreReport> {
+  const graderMode: GraderMode = opts.graderMode ?? "hybrid";
   const baseUrls = opts.baseUrls ?? resolveBaseUrls();
   const passThreshold = opts.passThreshold ?? 0.8;
   const graderVersion = opts.graderVersion ?? "v0.9.1";
@@ -339,6 +403,7 @@ export async function rescoreTrials(
       model: trial.model,
       baseUrls,
       expectedSha256: trial.sha256,
+      graderMode,
     });
 
     const newPassed =
@@ -390,6 +455,7 @@ export async function rescoreTrials(
 
   return {
     grader_version: graderVersion,
+    ...(graderMode !== "hybrid" ? { grader_mode: graderMode } : {}),
     pass_threshold: passThreshold,
     total_trials: results.length,
     pass_to_fail: passToFail,
@@ -421,6 +487,7 @@ if (import.meta.main) {
       limit: { type: "string" },
       shard: { type: "string" },
       "grader-version": { type: "string", default: "v0.9.1" },
+      "grader-mode": { type: "string", default: "hybrid" },
       help: { type: "boolean", default: false },
     },
     strict: true,
@@ -428,10 +495,19 @@ if (import.meta.main) {
 
   if (values.help || !values.manifest || values.manifest.length === 0 || !values.out) {
     console.log(
-      "Usage: bun eval/rescore.ts --manifest <path> [--manifest <path2>] --out <rescore.json> [--scenario 01,11] [--shard 1/4] [--limit N]",
+      "Usage: bun eval/rescore.ts --manifest <path> [--manifest <path2>] --out <rescore.json> [--grader-mode hybrid|write-log|call-existence|state-only] [--scenario 01,11] [--shard 1/4] [--limit N]",
     );
     process.exit(values.help ? 0 : 1);
   }
+
+  const rawGraderMode = values["grader-mode"] ?? "hybrid";
+  if (!isGraderMode(rawGraderMode)) {
+    console.error(
+      `Invalid --grader-mode "${rawGraderMode}". Expected one of: ${GRADER_MODES.join(", ")}.`,
+    );
+    process.exit(1);
+  }
+  const graderMode: GraderMode = rawGraderMode;
 
   let trials: ReplayManifestTrial[] = [];
   for (const manifestPath of values.manifest) {
@@ -456,12 +532,16 @@ if (import.meta.main) {
     trials = trials.slice(0, lim);
   }
 
+  const needsServices = graderMode === "hybrid" || graderMode === "state-only";
   const baseUrls = resolveBaseUrls();
-  await ensureServicesAvailable(baseUrls);
+  if (needsServices) {
+    await ensureServicesAvailable(baseUrls);
+  }
   const startedAt = Date.now();
   try {
     const report = await rescoreTrials(trials, {
       graderVersion: values["grader-version"],
+      graderMode,
       baseUrls,
       onProgress: (done, total, entry) => {
         if (done === total || done % 25 === 0 || entry.flipped !== "unchanged") {
@@ -483,6 +563,8 @@ if (import.meta.main) {
         `(pass_to_fail=${report.pass_to_fail}, fail_to_pass=${report.fail_to_pass}, unchanged=${report.unchanged})`,
     );
   } finally {
-    teardownInProcessServices();
+    if (needsServices) {
+      teardownInProcessServices();
+    }
   }
 }
