@@ -13,6 +13,7 @@ import {
   type AuthVariables,
 } from "@evergreen/shared";
 import { prisma } from "./prisma";
+import { clearPinnedPolicyStates } from "./policy-state-pin";
 import { seedDatabase } from "./seed";
 
 type AppVariables = CorrelationVariables & AuthVariables;
@@ -66,6 +67,7 @@ app.route(
     },
     onReset: async (seedMode) => {
       resetWorkbenchState();
+      clearPinnedPolicyStates();
       await seedDatabase(seedMode);
     },
   }),

@@ -359,4 +359,28 @@ describe("oauthTokenEndpoint", () => {
     const body = await res.json();
     expect(body.sub).toBe("agent-full");
   });
+
+  test("returns 400 (never 500) for JSON null body or non-string scope (A-27)", async () => {
+    const app = createOAuthApp();
+    const nullBodyRes = await app.request("/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "null",
+    });
+    expect(nullBodyRes.status).toBe(400);
+    expect((await nullBodyRes.json()).error).toBe("invalid_request");
+
+    const arrayScopeRes = await app.request("/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        grant_type: "client_credentials",
+        client_id: "agent-full",
+        client_secret: "dev-secret",
+        scope: ["ams:clients:read"],
+      }),
+    });
+    expect(arrayScopeRes.status).toBe(400);
+    expect((await arrayScopeRes.json()).error).toBe("invalid_scope");
+  });
 });

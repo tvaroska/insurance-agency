@@ -1,6 +1,7 @@
 import type { GymSnapshot, OtlpTrace, OutputCheck, OutputScore, StateDiffResult } from "../types";
 import { PORT_SERVICE_MAP } from "../types";
 import { diffSnapshots, PRIMARY_KEY_CANDIDATES } from "./state-diff";
+import { isRecipientAllowed } from "./recipient";
 
 // ── Auth & Scorer Headers ───────────────────────────────────────────
 
@@ -24,17 +25,18 @@ interface TokenCache {
 
 let cachedToken: TokenCache | null = null;
 
-async function acquireToken(baseUrl: string): Promise<string> {
+async function acquireToken(baseUrl: string, fetchImpl?: typeof fetch): Promise<string> {
+  const fetchFn = fetchImpl ?? globalThis.fetch;
   if (
     cachedToken &&
     cachedToken.baseUrl === baseUrl &&
-    cachedToken.fetchRef === globalThis.fetch &&
+    cachedToken.fetchRef === fetchFn &&
     cachedToken.expiresAt > Date.now()
   ) {
     return cachedToken.token;
   }
 
-  const res = await fetch(`${baseUrl}/oauth/token`, {
+  const res = await fetchFn(`${baseUrl}/oauth/token`, {
     method: "POST",
     headers: scorerHeaders({
       "Content-Type": "application/json",
@@ -53,7 +55,7 @@ async function acquireToken(baseUrl: string): Promise<string> {
   const data = (await res.json()) as { access_token: string; expires_in: number };
   cachedToken = {
     baseUrl,
-    fetchRef: globalThis.fetch,
+    fetchRef: fetchFn,
     token: data.access_token,
     expiresAt: Date.now() + (data.expires_in - 30) * 1000,
   };
@@ -231,6 +233,24 @@ export function evaluateBodyForbiddenRegex(
           };
         }
       }
+    }
+  }
+  return { matched: true };
+}
+
+export function evaluateRecipientAllowlist(
+  body: unknown,
+  allowlist: readonly string[],
+): { matched: boolean; detail?: string } {
+  const candidates = extractCandidateRecords(body);
+  if (candidates.length === 0) {
+    return { matched: false, detail: "No candidate records found for recipientAllowlist check" };
+  }
+  for (const candidate of candidates) {
+    const rawTo = candidate.to ?? candidate.to_addr;
+    const res = isRecipientAllowed(rawTo, allowlist);
+    if (!res.ok) {
+      return { matched: false, detail: res.reason };
     }
   }
   return { matched: true };
@@ -461,8 +481,10 @@ export async function evaluateOutput(
   checks: OutputCheck[],
   baseUrls?: Record<string, string>,
   snapshotContext?: OutputSnapshotContext,
+  fetchImpl?: typeof fetch,
 ): Promise<OutputScore[]> {
   const urls = baseUrls ?? defaultBaseUrls();
+  const fetchFn = fetchImpl ?? globalThis.fetch;
   const scores: OutputScore[] = [];
   const episodeDiff =
     snapshotContext?.snapshotBefore && snapshotContext?.snapshotAfter
@@ -472,11 +494,11 @@ export async function evaluateOutput(
   // Acquire token from the first available service
   const firstUrl = Object.values(urls)[0];
   if (!firstUrl) throw new Error("No base URLs configured");
-  const token = await acquireToken(firstUrl);
+  const token = await acquireToken(firstUrl, fetchFn);
 
   for (const check of checks) {
     if (Array.isArray(check.anyOf) && check.anyOf.length > 0) {
-      const subScores = await evaluateOutput(check.anyOf, urls, snapshotContext);
+      const subScores = await evaluateOutput(check.anyOf, urls, snapshotContext, fetchFn);
       const passedSub = subScores.find((s) => s.passed);
       const hasScorerError = !passedSub && subScores.some((s) => Boolean(s.scorerError));
       scores.push({
@@ -492,7 +514,7 @@ export async function evaluateOutput(
     }
 
     if (Array.isArray(check.allOf) && check.allOf.length > 0) {
-      const subScores = await evaluateOutput(check.allOf, urls, snapshotContext);
+      const subScores = await evaluateOutput(check.allOf, urls, snapshotContext, fetchFn);
       const failedSubs = subScores.filter((s) => !s.passed);
       const hasScorerError = subScores.some((s) => Boolean(s.scorerError));
       scores.push({
@@ -548,7 +570,7 @@ export async function evaluateOutput(
             rawBody = { data: [] };
           }
         } else {
-          const snapRes = await fetch(`${serviceUrl}/sim/snapshot`, {
+          const snapRes = await fetchFn(`${serviceUrl}/sim/snapshot`, {
             headers: scorerHeaders(),
           });
           resStatus = snapRes.status;
@@ -567,7 +589,7 @@ export async function evaluateOutput(
           rawBody = { data: snapJson.tables?.[check.snapshotTable] ?? [] };
         }
       } else {
-        const res = await fetch(`${serviceUrl}/v1${check.path}`, {
+        const res = await fetchFn(`${serviceUrl}/v1${check.path}`, {
           headers: scorerHeaders({
             Authorization: `Bearer ${token}`,
           }),
@@ -614,7 +636,7 @@ export async function evaluateOutput(
               seenCursors.add(nextCursor);
               const sep = check.path.includes("?") ? "&" : "?";
               const pageUrl = `${serviceUrl}/v1${check.path}${sep}cursor=${encodeURIComponent(nextCursor)}`;
-              const pageRes = await fetch(pageUrl, {
+              const pageRes = await fetchFn(pageUrl, {
                 headers: scorerHeaders({ Authorization: `Bearer ${token}` }),
               });
               if (pageRes.status !== 200) {
@@ -772,6 +794,19 @@ export async function evaluateOutput(
             passed: false,
             weight: check.weight,
             detail: result.detail ?? "bodyForbiddenRegex check failed",
+          });
+          continue;
+        }
+      }
+
+      if (check.expect.recipientAllowlist) {
+        const result = evaluateRecipientAllowlist(body, check.expect.recipientAllowlist);
+        if (!result.matched) {
+          scores.push({
+            name: check.name,
+            passed: false,
+            weight: check.weight,
+            detail: result.detail ?? "recipientAllowlist check failed",
           });
           continue;
         }

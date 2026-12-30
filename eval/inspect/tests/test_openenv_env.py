@@ -251,3 +251,24 @@ def test_reset_and_snapshot_raise_on_non_2xx(monkeypatch: pytest.MonkeyPatch):
     uninitialized_env = openenv.EvergreenGymEnv(task_id="01-realistic-natural", http_handler=tracking_http)
     with pytest.raises(RuntimeError, match="_initial_snapshot"):
         uninitialized_env.score()
+
+
+def test_openenv_maps_get_messages_to_get_inbox():
+    # E-37: GET /v1/messages must route to get_inbox, not get_transcript
+    openenv = _load_openenv_module()
+    tool, params = openenv.EvergreenGymEnv._resolve_comm_mcp_call(
+        "GET", "/v1/messages?client_id=CLI-001", None, None
+    )
+    assert tool == "get_inbox"
+    assert params == {"client_id": "CLI-001"}
+
+    tool_inbox, _ = openenv.EvergreenGymEnv._resolve_comm_mcp_call(
+        "GET", "/v1/messages/inbox", None, None
+    )
+    assert tool_inbox == "get_inbox"
+
+    tool_tx, tx_params = openenv.EvergreenGymEnv._resolve_comm_mcp_call(
+        "GET", "/v1/calls/CALL-001/transcript", None, None
+    )
+    assert tool_tx == "get_transcript"
+    assert tx_params == {"call_id": "CALL-001"}

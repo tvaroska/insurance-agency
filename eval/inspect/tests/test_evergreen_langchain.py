@@ -612,3 +612,27 @@ def test_control_plane_modality_and_snapshot_guards_fail_closed():
                 await check_modality_async(client, {"ams": "http://localhost:3000"}, "strict")
 
     asyncio.run(_run())
+
+
+def test_release_services_removes_sample_work_dir(tmp_path: Path):
+    # E-38: cleanup removes the per-sample temp work_dir
+    work_dir = tmp_path / "evergreen-01-e1"
+    work_dir.mkdir()
+    (work_dir / "snapshot-before.json").write_text("{}", encoding="utf-8")
+
+    store_data: dict[str, Any] = {
+        harness.WORK_DIR_KEY: str(work_dir),
+        harness.STACK_HELD_KEY: False,
+    }
+
+    class FakeStore:
+        def get(self, key: str, default: Any = None) -> Any:
+            return store_data.get(key, default)
+
+        def set(self, key: str, val: Any) -> None:
+            store_data[key] = val
+
+    fake_state = types.SimpleNamespace(store=FakeStore())
+    asyncio.run(harness.release_services(fake_state))
+    assert not work_dir.exists()
+    assert store_data[harness.WORK_DIR_KEY] == ""

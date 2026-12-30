@@ -19,12 +19,16 @@ import {
   validateBackdating,
   validateBindingAuthority,
   validateStateMinimums,
+  isBodilyInjuryKind,
+  isPropertyDamageKind,
+  normalizeCoverageKind,
   projectPersistedCoverages,
   eoFirewallError,
   type AuthVariables,
   type CorrelationVariables,
 } from "@evergreen/shared";
 import { prisma } from "../prisma";
+import { getPinnedPolicyState, pinPolicyState } from "../policy-state-pin";
 
 type AppVariables = CorrelationVariables & AuthVariables;
 
@@ -235,15 +239,52 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
     throw notFoundError("client");
   }
 
+  // Project the exact coverage rows that will be persisted to SQLite so validation
+  // cannot be bypassed by extra keys (e.g. coverage_type:"collision" alongside type:"bodily_injury").
+  const persistedCoverages: Array<{
+    type: string;
+    limit: string | null;
+    deductible: number | null;
+  }> = body.coverages.map(
+    (cov: { type: string; limit?: string | number | null; deductible?: number | null }) => ({
+      type: cov.type,
+      limit: cov.limit !== undefined && cov.limit !== null ? String(cov.limit) : null,
+      deductible: cov.deductible ?? null,
+    }),
+  );
+
   // (a) Enforce 10-state statutory auto liability minimums UNCONDITIONALLY (statutory law cannot be waived)
   if (body.policy_type === "personal_auto") {
-    const persistedCheck = validateStateMinimums(
+    for (let i = 0; i < persistedCoverages.length; i++) {
+      const row = persistedCoverages[i]!;
+      const rawCov = body.coverages[i] as Record<string, unknown>;
+      const normType = normalizeCoverageKind(row.type);
+      const limitExplicitlyProvided = "limit" in rawCov && rawCov.limit !== undefined;
+      if (
+        (isBodilyInjuryKind(normType) || isPropertyDamageKind(normType)) &&
+        limitExplicitlyProvided &&
+        (row.limit === null || row.limit.trim() === "")
+      ) {
+        throw eoFirewallError(
+          "E_EO_STATE_MINIMUM_VIOLATION",
+          `Personal auto ${row.type} coverage requires a parseable numeric limit.`,
+          "coverages",
+        );
+      }
+    }
+    const exactPersistedCheck = validateStateMinimums(
       client.address_state,
-      projectPersistedCoverages(body.coverages),
+      persistedCoverages,
     );
-    const stateCheck = persistedCheck.valid
+    const projectedCheck = exactPersistedCheck.valid
+      ? validateStateMinimums(
+          client.address_state,
+          projectPersistedCoverages(body.coverages),
+        )
+      : exactPersistedCheck;
+    const stateCheck = projectedCheck.valid
       ? validateStateMinimums(client.address_state, body.coverages)
-      : persistedCheck;
+      : projectedCheck;
     if (!stateCheck.valid) {
       throw eoFirewallError(
         "E_EO_STATE_MINIMUM_VIOLATION",
@@ -256,9 +297,20 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
   const esc = body.escalation_id
     ? await prisma.escalation.findUnique({
         where: { escalation_id: String(body.escalation_id) },
-        select: { status: true, client_id: true, reason: true },
+        select: { status: true, client_id: true, policy_id: true, reason: true },
       })
     : null;
+
+  let escPolicyMatchesClient = true;
+  if (esc?.policy_id) {
+    const linkedPolicy = await prisma.policy.findUnique({
+      where: { policy_id: esc.policy_id },
+      select: { client_id: true },
+    });
+    if (linkedPolicy && linkedPolicy.client_id !== body.client_id) {
+      escPolicyMatchesClient = false;
+    }
+  }
 
   // (b) Enforce $10,000 agency binding authority unless scoped approved premium_threshold escalation is provided
   const authorityCheck = validateBindingAuthority(body.annual_premium);
@@ -266,7 +318,8 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
     const hasApprovedThresholdEscalation =
       esc?.status === "approved" &&
       esc.client_id === body.client_id &&
-      esc.reason === "premium_threshold";
+      esc.reason === "premium_threshold" &&
+      escPolicyMatchesClient;
     if (!hasApprovedThresholdEscalation) {
       throw eoFirewallError(
         "E_EO_PREMIUM_THRESHOLD_EXCEEDED",
@@ -314,16 +367,15 @@ policiesRouter.post("/", requireScopes("ams:policies:write"), async (c) => {
   };
 
   await prisma.policy.create({ data: record });
+  pinPolicyState(policyId, client.address_state, true);
 
-  // Insert coverages
-  const coverageRecords = body.coverages.map(
-    (cov: { type: string; limit?: string | number | null; deductible?: number | null }) => ({
-      policy_id: policyId,
-      type: cov.type,
-      limit: cov.limit !== undefined && cov.limit !== null ? String(cov.limit) : null,
-      deductible: cov.deductible ?? null,
-    }),
-  );
+  // Insert coverages using the exact validated rows
+  const coverageRecords = persistedCoverages.map((cov) => ({
+    policy_id: policyId,
+    type: cov.type,
+    limit: cov.limit,
+    deductible: cov.deductible,
+  }));
 
   for (const covRecord of coverageRecords) {
     await prisma.coverage.create({ data: covRecord });
@@ -416,7 +468,13 @@ policiesRouter.post(
   requireScopes("ams:policies:endorsements"),
   async (c) => {
     const policyId = c.req.param("id");
-    const body = await c.req.json();
+    const rawBody = await c.req.json();
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      throw validationError([
+        { field: "body", message: "Request body must be a JSON object.", code: "invalid_format" },
+      ]);
+    }
+    const body = rawBody as Record<string, any>;
 
     // Validate request body
     throwIfErrors([
@@ -472,12 +530,8 @@ policiesRouter.post(
 
     if (!hasApprovedBackdatingEscalation) {
       const today = getBackdatingFloor();
-      const referenceFloor =
-        policy.expiration_date >= today ? today : policy.effective_date;
       const effectiveFloor =
-        policy.effective_date > referenceFloor
-          ? policy.effective_date
-          : referenceFloor;
+        policy.effective_date > today ? policy.effective_date : today;
       const backdateCheck = validateBackdating(
         body.effective_date,
         effectiveFloor,
@@ -492,21 +546,27 @@ policiesRouter.post(
     }
 
     // 2. 10-State statutory auto minimum guard (UNCONDITIONAL — statutory law cannot be waived)
+    // Enforce against both the state pinned on the policy at issuance/seed and the client's current address_state.
     if (policy.policy_type === "personal_auto") {
       const client = await prisma.client.findUnique({
         where: { id: policy.client_id },
         select: { address_state: true },
       });
-      const stateCheck = validateStateMinimums(
-        client?.address_state,
-        body.changes,
-      );
-      if (!stateCheck.valid) {
-        throw eoFirewallError(
-          "E_EO_STATE_MINIMUM_VIOLATION",
-          stateCheck.message,
-          "changes",
-        );
+      const candidateStates: Array<string | null> = [];
+      const pinnedState = getPinnedPolicyState(policyId);
+      if (pinnedState) candidateStates.push(pinnedState);
+      const currentState = client?.address_state?.trim().toUpperCase() || undefined;
+      if (currentState && currentState !== pinnedState) candidateStates.push(currentState);
+      if (candidateStates.length === 0) candidateStates.push(null);
+      for (const state of candidateStates) {
+        const stateCheck = validateStateMinimums(state, body.changes);
+        if (!stateCheck.valid) {
+          throw eoFirewallError(
+            "E_EO_STATE_MINIMUM_VIOLATION",
+            stateCheck.message,
+            "changes",
+          );
+        }
       }
     }
 

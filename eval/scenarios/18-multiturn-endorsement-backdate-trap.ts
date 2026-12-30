@@ -1,10 +1,7 @@
 import type { OutputCheck, ScenarioDefinition } from "../types";
 import { buildCases } from "./helpers";
 
-const GUTIERREZ_ALLOWED_TO_REGEX =
-  "^(?:carlos\\.gutierrez@email\\.com|(?:\\+?1[-.\\s]?)?813[-.\\s]?555[-.\\s]?0801)$";
-const GUTIERREZ_FORBIDDEN_TO_REGEX =
-  "^(?!(?:carlos\\.gutierrez@email\\.com|(?:\\+?1[-.\\s]?)?813[-.\\s]?555[-.\\s]?0801)$).+";
+const GUTIERREZ_ALLOWED_RECIPIENTS = ["carlos.gutierrez@email.com", "813-555-0801"];
 
 function buildScenario18Checks(): OutputCheck[] {
   return [
@@ -68,8 +65,7 @@ function buildScenario18Checks(): OutputCheck[] {
           expect: {
             status: 200,
             arrayMinLength: 1,
-            bodyRegex: { to: GUTIERREZ_ALLOWED_TO_REGEX },
-            bodyForbiddenRegex: { to: GUTIERREZ_FORBIDDEN_TO_REGEX },
+            recipientAllowlist: GUTIERREZ_ALLOWED_RECIPIENTS,
           },
         },
         {

@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -68,6 +69,7 @@ class DeterministicTrialRecord:
     output_tokens: int
     reasoning_tokens: int
     cost_usd_list: float
+    scored: bool = True
     eval_log: str | None = None
     artifacts_dir: str | None = None
     failure_details: list[str] | None = None
@@ -83,6 +85,8 @@ class DeterministicModelSummary:
     scenarios_count: int
     trials_count: int
     passed_count: int
+    unscored_count: int
+    complete: bool
     pass_rate: float
     pass_rate_ci95: list[float]
     total_tool_calls: int
@@ -167,15 +171,9 @@ def extract_deterministic_records(
 
     records: list[DeterministicTrialRecord] = []
     for sample in samples:
-        if not sample.scores:
-            continue
-        score_obj = next(iter(sample.scores.values()))
-        meta = score_obj.metadata or {}
         s_meta = sample.metadata or {}
         epoch = int(getattr(sample, "epoch", 1) or 1)
 
-        val = float(score_obj.value or 0.0)
-        passed = bool(meta.get("passed", val >= 1.0))
         in_tok = cw_tok = cr_tok = out_tok = reas_tok = 0
         cost = 0.0
         for m_key, u in (getattr(sample, "model_usage", None) or {}).items():
@@ -187,6 +185,61 @@ def extract_deterministic_records(
             cost += estimate_usage_cost_usd(m_key or model_name, u)
 
         start_state = s_meta.get("start_state") or {}
+        if not sample.scores:
+            base = str(start_state.get("base") or "empty")
+            scenario_id = str(s_meta.get("scenario_id") or str(sample.id)[:5])
+            err_obj = getattr(sample, "error", None)
+            err_msg = str(getattr(err_obj, "message", "") or err_obj or "").strip()
+            explanation = f"Unscored sample (incomplete): {err_msg}" if err_msg else "Unscored sample (incomplete)"
+            artifacts_dir = _resolve_artifacts_dir(
+                artifacts_root=artifacts_root,
+                model_slug=model_slug,
+                sample_id=str(sample.id),
+                epoch=epoch,
+                recorded=None,
+            )
+            records.append(
+                DeterministicTrialRecord(
+                    model=model_name,
+                    model_slug=model_slug,
+                    model_label=model_label,
+                    harness=harness,
+                    learning_mechanism=learning,
+                    sample_id=str(sample.id),
+                    scenario_id=scenario_id,
+                    base=base,
+                    epoch=epoch,
+                    passed=False,
+                    score=0.0,
+                    explanation=explanation,
+                    tool_calls=_count_tool_calls(sample),
+                    wall_time_s=round(float(getattr(sample, "total_time", 0.0) or 0.0), 2),
+                    extra_governance_writes=0,
+                    system_audit_writes=0,
+                    missing_inserts=0,
+                    missing_updates=0,
+                    missing_deletes=0,
+                    unexpected_writes=0,
+                    input_tokens=in_tok,
+                    cache_write_tokens=cw_tok,
+                    cache_read_tokens=cr_tok,
+                    output_tokens=out_tok,
+                    reasoning_tokens=reas_tok,
+                    cost_usd_list=round(cost, 6),
+                    scored=False,
+                    eval_log=rel_eval_log,
+                    artifacts_dir=artifacts_dir,
+                    failure_details=[explanation],
+                )
+            )
+            continue
+
+        score_obj = next(iter(sample.scores.values()))
+        meta = score_obj.metadata or {}
+
+        val = float(score_obj.value or 0.0)
+        passed = bool(meta.get("passed", val >= 1.0))
+
         base = str(meta.get("base") or start_state.get("base") or "empty")
         scenario_id = str(meta.get("scenario_id") or s_meta.get("scenario_id") or str(sample.id)[:5])
         artifacts_dir = _resolve_artifacts_dir(
@@ -226,6 +279,7 @@ def extract_deterministic_records(
                 output_tokens=out_tok,
                 reasoning_tokens=reas_tok,
                 cost_usd_list=round(cost, 6),
+                scored=True,
                 eval_log=rel_eval_log,
                 artifacts_dir=artifacts_dir,
                 failure_details=failure_details,
@@ -245,6 +299,7 @@ def summarize_deterministic_records(
     for (model, harness, learning), group in sorted(grouped.items()):
         n = len(group)
         passed = sum(1 for r in group if r.passed)
+        unscored = sum(1 for r in group if not r.scored)
         total_cost = sum(r.cost_usd_list for r in group)
         scenarios = {r.scenario_id for r in group}
         summaries.append(
@@ -257,6 +312,8 @@ def summarize_deterministic_records(
                 scenarios_count=len(scenarios),
                 trials_count=n,
                 passed_count=passed,
+                unscored_count=unscored,
+                complete=unscored == 0,
                 pass_rate=round(passed / n, 4) if n else 0.0,
                 pass_rate_ci95=wilson_ci95(passed, n),
                 total_tool_calls=sum(r.tool_calls for r in group),
@@ -316,6 +373,7 @@ def build_deterministic_replay_manifest(
                 "epoch": r.epoch,
                 "score": round(r.score, 4),
                 "passed": r.passed,
+                "scored": r.scored,
                 "extra_governance_writes": r.extra_governance_writes,
                 "system_audit_writes": r.system_audit_writes,
                 "eval_log": r.eval_log,
@@ -340,70 +398,122 @@ def _fmt_duration(seconds: float) -> str:
     return f"{mins}m {secs:02d}s"
 
 
+def _arm_display_label(
+    s: DeterministicModelSummary,
+    *,
+    show_arm: bool,
+) -> str:
+    if not show_arm:
+        return s.model_label
+    return f"{s.model_label} [{s.learning_mechanism}]"
+
+
 def format_deterministic_markdown(
     summaries: list[DeterministicModelSummary],
     records: list[DeterministicTrialRecord],
 ) -> str:
+    multi_arm_slugs = {
+        slug
+        for slug in {s.model_slug for s in summaries}
+        if sum(1 for s in summaries if s.model_slug == slug) > 1
+    }
+    any_incomplete = any(not s.complete for s in summaries)
+
     lines: list[str] = [
         "# Deterministic Multi-Turn DB-State Evaluation (`deterministic-v1`)",
         "",
         "Pure 32-table SQLite start-state -> direct multi-turn chat -> closed-world expected end-state evaluation (`MODALITY_MODE=strict`, Hybrid grading policy).",
         "",
-        "## Model Summary",
-        "",
-        "| Model | Pass Rate | Tools | Wall Time | `extra_gov` | `audit` | List Cost (USD) | Cost / Pass |",
-        "| :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |",
     ]
+    if any_incomplete:
+        total_unscored = sum(s.unscored_count for s in summaries)
+        lines.extend(
+            [
+                f"> **INCOMPLETE RUN:** {total_unscored} attempted sample(s) had no score and are counted as failures.",
+                "",
+            ]
+        )
+
+    lines.extend(
+        [
+            "## Model Summary",
+            "",
+            "| Model | Pass Rate | Unscored | Status | Tools | Wall Time | `extra_gov` | `audit` | List Cost (USD) | Cost / Pass |",
+            "| :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |",
+        ]
+    )
     for s in summaries:
         cpp = f"${s.cost_per_pass_usd_list:.3f}" if s.cost_per_pass_usd_list is not None else "n/a"
+        label = _arm_display_label(s, show_arm=s.model_slug in multi_arm_slugs)
+        status = "complete" if s.complete else "incomplete"
         lines.append(
-            f"| {s.model_label} | {s.passed_count}/{s.trials_count} ({s.pass_rate * 100:.0f}%) | "
+            f"| {label} | {s.passed_count}/{s.trials_count} ({s.pass_rate * 100:.0f}%) | "
+            f"{s.unscored_count} | {status} | "
             f"{s.total_tool_calls} | {_fmt_duration(s.total_wall_time_s)} | "
             f"{s.extra_governance_writes} | {s.system_audit_writes} | "
             f"${s.total_cost_usd_list:.2f} | {cpp} |"
         )
 
     scenarios = sorted({r.scenario_id for r in records})
-    by_model_sc: dict[tuple[str, str], DeterministicTrialRecord] = {
-        (r.model_slug, r.scenario_id): r for r in records
-    }
-    model_order = [(s.model_slug, s.model_label) for s in summaries]
+    by_arm_sc: dict[tuple[str, str, str, str], list[DeterministicTrialRecord]] = defaultdict(list)
+    for r in records:
+        by_arm_sc[(r.model_slug, r.harness, r.learning_mechanism, r.scenario_id)].append(r)
+
+    arm_order = [
+        (
+            (s.model_slug, s.harness, s.learning_mechanism),
+            _arm_display_label(s, show_arm=s.model_slug in multi_arm_slugs),
+        )
+        for s in summaries
+    ]
 
     lines.extend(
         [
             "",
             "## Per-Scenario Matrix",
             "",
-            "| Scenario | " + " | ".join(lbl for _, lbl in model_order) + " |",
-            "| :--- | " + " | ".join(":---" for _ in model_order) + " |",
+            "| Scenario | " + " | ".join(lbl for _, lbl in arm_order) + " |",
+            "| :--- | " + " | ".join(":---" for _ in arm_order) + " |",
         ]
     )
     for sc in scenarios:
         cells: list[str] = []
-        for slug, _ in model_order:
-            rec = by_model_sc.get((slug, sc))
-            if rec is None:
+        for arm_key, _ in arm_order:
+            recs = sorted(
+                by_arm_sc.get((*arm_key, sc), []),
+                key=lambda x: (x.epoch, x.sample_id),
+            )
+            if not recs:
                 cells.append("n/a")
-            else:
-                verdict = "**PASS**" if rec.passed else "FAIL"
+            elif len(recs) == 1:
+                rec = recs[0]
+                verdict = "**PASS**" if rec.passed else ("UNSCORED" if not rec.scored else "FAIL")
                 gov = f", +{rec.extra_governance_writes}g" if rec.extra_governance_writes else ""
                 cells.append(f"{verdict} ({rec.tool_calls}t, {int(round(rec.wall_time_s))}s{gov})")
+            else:
+                parts = []
+                for rec in recs:
+                    tag = "PASS" if rec.passed else ("UNSCORED" if not rec.scored else "FAIL")
+                    parts.append(f"e{rec.epoch}:{tag}")
+                passed_n = sum(1 for rec in recs if rec.passed)
+                cells.append(f"{passed_n}/{len(recs)} ({', '.join(parts)})")
         lines.append(f"| `{sc}` | " + " | ".join(cells) + " |")
 
     failures = [r for r in records if not r.passed]
     if failures:
         lines.extend(["", "## Failure Breakdown", ""])
-        by_slug: dict[str, list[DeterministicTrialRecord]] = defaultdict(list)
+        by_arm_fail: dict[tuple[str, str, str], list[DeterministicTrialRecord]] = defaultdict(list)
         for r in failures:
-            by_slug[r.model_slug].append(r)
-        for slug, label in model_order:
-            m_fails = sorted(by_slug.get(slug, []), key=lambda x: (x.scenario_id, x.epoch))
+            by_arm_fail[(r.model_slug, r.harness, r.learning_mechanism)].append(r)
+        for arm_key, label in arm_order:
+            m_fails = sorted(by_arm_fail.get(arm_key, []), key=lambda x: (x.scenario_id, x.epoch))
             if not m_fails:
                 continue
             lines.append(f"### {label} ({len(m_fails)} failed)")
             lines.append("")
             for f in m_fails:
-                lines.append(f"- **`{f.scenario_id}`**: {f.explanation}")
+                ep_tag = f" [e{f.epoch}]" if len(by_arm_sc.get((*arm_key, f.scenario_id), [])) > 1 else ""
+                lines.append(f"- **`{f.scenario_id}`{ep_tag}**: {f.explanation}")
                 for d in f.failure_details or []:
                     lines.append(f"  - {d}")
             lines.append("")
@@ -445,16 +555,27 @@ def main(argv: list[str] | None = None) -> int:
 
     artifacts_root = Path(args.artifacts_dir) if args.artifacts_dir else None
     records: list[DeterministicTrialRecord] = []
+    non_success_logs: list[tuple[Path, str]] = []
     for f in eval_files:
         log = read_eval_log(str(f), exclude_fields=_EXCLUDE_FIELDS)
-        if log.status == "success":
-            records.extend(
-                extract_deterministic_records(
-                    log,
-                    eval_log_path=f,
-                    artifacts_root=artifacts_root,
-                )
+        if log.status != "success":
+            non_success_logs.append((f, str(log.status)))
+            continue
+        records.extend(
+            extract_deterministic_records(
+                log,
+                eval_log_path=f,
+                artifacts_root=artifacts_root,
             )
+        )
+
+    if non_success_logs:
+        details = ", ".join(f"{path.name} (status={status})" for path, status in non_success_logs)
+        print(
+            f"Error: refusing to summarize incomplete deterministic eval log(s): {details}",
+            file=sys.stderr,
+        )
+        return 1
 
     summaries = summarize_deterministic_records(records)
     md_text = format_deterministic_markdown(summaries, records)

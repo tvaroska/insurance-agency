@@ -23,8 +23,13 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any, Sequence
 
-GYM_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_MANIFEST = GYM_ROOT / "eval" / "results" / "v0.9.4" / "adversarial-replay-manifest.json"
+from release_index import (
+    GYM_ROOT,
+    default_factorial_manifest,
+    validate_manifest_revisions,
+)
+
+DEFAULT_MANIFEST = default_factorial_manifest()
 
 TRAIN_SCENARIOS: tuple[str, ...] = ("01", "02", "04", "06", "08", "09", "12", "14", "16", "18")
 HOLDOUT_SCENARIOS: tuple[str, ...] = ("03", "05", "07", "10", "11", "13", "15", "17", "19", "20")
@@ -268,6 +273,7 @@ def analyze_factorial_manifest(
     seed: int = 20261204,
 ) -> dict[str, Any]:
     raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+    validate_manifest_revisions(raw, manifest_label=str(manifest_path))
     report = analyze_factorial_trials(
         raw.get("trials", []),
         models=models,

@@ -386,6 +386,10 @@ def prepare_services():
 
 
 async def release_services(state: TaskState):
+    work_dir_raw = state.store.get(WORK_DIR_KEY)
+    if work_dir_raw:
+        state.store.set(WORK_DIR_KEY, "")
+        shutil.rmtree(Path(str(work_dir_raw)), ignore_errors=True)
     if state.store.get(STACK_HELD_KEY):
         state.store.set(STACK_HELD_KEY, False)
         _stack_lock().release()

@@ -115,7 +115,7 @@ def test_score_blind_audit_computes_kappa_gwets_ac1_and_detects_double_check(tmp
     sp.write_text(sheet_md, encoding="utf-8")
     kp.write_text(json.dumps(key_json), encoding="utf-8")
 
-    res = sba.score_audit(sp, kp)
+    res = sba.score_audit(sp, kp, allow_historical=True)
     assert res["marked_count"] == 3
     assert res["overall"]["tp"] == 1
     assert res["overall"]["tn"] == 1
@@ -231,7 +231,7 @@ def test_empty_class_tpr_and_tnr_return_none_and_cli_prints_cleanly(
         }),
         encoding="utf-8",
     )
-    rc = sba.main([str(sheet), "--key", str(key)])
+    rc = sba.main([str(sheet), "--key", str(key), "--allow-historical"])
     assert rc == 0
     out = capsys.readouterr().out
     assert "Rater rater-a" in out
@@ -352,7 +352,7 @@ def test_two_marked_sheets_yield_an_inter_rater_kappa(
         encoding="utf-8",
     )
 
-    rc = sba.main([str(sheet_a), "--sheet-b", str(sheet_b), "--key", str(key), "--json"])
+    rc = sba.main([str(sheet_a), "--sheet-b", str(sheet_b), "--key", str(key), "--allow-historical", "--json"])
     assert rc == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["mode"] == "two_rater"
@@ -373,7 +373,7 @@ def test_two_marked_sheets_yield_an_inter_rater_kappa(
     assert payload["consensus_vs_grader"]["grader_tnr_vs_human"] == 1.0
 
     # Also verify non-JSON CLI formatting works with positional second sheet
-    rc_text = sba.main([str(sheet_a), str(sheet_b), "--key", str(key)])
+    rc_text = sba.main([str(sheet_a), str(sheet_b), "--key", str(key), "--allow-historical"])
     assert rc_text == 0
     text_out = capsys.readouterr().out
     assert "alice" in text_out and "bob" in text_out
@@ -388,8 +388,8 @@ def test_committed_v094_stratified_blind_audit_kit_is_strictly_blind_and_workben
     sheet_path = v094_dir / "blind-audit-60-sheet.md"
     key_path = v094_dir / "blind-audit-60-key.json"
 
-    assert sba.DEFAULT_SHEET == sheet_path
-    assert sba.DEFAULT_KEY == key_path
+    assert sba.DEFAULT_SHEET == GYM_ROOT / "eval" / "results" / "v0.9.6" / "blind-audit-60-sheet.md"
+    assert sba.DEFAULT_KEY == GYM_ROOT / "eval" / "results" / "v0.9.6" / "blind-audit-60-key.json"
     assert sheet_path.is_file()
     assert key_path.is_file()
 
@@ -443,8 +443,8 @@ def test_committed_v094_stratified_blind_audit_kit_is_strictly_blind_and_workben
         assert forbidden not in sheet_text, f"v0.9.4 blind sheet leaked {forbidden!r}"
     assert forbidden_home not in key_text
 
-    # Confirm the DB-diff workbench loads all 60 items and renders AUD-01 cleanly without leaks
-    store = baw.BlindAuditStore(sheet_path=sheet_path, key_path=key_path)
+    # Confirm the DB-diff workbench loads all 60 items when historical packet is explicitly selected
+    store = baw.BlindAuditStore(sheet_path=sheet_path, key_path=key_path, allow_historical=True)
     listing = store.list_items()
     assert len(listing["items"]) == 60
     detail = store.get_item_detail("AUD-01")

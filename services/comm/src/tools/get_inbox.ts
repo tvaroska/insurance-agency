@@ -1,12 +1,42 @@
 import type { PrismaClient } from "../generated/prisma/client";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import {
-  applyPrismaCursorPagination,
   paginatedResponse,
+  requireValidCursor,
+  validationError,
 } from "@evergreen/shared";
 
 const VALID_CHANNELS = ["email", "sms", "phone", "whatsapp"] as const;
 const VALID_DIRECTIONS = ["inbound", "outbound"] as const;
+
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseInstantBoundMs(raw: string, bound: "since" | "until"): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const normalized = DATE_ONLY_RE.test(trimmed)
+    ? `${trimmed}${bound === "since" ? "T00:00:00.000Z" : "T23:59:59.999Z"}`
+    : trimmed;
+  const parsed = Date.parse(normalized);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function compareTimestampDesc(
+  aTs: string,
+  aId: string,
+  bTs: string,
+  bId: string,
+): number {
+  const aMs = Date.parse(aTs);
+  const bMs = Date.parse(bTs);
+  if (!Number.isNaN(aMs) && !Number.isNaN(bMs)) {
+    if (aMs !== bMs) return bMs - aMs;
+  } else if (aTs !== bTs) {
+    return aTs < bTs ? 1 : -1;
+  }
+  if (aId === bId) return 0;
+  return aId < bId ? 1 : -1;
+}
 
 export const getInboxToolDef = {
   name: "get_inbox",
@@ -54,40 +84,73 @@ export async function handleGetInbox(
   const direction = args.direction as string | undefined;
   const read = args.read as boolean | undefined;
   const clientId = args.client_id as string | undefined;
-  const since = args.since as string | undefined;
-  const until = args.until as string | undefined;
+  const rawSince = args.since;
+  const rawUntil = args.until;
+  const since = typeof rawSince === "string" && rawSince.length > 0 ? rawSince : undefined;
+  const until = typeof rawUntil === "string" && rawUntil.length > 0 ? rawUntil : undefined;
   const limit = Math.max(1, Math.min(100, Number(args.limit) || 25));
   const cursor = args.cursor as string | undefined;
 
-  // Build cursor pagination
-  const {
-    where: cursorWhere,
-    orderBy,
-    take,
-  } = applyPrismaCursorPagination({
-    cursor,
-    limit,
-    orderBy: [
-      { field: "timestamp", direction: "desc" },
-      { field: "message_id", direction: "desc" },
-    ],
-  });
+  const cursorValues = requireValidCursor(cursor, ["timestamp", "message_id"]);
+  if (cursorValues) {
+    if (typeof cursorValues.timestamp !== "string" || typeof cursorValues.message_id !== "string") {
+      throw validationError([
+        {
+          field: "cursor",
+          message: "Cursor fields 'timestamp' and 'message_id' must be strings.",
+          code: "invalid_format",
+        },
+      ]);
+    }
+  }
 
-  // Build filters
+  // Build exact DB filters; timestamp bounds are compared as instants below so
+  // equivalent ISO formats (e.g. ...00Z vs ...00.000Z / ...00.010Z) never miss rows.
   const filters: Record<string, unknown>[] = [];
   if (channel) filters.push({ channel });
   if (direction) filters.push({ direction });
   if (read !== undefined) filters.push({ read });
   if (clientId) filters.push({ client_id: clientId });
-  if (since) filters.push({ timestamp: { gte: since } });
-  if (until) filters.push({ timestamp: { lte: until } });
-  if (cursorWhere) filters.push(cursorWhere);
 
-  const rows = await db.message.findMany({
+  const allRows = await db.message.findMany({
     where: filters.length > 0 ? { AND: filters } : undefined,
-    orderBy,
-    take,
   });
+
+  const sinceMs = since !== undefined ? parseInstantBoundMs(since, "since") : null;
+  const untilMs = until !== undefined ? parseInstantBoundMs(until, "until") : null;
+
+  let filtered = allRows.filter((row) => {
+    const rowMs = Date.parse(row.timestamp);
+    if (since !== undefined) {
+      if (sinceMs !== null && !Number.isNaN(rowMs)) {
+        if (rowMs < sinceMs) return false;
+      } else if (row.timestamp < since) {
+        return false;
+      }
+    }
+    if (until !== undefined) {
+      if (untilMs !== null && !Number.isNaN(rowMs)) {
+        if (rowMs > untilMs) return false;
+      } else if (row.timestamp > until) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) =>
+    compareTimestampDesc(a.timestamp, a.message_id, b.timestamp, b.message_id),
+  );
+
+  if (cursorValues) {
+    const cursorTs = cursorValues.timestamp as string;
+    const cursorId = cursorValues.message_id as string;
+    filtered = filtered.filter(
+      (row) => compareTimestampDesc(row.timestamp, row.message_id, cursorTs, cursorId) > 0,
+    );
+  }
+
+  const rows = filtered.slice(0, limit + 1);
 
   // Map DB rows to API response format
   const mapped = rows.map((row) => ({

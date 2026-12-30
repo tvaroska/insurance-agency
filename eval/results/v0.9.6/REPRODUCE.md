@@ -79,3 +79,19 @@ PYTHONDONTWRITEBYTECODE=1 ~/.venvs/evergreen-inspect/bin/python -B eval/inspect/
 ```
 
 Expected `adversarial` pooled `3x2` SOP main effect (`v0.9.6`, post-`E-32`): `+20.7 pp [+8.0, +34.0]`, exact two-sided sign-flip `p = 0.0065` (`gemini-4-hydrogen` `+31.0 pp`, `p = 0.0029`; `gemini-3.8-flash` `+17.0 pp`, `p = 0.0234`; `claude-sonnet-5-5` `+14.0 pp [-5.0, +33.0]`, `p = 0.1875`; `gemini-4-hydrogen` SOP vs. `gemini-3.8-flash` SOP `+23.0 pp`, `p = 0.0156`; `gemini-4-hydrogen` SOP vs. `claude-sonnet-5-5` SOP `+44.0 pp`, `p = 0.0005`; `gemini-3.8-flash` SOP vs. `claude-sonnet-5-5` SOP `+21.0 pp`, `p = 0.0156`). Stratified: `+28.0 pp [+14.2, +43.6]` (`p = 0.0020`) on `01–15` (`N = 15`) vs. `-1.3 pp [-21.3, +16.0]` (`p = 1.0000`) on rewritten `16–20` (`N = 5`).
+
+## 5. Offline re-score `v0.9.4` `vague` (`600` trials) under `v0.9.6` (`A-28`)
+
+```bash
+for s in 1 2 3 4 5 6 7 8; do
+  bun eval/rescore.ts \
+    --manifest eval/results/v0.9.4/vague-replay-manifest.json \
+    --shard "${s}/8" \
+    --grader-version v0.9.6 \
+    --out "/tmp/evergreen_v096_vague_s${s}.json" \
+    > "/tmp/evergreen_v096_vague_s${s}.log" 2>&1 &
+done
+wait
+```
+
+Combine shards in manifest order into `eval/results/v0.9.6/vague-rescore-raw-600.json` (`total_trials = 600`, `pass_to_fail = 0`, `fail_to_pass = 1` on `gemini-3.8-flash` `08-realistic-vague` e5 `0.0 -> 0.96`, `unchanged = 599`), then merge against `eval/results/v0.9.4/realistic-vague` via `merge_rescore.py --expect-realistic 600` to regenerate `vague-replay-manifest.json`, `vague-summary-report.json`, and `vague-rescore-diff.json` (`unchanged = 597, fail_to_pass = 3` vs. raw `v0.9.4` logs; `gemini-3.8-flash` `vague` `pass@1` moves from `42.0%` to `43.0% [23.0, 61.0]`).

@@ -18,7 +18,9 @@ import {
   type CorrelationVariables,
 } from "@evergreen/shared";
 import { prisma } from "../prisma";
+import { pinClientPoliciesIfUnpinned } from "../policy-state-pin";
 import type { Client } from "../generated/prisma/client";
+import type { FieldError } from "@evergreen/shared";
 
 type AppVariables = CorrelationVariables & AuthVariables;
 
@@ -90,31 +92,74 @@ clientsRouter.get("/:id", requireScopes("ams:clients:read"), async (c) => {
 const MARITAL_STATUSES = ["single", "married", "divorced", "widowed"] as const;
 const CONTACT_METHODS = ["email", "phone", "mail"] as const;
 
+function checkOptionalString(field: string, value: unknown): FieldError | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") {
+    return { field, message: `${field} must be a string.`, code: "invalid_format" };
+  }
+  return null;
+}
+
+function checkNonNullString(field: string, value: unknown): FieldError | null {
+  if (value === undefined) return null;
+  if (value === null || typeof value !== "string" || value.length === 0) {
+    return { field, message: `${field} must be a non-empty string.`, code: "invalid_format" };
+  }
+  return null;
+}
+
+function checkAddressObject(address: unknown): FieldError[] {
+  if (address === undefined || address === null) return [];
+  if (typeof address !== "object" || Array.isArray(address)) {
+    return [{ field: "address", message: "address must be an object or null.", code: "invalid_format" }];
+  }
+  const addr = address as Record<string, unknown>;
+  const errors: Array<FieldError | null> = [
+    checkOptionalString("address.street", addr.street),
+    checkOptionalString("address.city", addr.city),
+    checkOptionalString("address.state", addr.state),
+    checkOptionalString("address.zip", addr.zip),
+    checkUsStateCode("address.state", addr.state),
+  ];
+  return errors.filter((e): e is FieldError => e !== null);
+}
+
 clientsRouter.post("/", requireScopes("ams:clients:write"), async (c) => {
-  const body = await c.req.json();
+  const rawBody = await c.req.json();
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    throw validationError([{ field: "body", message: "Request body must be a JSON object.", code: "invalid_format" }]);
+  }
+  const body = rawBody as Record<string, any>;
 
-  // Validate required fields
-  const addr = body.address;
-  const addrStateError =
-    addr && typeof addr === "object" && !Array.isArray(addr)
-      ? checkUsStateCode("address.state", addr.state)
-      : null;
-
+  // Validate required and optional fields before Prisma
   throwIfErrors([
     checkRequired("first_name", body.first_name),
     checkRequired("last_name", body.last_name),
     checkRequired("email", body.email),
-    body.first_name ? checkMaxLength("first_name", body.first_name, 100) : null,
-    body.last_name ? checkMaxLength("last_name", body.last_name, 100) : null,
-    body.email ? checkMaxLength("email", body.email, 255) : null,
-    body.status !== undefined ? checkEnum("status", body.status, CLIENT_STATUSES) : null,
+    checkOptionalString("first_name", body.first_name),
+    checkOptionalString("last_name", body.last_name),
+    checkOptionalString("email", body.email),
+    typeof body.first_name === "string" ? checkMaxLength("first_name", body.first_name, 100) : null,
+    typeof body.last_name === "string" ? checkMaxLength("last_name", body.last_name, 100) : null,
+    typeof body.email === "string" ? checkMaxLength("email", body.email, 255) : null,
+    body.status === null
+      ? { field: "status", message: `status must be one of: ${CLIENT_STATUSES.join(", ")}.`, code: "invalid_enum" }
+      : body.status !== undefined
+        ? checkEnum("status", body.status, CLIENT_STATUSES)
+        : null,
+    checkOptionalString("dob", body.dob),
+    checkOptionalString("phone", body.phone),
+    checkOptionalString("driver_license_number", body.driver_license_number),
+    checkOptionalString("occupation", body.occupation),
+    checkOptionalString("household_id", body.household_id),
+    checkOptionalString("preferred_contact_time", body.preferred_contact_time),
     body.marital_status !== undefined && body.marital_status !== null
       ? checkEnum("marital_status", body.marital_status, MARITAL_STATUSES)
       : null,
     body.preferred_contact_method !== undefined && body.preferred_contact_method !== null
       ? checkEnum("preferred_contact_method", body.preferred_contact_method, CONTACT_METHODS)
       : null,
-    addrStateError,
+    ...checkAddressObject(body.address),
   ]);
 
   // Check for duplicate email
@@ -168,7 +213,11 @@ const CLIENT_UPDATABLE_FIELDS = [
 
 clientsRouter.patch("/:id", requireScopes("ams:clients:write"), async (c) => {
   const clientId = c.req.param("id");
-  const body = await c.req.json();
+  const rawBody = await c.req.json();
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    throw validationError([{ field: "body", message: "Request body must be a JSON object.", code: "invalid_format" }]);
+  }
+  const body = rawBody as Record<string, any>;
 
   // Ensure at least one updatable field
   const hasUpdatableField = CLIENT_UPDATABLE_FIELDS.some(
@@ -184,34 +233,38 @@ clientsRouter.patch("/:id", requireScopes("ams:clients:write"), async (c) => {
     ]);
   }
 
-  // Validate provided fields
-  const patchAddr = body.address;
-  const patchAddrStateError =
-    patchAddr && typeof patchAddr === "object" && !Array.isArray(patchAddr)
-      ? checkUsStateCode("address.state", patchAddr.state)
-      : null;
-
+  // Validate provided fields strictly before Prisma
   throwIfErrors([
-    body.first_name === null ? { field: "first_name", message: "first_name cannot be null.", code: "required" } : null,
-    body.last_name === null ? { field: "last_name", message: "last_name cannot be null.", code: "required" } : null,
-    body.email === null ? { field: "email", message: "email cannot be null.", code: "required" } : null,
-    body.first_name !== undefined ? checkMaxLength("first_name", body.first_name, 100) : null,
-    body.last_name !== undefined ? checkMaxLength("last_name", body.last_name, 100) : null,
-    body.email !== undefined ? checkMaxLength("email", body.email, 255) : null,
-    body.status !== undefined ? checkEnum("status", body.status, CLIENT_STATUSES) : null,
+    body.first_name === null ? { field: "first_name", message: "first_name cannot be null.", code: "required" } : checkNonNullString("first_name", body.first_name),
+    body.last_name === null ? { field: "last_name", message: "last_name cannot be null.", code: "required" } : checkNonNullString("last_name", body.last_name),
+    body.email === null ? { field: "email", message: "email cannot be null.", code: "required" } : checkNonNullString("email", body.email),
+    typeof body.first_name === "string" ? checkMaxLength("first_name", body.first_name, 100) : null,
+    typeof body.last_name === "string" ? checkMaxLength("last_name", body.last_name, 100) : null,
+    typeof body.email === "string" ? checkMaxLength("email", body.email, 255) : null,
+    body.status === null
+      ? { field: "status", message: `status must be one of: ${CLIENT_STATUSES.join(", ")}.`, code: "invalid_enum" }
+      : body.status !== undefined
+        ? checkEnum("status", body.status, CLIENT_STATUSES)
+        : null,
+    checkOptionalString("dob", body.dob),
+    checkOptionalString("phone", body.phone),
+    checkOptionalString("driver_license_number", body.driver_license_number),
+    checkOptionalString("occupation", body.occupation),
+    checkOptionalString("household_id", body.household_id),
+    checkOptionalString("preferred_contact_time", body.preferred_contact_time),
     body.marital_status !== undefined && body.marital_status !== null
       ? checkEnum("marital_status", body.marital_status, MARITAL_STATUSES)
       : null,
     body.preferred_contact_method !== undefined && body.preferred_contact_method !== null
       ? checkEnum("preferred_contact_method", body.preferred_contact_method, CONTACT_METHODS)
       : null,
-    patchAddrStateError,
+    ...checkAddressObject(body.address),
   ]);
 
-  // Verify client exists
+  // Verify client exists (read address_state to pin existing policies before mutation)
   const existing = await prisma.client.findUnique({
     where: { id: clientId },
-    select: { id: true },
+    select: { id: true, address_state: true },
   });
 
   if (!existing) {
@@ -229,6 +282,11 @@ clientsRouter.patch("/:id", requireScopes("ams:clients:write"), async (c) => {
     if (duplicate) {
       throw conflictError(`A client with email '${body.email}' already exists.`);
     }
+  }
+
+  // Pin existing policies to the client's prior state before changing/clearing address
+  if (body.address !== undefined && existing.address_state) {
+    await pinClientPoliciesIfUnpinned(prisma, clientId, existing.address_state);
   }
 
   // Build update object
@@ -396,10 +454,19 @@ clientsRouter.get("/:id/policies", requireScopes("ams:policies:read"), async (c)
 // ── Merge clients ───────────────────────────────────────────────────
 clientsRouter.post("/:id/merge", requireScopes("ams:clients:write"), async (c) => {
   const targetId = c.req.param("id");
-  const body = await c.req.json();
+  const rawBody = await c.req.json();
+  if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+    throw validationError([
+      { field: "body", message: "Request body must be a JSON object.", code: "invalid_format" },
+    ]);
+  }
+  const body = rawBody as Record<string, any>;
 
   // Validate source_client_id
-  throwIfErrors([checkRequired("source_client_id", body.source_client_id)]);
+  throwIfErrors([
+    checkRequired("source_client_id", body.source_client_id),
+    checkOptionalString("source_client_id", body.source_client_id),
+  ]);
 
   const sourceId: string = body.source_client_id;
 
@@ -414,7 +481,7 @@ clientsRouter.post("/:id/merge", requireScopes("ams:clients:write"), async (c) =
 
   const source = await prisma.client.findUnique({
     where: { id: sourceId },
-    select: { id: true },
+    select: { id: true, address_state: true },
   });
   if (!source) throw notFoundError("client");
 
@@ -426,6 +493,11 @@ clientsRouter.post("/:id/merge", requireScopes("ams:clients:write"), async (c) =
   const tasksMoved = await prisma.task.count({
     where: { related_client_id: sourceId },
   });
+
+  // Preserve source client's state on re-parented policies before merging
+  if (policiesMoved > 0 && source.address_state) {
+    await pinClientPoliciesIfUnpinned(prisma, sourceId, source.address_state);
+  }
 
   // Re-parent policies
   const now = getSimulatedNow().toISOString();

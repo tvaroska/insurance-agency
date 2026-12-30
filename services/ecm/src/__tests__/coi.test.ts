@@ -280,5 +280,26 @@ describe("POST /v1/documents/coi/generate - success", () => {
     const aliasRes = await app.request("/v1/coi/DOC-SEED-COI-001/pdf", { headers });
     expect(aliasRes.status).toBe(404);
   });
+
+  it("A-27: sanitizes non-WinAnsi Unicode (arrows, non-breaking hyphen, Polish chars) without 500", async () => {
+    const headers = await authHeader(["ecm:documents:write", "ecm:documents:read"]);
+    const res = await postCoi(
+      {
+        policy_id: "POL-001",
+        certificate_holder: {
+          name: "Łódź Logistics → North\u2011East LLC",
+          address: { street: "100 Piotrkowska → Suite 2", city: "Łódź", state: "IL", zip: "60601" },
+        },
+        description: "Coverage → tenant\u2011lease requirement for Łódź warehouse",
+      },
+      headers,
+    );
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.file_size_bytes).toBeGreaterThan(500);
+    const pdfRes = await app.request(body.pdf_url, { headers });
+    expect(pdfRes.status).toBe(200);
+    expect(pdfRes.headers.get("content-type")).toContain("application/pdf");
+  });
 });
 

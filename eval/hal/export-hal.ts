@@ -17,7 +17,7 @@ import {
   resolveModelPricing,
 } from "../evaluators/economics";
 
-export const BENCHMARK_VERSION = "0.9.5";
+export const BENCHMARK_VERSION = "0.9.6";
 
 export interface ModelPricing {
   inputCostPer1MUsd: number;
@@ -43,11 +43,16 @@ export interface TaskTelemetryUsage {
   llm_calls: number;
 }
 
+export interface HalScenarioReport extends ScenarioReport {
+  epoch?: number;
+}
+
 export interface HalTaskResult {
   task_id: string;
   scenario_id: string;
   case_id: string;
   seed: string;
+  epoch?: number;
   score: number;
   successful: boolean;
   eo_compliant: boolean;
@@ -211,7 +216,7 @@ function computePercentile(sortedValues: number[], percentile: number): number {
 }
 
 export interface BuildHalExportOptions {
-  reports: ScenarioReport[];
+  reports: HalScenarioReport[];
   modelName?: string;
   agentName?: string;
   passThreshold?: number;
@@ -248,10 +253,36 @@ export function buildHalResults(
   let eoCompliantCount = 0;
   let recordedTelemetryCount = 0;
 
+  // Count occurrences per (scenario, caseId) so multi-epoch or mixed-seed reports
+  // never overwrite one another in task_results / successful_tasks / failed_tasks.
+  const baseCounts = new Map<string, number>();
   for (const report of options.reports) {
-    const taskId = `${report.scenario}-${report.caseId}`;
+    const baseId = `${report.scenario}-${report.caseId}`;
+    baseCounts.set(baseId, (baseCounts.get(baseId) ?? 0) + 1);
+  }
+  const seenPerBase = new Map<string, number>();
+
+  for (const report of options.reports) {
+    const baseTaskId = `${report.scenario}-${report.caseId}`;
+    const occurrence = (seenPerBase.get(baseTaskId) ?? 0) + 1;
+    seenPerBase.set(baseTaskId, occurrence);
+    const hasDuplicates = (baseCounts.get(baseTaskId) ?? 0) > 1;
+    const epochNumber =
+      typeof report.epoch === "number" && Number.isInteger(report.epoch) && report.epoch > 0
+        ? report.epoch
+        : hasDuplicates
+          ? occurrence
+          : undefined;
+    let taskId = epochNumber !== undefined ? `${baseTaskId}-e${epochNumber}` : baseTaskId;
+    if (taskId in taskResults) {
+      let suffix = occurrence;
+      while (`${taskId}-r${suffix}` in taskResults) suffix += 1;
+      taskId = `${taskId}-r${suffix}`;
+    }
+
     const explicitUsage =
       options.usageByTaskId?.[taskId] ??
+      options.usageByTaskId?.[baseTaskId] ??
       options.usageByTaskId?.[report.scenario];
     const reportEcon = report.economics;
 
@@ -326,6 +357,7 @@ export function buildHalResults(
       scenario_id: report.scenario,
       case_id: report.caseId,
       seed: report.seed,
+      ...(epochNumber !== undefined ? { epoch: epochNumber } : {}),
       score: report.overall.score,
       successful,
       eo_compliant: report.overall.eoCompliant,
@@ -375,13 +407,23 @@ export function buildHalResults(
         1000,
     ) / 1000;
 
+  const distinctSeeds = Array.from(
+    new Set(options.reports.map((r) => r.seed).filter((s): s is string => typeof s === "string" && s.length > 0)),
+  );
+  const seedMode =
+    distinctSeeds.length === 0
+      ? "realistic"
+      : distinctSeeds.length === 1
+        ? distinctSeeds[0]!
+        : "mixed";
+
   return {
     config: {
       benchmark_name: "evergreen_insurance_gym",
       benchmark_version: BENCHMARK_VERSION,
       model_name: modelName,
       agent_name: agentName,
-      seed_mode: options.reports[0]?.seed ?? "realistic",
+      seed_mode: seedMode,
       pass_threshold: passThreshold,
       timestamp: new Date().toISOString(),
     },

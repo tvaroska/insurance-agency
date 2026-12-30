@@ -93,7 +93,7 @@ export function deriveCaseId(
     const byDifficulty = variant.cases.find((c) => c.difficulty === suffix);
     if (byDifficulty) return byDifficulty.id;
   }
-  return variant.cases[0]?.id;
+  return undefined;
 }
 
 async function resolveBundleCaseId(
@@ -116,7 +116,14 @@ async function resolveBundleCaseId(
   } catch {
     // Fall back to sampleId/difficulty resolution when no prior report JSON exists.
   }
-  return sampleId ? deriveCaseId(scenarioId, sampleId, seed) : variant?.cases[0]?.id;
+  if (sampleId) {
+    const derived = deriveCaseId(scenarioId, sampleId, seed);
+    if (derived) return derived;
+    throw new Error(
+      `Cannot derive caseId for scenario '${scenarioId}' (seed '${seed}') from sampleId '${sampleId}'`,
+    );
+  }
+  return variant?.cases[0]?.id;
 }
 
 export const EXPECTED_GYM_TABLES: Readonly<Record<string, readonly string[]>> = {
@@ -175,7 +182,11 @@ function assertSafeBundleRelativePath(fileName: string): string {
 export async function verifyBundleIntegrity(
   bundleDir: string,
   expectedSha256?: Record<string, string>,
-  opts: { requiredFiles?: readonly string[]; onlyRequired?: boolean } = {},
+  opts: {
+    requiredFiles?: readonly string[];
+    onlyRequired?: boolean;
+    allowUnverified?: boolean;
+  } = {},
 ): Promise<void> {
   const expected = new Map<string, string>();
   const sumsPath = join(bundleDir, "sha256sums.txt");
@@ -209,7 +220,12 @@ export async function verifyBundleIntegrity(
     }
   }
 
-  if (expected.size === 0) return;
+  if (expected.size === 0) {
+    if (opts.allowUnverified) return;
+    throw new Error(
+      `Missing SHA-256 checksums for ${bundleDir}; provide sha256sums.txt or manifest sha256 (or pass --allow-unverified)`,
+    );
+  }
 
   const requiredFiles = opts.requiredFiles ?? [
     "trace.json",
@@ -285,6 +301,7 @@ export async function rescoreBundle(
     baseUrls?: Record<string, string>;
     expectedSha256?: Record<string, string>;
     graderMode?: GraderMode;
+    allowUnverified?: boolean;
   },
 ): Promise<ScenarioReport> {
   const graderMode: GraderMode = opts.graderMode ?? "hybrid";
@@ -298,6 +315,7 @@ export async function rescoreBundle(
     await verifyBundleIntegrity(bundleDir, opts.expectedSha256, {
       requiredFiles: ["trace.json"],
       onlyRequired: true,
+      allowUnverified: opts.allowUnverified,
     });
     const trace = await loadTraces(join(bundleDir, "trace.json"));
     const { report } = await scoreScenario(opts.scenarioId, trace, {
@@ -314,6 +332,7 @@ export async function rescoreBundle(
     await verifyBundleIntegrity(bundleDir, opts.expectedSha256, {
       requiredFiles: ["trace.json", "snapshot-before.json"],
       onlyRequired: true,
+      allowUnverified: opts.allowUnverified,
     });
     const [trace, snapshotBefore] = await Promise.all([
       loadTraces(join(bundleDir, "trace.json")),
@@ -332,7 +351,9 @@ export async function rescoreBundle(
   }
 
   const baseUrls = opts.baseUrls ?? resolveBaseUrls();
-  await verifyBundleIntegrity(bundleDir, opts.expectedSha256);
+  await verifyBundleIntegrity(bundleDir, opts.expectedSha256, {
+    allowUnverified: opts.allowUnverified,
+  });
 
   const [trace, snapshotBefore, snapshotAfter] = await Promise.all([
     loadTraces(join(bundleDir, "trace.json")),
@@ -369,6 +390,7 @@ export async function rescoreTrials(
     graderMode?: GraderMode;
     passThreshold?: number;
     baseUrls?: Record<string, string>;
+    allowUnverified?: boolean;
     onProgress?: (index: number, total: number, entry: RescoredTrialEntry) => void;
   } = {},
 ): Promise<RescoreReport> {
@@ -404,6 +426,7 @@ export async function rescoreTrials(
       baseUrls,
       expectedSha256: trial.sha256,
       graderMode,
+      allowUnverified: opts.allowUnverified,
     });
 
     const newPassed =
@@ -488,6 +511,7 @@ if (import.meta.main) {
       shard: { type: "string" },
       "grader-version": { type: "string", default: "v0.9.1" },
       "grader-mode": { type: "string", default: "hybrid" },
+      "allow-unverified": { type: "boolean", default: false },
       help: { type: "boolean", default: false },
     },
     strict: true,
@@ -495,7 +519,7 @@ if (import.meta.main) {
 
   if (values.help || !values.manifest || values.manifest.length === 0 || !values.out) {
     console.log(
-      "Usage: bun eval/rescore.ts --manifest <path> [--manifest <path2>] --out <rescore.json> [--grader-mode hybrid|write-log|call-existence|state-only] [--scenario 01,11] [--shard 1/4] [--limit N]",
+      "Usage: bun eval/rescore.ts --manifest <path> [--manifest <path2>] --out <rescore.json> [--grader-mode hybrid|write-log|call-existence|state-only] [--scenario 01,11] [--shard 1/4] [--limit N] [--allow-unverified]",
     );
     process.exit(values.help ? 0 : 1);
   }
@@ -543,6 +567,7 @@ if (import.meta.main) {
       graderVersion: values["grader-version"],
       graderMode,
       baseUrls,
+      allowUnverified: values["allow-unverified"],
       onProgress: (done, total, entry) => {
         if (done === total || done % 25 === 0 || entry.flipped !== "unchanged") {
           const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);

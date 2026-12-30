@@ -33,6 +33,77 @@ export interface Coverage {
   deductible: number | null;
 }
 
+// ── WinAnsi sanitization (pdf-lib StandardFonts use WinAnsi/CP1252) ──
+
+const WIN_ANSI_EXTENDED = new Set<number>([
+  0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6,
+  0x2030, 0x0160, 0x2039, 0x0152, 0x017d, 0x2018, 0x2019, 0x201c,
+  0x201d, 0x2022, 0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a,
+  0x0153, 0x017e, 0x0178,
+]);
+
+const UNICODE_FALLBACK_MAP: Record<string, string> = {
+  "\u2192": "->",
+  "\u2190": "<-",
+  "\u2194": "<->",
+  "\u21d2": "=>",
+  "\u2010": "-",
+  "\u2011": "-",
+  "\u2012": "-",
+  "\u2015": "--",
+  "\u2212": "-",
+  "\u00a0": " ",
+  "\u202f": " ",
+  "\u200b": "",
+  "\ufeff": "",
+  "\u0141": "L",
+  "\u0142": "l",
+  "\u0110": "D",
+  "\u0111": "d",
+};
+
+function isWinAnsiCodePoint(code: number): boolean {
+  return (
+    (code >= 0x20 && code <= 0x7e) ||
+    (code >= 0xa0 && code <= 0xff) ||
+    WIN_ANSI_EXTENDED.has(code)
+  );
+}
+
+/**
+ * Normalizes arbitrary UTF-8 input into characters encodable by pdf-lib's
+ * WinAnsi standard fonts so non-Latin/Unicode glyphs never trigger 500s.
+ */
+export function sanitizeWinAnsi(text: string): string {
+  let out = "";
+  for (const ch of text) {
+    if (ch === "\n" || ch === "\r" || ch === "\t") {
+      out += " ";
+      continue;
+    }
+    const mapped = UNICODE_FALLBACK_MAP[ch];
+    if (mapped !== undefined) {
+      out += mapped;
+      continue;
+    }
+    const code = ch.codePointAt(0) ?? 0;
+    if (isWinAnsiCodePoint(code)) {
+      out += ch;
+      continue;
+    }
+    const decomposed = ch.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+    let replaced = "";
+    for (const dch of decomposed) {
+      const dcode = dch.codePointAt(0) ?? 0;
+      if (isWinAnsiCodePoint(dcode)) {
+        replaced += dch;
+      }
+    }
+    out += replaced.length > 0 ? replaced : "?";
+  }
+  return out;
+}
+
 // ── Document setup ───────────────────────────────────────────────────
 
 export async function createAcordDocument(
@@ -62,7 +133,7 @@ export async function createAcordDocument(
     color: HEADER_BG,
   });
 
-  page.drawText(`ACORD ${formNumber}`, {
+  page.drawText(sanitizeWinAnsi(`ACORD ${formNumber}`), {
     x: MARGIN,
     y: PAGE_HEIGHT - 28,
     size: FONT_SIZE_TITLE,
@@ -70,7 +141,7 @@ export async function createAcordDocument(
     color: WHITE,
   });
 
-  page.drawText(formTitle, {
+  page.drawText(sanitizeWinAnsi(formTitle), {
     x: MARGIN,
     y: PAGE_HEIGHT - 46,
     size: FONT_SIZE_BODY,
@@ -121,7 +192,7 @@ export function drawSectionHeader(
     color: rgb(0.92, 0.93, 0.95),
   });
 
-  page.drawText(title.toUpperCase(), {
+  page.drawText(sanitizeWinAnsi(title.toUpperCase()), {
     x: MARGIN + 6,
     y: sectionY - 11,
     size: FONT_SIZE_SECTION,
@@ -142,7 +213,7 @@ export function drawField(
   value: string | null | undefined,
   fonts: AcordFonts,
 ): number {
-  page.drawText(label, {
+  page.drawText(sanitizeWinAnsi(label), {
     x,
     y,
     size: FONT_SIZE_LABEL,
@@ -150,7 +221,7 @@ export function drawField(
     color: GRAY,
   });
 
-  page.drawText(value ?? "—", {
+  page.drawText(sanitizeWinAnsi(value ?? "—"), {
     x,
     y: y - 11,
     size: FONT_SIZE_BODY,
@@ -209,9 +280,9 @@ export function drawCoverageTable(
     const limit = cov.limit ?? "—";
     const deductible = cov.deductible != null ? `$${cov.deductible.toLocaleString()}` : "—";
 
-    page.drawText(label, { x: col1 + 4, y, size: FONT_SIZE_BODY, font: fonts.regular, color: DARK });
-    page.drawText(limit, { x: col2, y, size: FONT_SIZE_BODY, font: fonts.regular, color: DARK });
-    page.drawText(deductible, { x: col3, y, size: FONT_SIZE_BODY, font: fonts.regular, color: DARK });
+    page.drawText(sanitizeWinAnsi(label), { x: col1 + 4, y, size: FONT_SIZE_BODY, font: fonts.regular, color: DARK });
+    page.drawText(sanitizeWinAnsi(limit), { x: col2, y, size: FONT_SIZE_BODY, font: fonts.regular, color: DARK });
+    page.drawText(sanitizeWinAnsi(deductible), { x: col3, y, size: FONT_SIZE_BODY, font: fonts.regular, color: DARK });
 
     y -= LINE_HEIGHT;
   }
@@ -238,7 +309,8 @@ export function drawWrappedText(
   fontSize: number,
   maxWidth: number,
 ): number {
-  const words = text.split(/\s+/);
+  const safeText = sanitizeWinAnsi(text);
+  const words = safeText.split(/\s+/).filter(Boolean);
   let line = "";
   let currentY = y;
 

@@ -108,28 +108,33 @@ def test_analyze_factorial_trials_computes_known_synthetic_lifts() -> None:
     assert by_label["model-b: SOP vs zero-shot"]["diff_pp"] == pytest.approx(20.0)
 
 
-def test_v095_adversarial_3x2_factorial_manifest_reproduces_published_lifts(tmp_path: Path) -> None:
+def test_default_v096_and_historical_v094_adversarial_3x2_factorial_manifests(tmp_path: Path) -> None:
     assert DEFAULT_MANIFEST.is_file()
     report = analyze_factorial_manifest(DEFAULT_MANIFEST, n_resamples=5000, seed=20261204)
-    assert report["manifest"] == "eval/results/v0.9.4/adversarial-replay-manifest.json"
+    assert report["manifest"] == "eval/results/v0.9.6/adversarial-replay-manifest.json"
     assert report["n_models"] == 3
     assert report["n_workflows"] == 20
 
-    # Published v0.9.5 adversarial 3x2 arms (README.md:53-59):
-    # Hydrogen 72% vs 41% (+31pp), Flash 52% vs 36% (+16pp), Claude 39% vs 21% (+18pp)
-    # Pooled main effect = (31 + 16 + 18) / 3 = +21.67 pp
+    # Refreshed v0.9.6 adversarial 3x2 arms:
+    # Hydrogen 71% vs 40% (+31pp), Flash 48% vs 31% (+17pp), Claude 27% vs 13% (+14pp)
+    # Pooled main effect = (31 + 17 + 14) / 3 = +20.67 pp
     pooled = report["pooled_sop_lift"]
-    assert pooled["diff_pp"] == pytest.approx(21.67, abs=0.01)
-    assert pooled["exact_p_value"] < 0.005
+    assert pooled["diff_pp"] == pytest.approx(20.67, abs=0.01)
+    assert pooled["exact_p_value"] == pytest.approx(0.00647, abs=0.001)
 
     by_label = {e["label"]: e for e in report["per_model_sop_lift"]}
     assert by_label["gemini-4-hydrogen: SOP vs zero-shot"]["diff_pp"] == pytest.approx(31.0)
-    assert by_label["gemini-3.8-flash: SOP vs zero-shot"]["diff_pp"] == pytest.approx(16.0)
-    assert by_label["claude-sonnet-5-5: SOP vs zero-shot"]["diff_pp"] == pytest.approx(18.0)
+    assert by_label["gemini-3.8-flash: SOP vs zero-shot"]["diff_pp"] == pytest.approx(17.0)
+    assert by_label["claude-sonnet-5-5: SOP vs zero-shot"]["diff_pp"] == pytest.approx(14.0)
+
+    # Historical v0.9.4 manifest remains accessible via explicit --manifest selection (+21.67 pp)
+    hist_manifest = DEFAULT_MANIFEST.parents[1] / "v0.9.4" / "adversarial-replay-manifest.json"
+    hist_report = analyze_factorial_manifest(hist_manifest, n_resamples=1000, seed=20261204)
+    assert hist_report["pooled_sop_lift"]["diff_pp"] == pytest.approx(21.67, abs=0.01)
 
     json_out = tmp_path / "factorial.json"
     md_out = tmp_path / "factorial.md"
-    assert factorial_main(["--manifest", str(DEFAULT_MANIFEST), "--resamples", "500", "--json-out", str(json_out), "--md-out", str(md_out)]) == 0
-    assert json.loads(json_out.read_text())["n_models"] == 3
+    assert factorial_main(["--resamples", "500", "--json-out", str(json_out), "--md-out", str(md_out)]) == 0
+    assert json.loads(json_out.read_text())["manifest"] == "eval/results/v0.9.6/adversarial-replay-manifest.json"
     assert "3x2 SOP Factorial Paired Statistics" in format_markdown(report)
     assert md_out.is_file()

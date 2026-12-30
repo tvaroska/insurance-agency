@@ -433,15 +433,20 @@ describe("backdating on createEndorsement", () => {
     );
   });
 
-  test("AMS-R94: for a policy that ended before today the floor is the policy's effective date", async () => {
-    // POL-C-OLD is active but ran 2025-01-01 to 2026-01-01.
-    expect((await endorse("POL-C-OLD", { effective_date: "2025-01-01" })).status).toBe(201);
-    expect((await endorse("POL-C-OLD", { effective_date: "2025-07-04" })).status).toBe(201);
+  test("AMS-R94: for a policy that ended before today the floor is still today", async () => {
+    // POL-C-OLD is active but ran 2025-01-01 to 2026-01-01; backdating floor stays today (A-29).
+    expect((await endorse("POL-C-OLD", { effective_date: FIREWALL_TODAY })).status).toBe(201);
     expectFirewall(
-      await endorse("POL-C-OLD", { effective_date: "2024-12-31" }),
+      await endorse("POL-C-OLD", { effective_date: DAY_BEFORE_FIREWALL_TODAY }),
       BACKDATING,
       "effective_date",
-      backdatingMessage("2024-12-31", "2025-01-01"),
+      backdatingMessage(DAY_BEFORE_FIREWALL_TODAY, FIREWALL_TODAY),
+    );
+    expectFirewall(
+      await endorse("POL-C-OLD", { effective_date: "2026-09-10" }),
+      BACKDATING,
+      "effective_date",
+      backdatingMessage("2026-09-10", FIREWALL_TODAY),
     );
   });
 

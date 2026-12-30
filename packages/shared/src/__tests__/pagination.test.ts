@@ -207,7 +207,7 @@ describe("applyPrismaCursorPagination", () => {
     const result = applyPrismaCursorPagination({
       cursor,
       limit: 10,
-      orderBy: [{ field: "score", direction: "desc", cursorKey: "score" }],
+      orderBy: [{ field: "score", direction: "desc", cursorKey: "score", type: "number" }],
     });
     expect(result.where).toEqual({ score: { lt: 80 } });
     expect(result.take).toBe(11);
@@ -219,7 +219,7 @@ describe("applyPrismaCursorPagination", () => {
       cursor,
       limit: 25,
       orderBy: [
-        { field: "score", direction: "desc", cursorKey: "score" },
+        { field: "score", direction: "desc", cursorKey: "score", type: "number" },
         { field: "id", direction: "asc", cursorKey: "id" },
       ],
     });
@@ -250,7 +250,7 @@ describe("applyPrismaCursorPagination", () => {
         cursor,
         limit: 10,
         orderBy: [
-          { field: "score", direction: "desc", cursorKey: "score" },
+          { field: "score", direction: "desc", cursorKey: "score", type: "number" },
           { field: "id", direction: "asc", cursorKey: "id" },
         ],
       }),
@@ -262,8 +262,40 @@ describe("applyPrismaCursorPagination", () => {
     const result = applyPrismaCursorPagination({
       cursor,
       limit: 10,
-      orderBy: [{ field: "score", direction: "desc", cursorKey: "s" }],
+      orderBy: [{ field: "score", direction: "desc", cursorKey: "s", type: "number" }],
     });
     expect(result.where).toEqual({ score: { lt: 74 } });
+  });
+
+  test("supports UTF-8 characters in encodeCursor/decodeCursor (A-27)", () => {
+    const encoded = encodeCursor({ last_name: "AAAŁukasz", id: "CLI-UTF8" });
+    expect(typeof encoded).toBe("string");
+    expect(decodeCursor(encoded)).toEqual({ last_name: "AAAŁukasz", id: "CLI-UTF8" });
+  });
+
+  test("rejects cursor values with wrong field types with 400 HTTPException (A-27)", () => {
+    const strForNum = encodeCursor({ score: "high", lead_id: "lead_1" });
+    expect(() =>
+      applyPrismaCursorPagination({
+        cursor: strForNum,
+        limit: 10,
+        orderBy: [
+          { field: "score", direction: "desc", type: "number" },
+          { field: "lead_id", direction: "desc" },
+        ],
+      }),
+    ).toThrow(HTTPException);
+
+    const numForStr = encodeCursor({ expiration_date: 123, policy_id: "POL-1" });
+    expect(() =>
+      applyPrismaCursorPagination({
+        cursor: numForStr,
+        limit: 10,
+        orderBy: [
+          { field: "expiration_date", direction: "desc" },
+          { field: "policy_id", direction: "desc" },
+        ],
+      }),
+    ).toThrow(HTTPException);
   });
 });

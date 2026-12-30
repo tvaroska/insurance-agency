@@ -268,9 +268,12 @@ class EvergreenGymEnv:
                     params.setdefault(k, urllib.request.unquote(v))
         if method == "POST" and clean_path == "/v1/messages/send":
             return "send_message", params
-        if method == "GET" and clean_path == "/v1/messages/inbox":
+        if method == "GET" and clean_path in ("/v1/messages/inbox", "/v1/messages"):
             return "get_inbox", params
-        if method == "GET" and clean_path == "/v1/messages":
+        if method == "GET" and clean_path.startswith("/v1/calls/") and clean_path.endswith("/transcript"):
+            parts = clean_path.split("/")
+            if len(parts) >= 4 and parts[3]:
+                params.setdefault("call_id", parts[3])
             return "get_transcript", params
         if clean_path.startswith("/v1/webhooks"):
             return "manage_webhook", params

@@ -225,19 +225,23 @@ export function oauthTokenEndpoint(): Hono {
   oauth.post("/oauth/token", async (c) => {
     const contentType = c.req.header("content-type") ?? "";
 
-    let grantType: string | undefined;
-    let clientId: string | undefined;
-    let clientSecret: string | undefined;
-    let requestedScope: string | undefined;
+    let grantType: unknown;
+    let clientId: unknown;
+    let clientSecret: unknown;
+    let requestedScope: unknown;
 
     if (contentType.includes("application/x-www-form-urlencoded") || contentType.includes("multipart/form-data")) {
       const body = await c.req.parseBody();
-      grantType = body.grant_type as string | undefined;
-      clientId = body.client_id as string | undefined;
-      clientSecret = body.client_secret as string | undefined;
-      requestedScope = body.scope as string | undefined;
+      grantType = body.grant_type;
+      clientId = body.client_id;
+      clientSecret = body.client_secret;
+      requestedScope = body.scope;
     } else {
-      const body = await c.req.json().catch(() => ({}));
+      const rawBody = await c.req.json().catch(() => null);
+      if (rawBody === null || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+        return c.json({ error: "invalid_request", error_description: "Request body must be a JSON object" }, 400);
+      }
+      const body = rawBody as Record<string, unknown>;
       grantType = body.grant_type;
       clientId = body.client_id;
       clientSecret = body.client_secret;
@@ -248,8 +252,8 @@ export function oauthTokenEndpoint(): Hono {
       return c.json({ error: "unsupported_grant_type", error_description: "Only client_credentials grant type is supported" }, 400);
     }
 
-    if (!clientId || !clientSecret) {
-      return c.json({ error: "invalid_request", error_description: "client_id and client_secret are required" }, 400);
+    if (typeof clientId !== "string" || !clientId || typeof clientSecret !== "string" || !clientSecret) {
+      return c.json({ error: "invalid_request", error_description: "client_id and client_secret are required strings" }, 400);
     }
 
     const client = OAUTH_CLIENTS[clientId];
@@ -258,13 +262,18 @@ export function oauthTokenEndpoint(): Hono {
     }
 
     let scopes = client.scopes;
-    if (requestedScope) {
-      const requested = requestedScope.split(" ").filter(Boolean);
-      const invalid = requested.filter((s) => !client.scopes.includes(s));
-      if (invalid.length > 0) {
-        return c.json({ error: "invalid_scope", error_description: `Invalid scope(s): ${invalid.join(", ")}` }, 400);
+    if (requestedScope !== undefined && requestedScope !== null) {
+      if (typeof requestedScope !== "string") {
+        return c.json({ error: "invalid_scope", error_description: "scope must be a space-delimited string" }, 400);
       }
-      scopes = requested;
+      if (requestedScope.trim().length > 0) {
+        const requested = requestedScope.split(" ").filter(Boolean);
+        const invalid = requested.filter((s) => !client.scopes.includes(s));
+        if (invalid.length > 0) {
+          return c.json({ error: "invalid_scope", error_description: `Invalid scope(s): ${invalid.join(", ")}` }, 400);
+        }
+        scopes = requested;
+      }
     }
 
     const secret = process.env.JWT_SECRET ?? "dev-secret";

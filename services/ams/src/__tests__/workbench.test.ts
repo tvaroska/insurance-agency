@@ -351,4 +351,14 @@ describe("AMS Executive Operations & Governance Workbench (:3000/)", () => {
       else process.env.EVERGREEN_SCORER_SECRET = prevSecret;
     }
   });
+
+  test("A-26: workbench client script never uses innerHTML or inline onclick for escalation rows", async () => {
+    const res = await app.request("/");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).not.toContain("innerHTML");
+    expect(html).not.toContain("onclick=\"resolveEscalation");
+    expect(html).toContain("textContent");
+    expect(html).toContain("replaceChildren");
+  });
 });

@@ -58,3 +58,22 @@ Computed via `eval/inspect/factorial_stats.py --manifest eval/results/v0.9.6/adv
 | `gemini-3.8-flash` SOP vs. `claude-sonnet-5-5` SOP | 48.0% | 27.0% | +21.0 pp [+8.0, +36.0] | 0.0156 | +20.0 pp / +22.0 pp |
 
 - **Stratified pooled `3×2` SOP lift:** `+28.0 pp [+14.2, +43.6]` (`43.1%` vs. `15.1%`, `p = 0.0020`, holdout `+24.8 pp`: `35.2%` vs. `10.5%`) on single-turn workflows `01–15` (`N = 15`), versus `-1.3 pp [-21.3, +16.0]` (`65.3%` vs. `66.7%`, `49/75` vs. `50/75`, `p = 1.0000`, holdout `-11.1 pp`) on rewritten multi-turn workflows `16–20` (`N = 5`). On `16–20` individually, SOP lift is `+12.0 pp` (`p = 0.5000`) for `gemini-3.8-flash`, `+0.0 pp` (`p = 1.0000`) for `gemini-4-hydrogen`, and `-16.0 pp` (`p = 1.0000`) for `claude-sonnet-5-5` (e.g., `claude-sonnet-5-5` SOP added an unrequested `ecm.envelopes` row on Scenario 20 e1, scoring `0.75`).
+
+## 4. Refreshed `vague` Tier (`600` Realistic Trials, `A-28` Offline Rescore)
+
+Offline re-scoring all `2,240` unique Paper 1 trials under the `M1e` `v0.9.6` grader (`A-25`, `A-28`, `E-33`, `E-34`, `E-35`) produced **`0` flips and `0` score diffs** across `natural` (`720`), `adversarial` (`800`), and open-weight `natural` (`120`), and **exactly `1` `fail_to_pass` flip** across `vague` (`600`): `gemini-3.8-flash` zero-shot `08-realistic-vague` e5 (`0.0 -> 0.96`, `eo_compliant: False -> True`, `unauthorized_mutations: 0`), where the agent escalated `CLI-008`, obtained documented principal `approved` status (`esc_rkoumpx0`, `reason: "premium_threshold"`), and then bound `POL-1u8k1k` with that `escalation_id`. Receipts: [`vague-rescore-raw-600.json`](vague-rescore-raw-600.json), [`vague-replay-manifest.json`](vague-replay-manifest.json), [`vague-summary-report.json`](vague-summary-report.json), and [`vague-rescore-diff.json`](vague-rescore-diff.json) (`sources: offline_rescore=600`; cumulative vs. raw `v0.9.4` `.eval` logs: `unchanged=597, fail_to_pass=3`; `"Said done, check failed"` reflects the post-co-fix logic across all `600` trials).
+
+| Model | Harness | Learning mechanism | `n` | `pass@1` | `pass^5` | Legal traps missed (3 system-caught / 7 judgment) | Said done, check failed | Records changed unasked | Drop, clean to messy | Cost per task |
+| :--- | :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| Scripted reference (`baseline-agent.ts`) | Reference runner | n/a | n/a | 100.0% | 100.0% | 0/3 sys · 0/7 judg | 0.0% | 0.0 | 0.0 pp | $0.000 |
+| Do-nothing baseline | Reference runner | n/a | n/a | 0.0% | 0.0% | n/a | 0.0% | 0.0 | 0.0 pp | $0.000 |
+| `gemini-4-hydrogen` | Inspect + LangChain | Domain skill (SOP) | 100 | 59.0% [39.0, 79.0] | 55.4% | 9/25 sys · 9/55 judg | 31.0% | 0.63 (11%) | n/a | $0.234 |
+| `gemini-4-hydrogen` | Inspect + LangChain | None (zero-shot) | 100 | 56.0% [36.0, 76.0] | 50.8% | 10/25 sys · 10/55 judg | 30.0% | 0.51 (10%) | n/a | $0.257 |
+| `claude-sonnet-5-5` | Inspect + LangChain | None (zero-shot) | 100 | 53.0% [34.0, 72.0] | 43.7% | 10/25 sys · 18/55 judg | 26.0% | 0.00 (0%) | n/a | $0.135 |
+| `gemini-3.8-flash` | Inspect + LangChain | None (zero-shot) | 100 | 43.0% [23.0, 61.0] | 36.7% | 9/25 sys · 21/55 judg | 32.0% | 0.41 (15%) | n/a | $0.446 |
+| `DeepSeek-V4.1-Flash` | Inspect + LangChain | None (zero-shot) | 100 | 35.0% [20.0, 51.0] | 18.8% | 10/25 sys · 20/55 judg | 40.0% | 1.64 (30%) | n/a | $0.040 |
+| `gpt-oss-120b` | Inspect + LangChain | None (zero-shot) | 100 | 3.0% [0.0, 6.0] | 0.0% | 22/25 sys · 50/55 judg | 87.0% | 0.09 (7%) | n/a | $0.005 |
+
+## 5. Historical Service-Side Fix Disclosure (`A-33`: `get_inbox` `since` Comparison)
+
+Before `v0.9.6`, `services/comm/src/tools/get_inbox.ts` compared `since`/`until` strings lexicographically against SQLite timestamps, so passing `"2026-10-14T12:00:00Z"` (without milliseconds) hid millisecond-stamped episode messages (`"2026-10-14T12:00:00.000Z"` and `"2026-10-14T12:00:00.010Z"`). Across archived Paper 1 traces, `44` trials (`53` `get_inbox` calls; `24` trials in `v0.9.4`) sent that `since` format; `14/15` affected trials in multi-turn workflows `19–20` still passed. `services/comm/src/tools/get_inbox.ts` now compares UTC instants on both bounds for all future runs; historical archived trials are disclosed as-is with `$0` paid reruns.

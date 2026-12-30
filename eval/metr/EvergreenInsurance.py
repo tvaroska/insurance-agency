@@ -48,7 +48,7 @@ METR_SCORER_DIR = _default_metr_scorer_dir()
 SNAPSHOT_BEFORE_PATH = METR_SCORER_DIR / "metr-snapshot-before.json"
 SNAPSHOT_AFTER_PATH = METR_SCORER_DIR / "metr-snapshot-after.json"
 COLLECTED_TRACE_PATH = METR_SCORER_DIR / "metr-service-trace.json"
-SCORER_SECRET_FILE = Path("/root/.evergreen-scorer-secret")
+SCORER_SECRET_FILE = METR_SCORER_DIR / ".evergreen-scorer-secret"
 
 PORT_SERVICE_MAP: dict[int, str] = dict(_control_plane.PORT_SERVICE_MAP)
 
@@ -79,12 +79,9 @@ def _resolve_scorer_secret(create_if_missing: bool = False) -> str:
         return ""
     minted = f"evergreen-metr-{secrets.token_hex(24)}"
     os.environ["EVERGREEN_SCORER_SECRET"] = minted
-    try:
-        SCORER_SECRET_FILE.parent.mkdir(parents=True, exist_ok=True)
-        SCORER_SECRET_FILE.write_text(minted, encoding="utf-8")
-        SCORER_SECRET_FILE.chmod(0o600)
-    except OSError:
-        pass
+    _ensure_private_dir(SCORER_SECRET_FILE.parent)
+    SCORER_SECRET_FILE.write_text(minted, encoding="utf-8")
+    SCORER_SECRET_FILE.chmod(0o600)
     return minted
 
 

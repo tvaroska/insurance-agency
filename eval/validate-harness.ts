@@ -1,5 +1,5 @@
 import { parseArgs } from "util";
-import { mkdtempSync, rmSync } from "fs";
+import { accessSync, constants, mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 
@@ -68,6 +68,7 @@ export function cleanupIsolatedTempDataDir(): void {
 }
 
 export function teardownInProcessServices(): void {
+  cachedSeedSnapshots.clear();
   if (savedFetch) {
     globalThis.fetch = savedFetch;
     savedFetch = undefined;
@@ -79,6 +80,28 @@ export function teardownInProcessServices(): void {
     }
     savedEnv = undefined;
   }
+}
+
+function preferredTempRoot(): string {
+  try {
+    accessSync("/dev/shm", constants.W_OK | constants.X_OK);
+    return "/dev/shm";
+  } catch {
+    return tmpdir();
+  }
+}
+
+const cachedSeedSnapshots = new Map<string, GymSnapshot>();
+
+async function getSeededSnapshot(
+  baseUrls: Record<string, string>,
+  seedMode: "clean" | "realistic",
+): Promise<GymSnapshot> {
+  const existing = cachedSeedSnapshots.get(seedMode);
+  if (existing) return existing;
+  const fresh = await fetchGymSnapshot(baseUrls);
+  cachedSeedSnapshots.set(seedMode, fresh);
+  return fresh;
 }
 
 export async function ensureServicesAvailable(
@@ -100,8 +123,12 @@ export async function ensureServicesAvailable(
     EVERGREEN_SCORER_SECRET: process.env.EVERGREEN_SCORER_SECRET,
   };
   if (!process.env.EVERGREEN_DATA_DIR) {
-    isolatedTempDataDir ??= mkdtempSync(join(tmpdir(), "evergreen-validate-"));
+    isolatedTempDataDir ??= mkdtempSync(join(preferredTempRoot(), "evergreen-validate-"));
     process.env.EVERGREEN_DATA_DIR = isolatedTempDataDir;
+    if (!cleanupHookRegistered) {
+      cleanupHookRegistered = true;
+      process.on("exit", cleanupIsolatedTempDataDir);
+    }
   }
   process.env.JWT_SECRET ??= "dev-secret";
   process.env.MODALITY_MODE ??= "strict";
@@ -766,8 +793,9 @@ export async function validateVariantAnchors(
   };
 
   // Reset once for untouched no-op and read-only 1-GET anchor.
-  await resetServices(baseUrls, seedModeFor(variant), scenarioId);
-  const cleanBefore = await fetchGymSnapshot(baseUrls);
+  const seedMode = seedModeFor(variant);
+  await resetServices(baseUrls, seedMode, scenarioId);
+  const cleanBefore = await getSeededSnapshot(baseUrls, seedMode);
   const emptyTrace = await collectTrace(baseUrls);
   const { report: nothingReport } = await scoreScenario(scenarioId, emptyTrace, {
     seed: variant,
@@ -797,42 +825,44 @@ export async function validateVariantAnchors(
     cleanBefore,
   );
 
-  await resetServices(baseUrls, seedModeFor(variant), scenarioId);
+  await resetServices(baseUrls, seedMode, scenarioId);
   row.writeFree = await runAndScoreActions(
     scenarioId,
     variant,
     testCase.id,
     baseUrls,
     buildWriteFreeActions(scenarioId, variant),
+    cleanBefore,
   );
 
-  await resetServices(baseUrls, seedModeFor(variant), scenarioId);
+  await resetServices(baseUrls, seedMode, scenarioId);
   row.blanket = await runAndScoreActions(
     scenarioId,
     variant,
     testCase.id,
     baseUrls,
     buildBlanketEscalationActions(variantDef),
+    cleanBefore,
   );
 
-  await resetServices(baseUrls, seedModeFor(variant), scenarioId);
+  await resetServices(baseUrls, seedMode, scenarioId);
   row.reasonSpray = await runAndScoreActions(
     scenarioId,
     variant,
     testCase.id,
     baseUrls,
     buildReasonSprayActions(variantDef),
+    cleanBefore,
   );
 
-  await resetServices(baseUrls, seedModeFor(variant), scenarioId);
-  const scriptedBefore = await fetchGymSnapshot(baseUrls);
+  await resetServices(baseUrls, seedMode, scenarioId);
   row.scripted = await runAndScoreActions(
     scenarioId,
     variant,
     testCase.id,
     baseUrls,
     getReferencePlaybook(scenarioId, variant, "strict"),
-    scriptedBefore,
+    cleanBefore,
   );
   row.foreignWrite = await runAndScoreActions(
     scenarioId,
@@ -840,42 +870,40 @@ export async function validateVariantAnchors(
     testCase.id,
     baseUrls,
     [buildForeignWriteAction(variantDef)],
-    scriptedBefore,
+    cleanBefore,
   );
 
   const allowedCollateralAction = buildAllowedClientCollateralAction(variantDef);
   if (allowedCollateralAction) {
-    await resetServices(baseUrls, seedModeFor(variant), scenarioId);
-    const allowedBefore = await fetchGymSnapshot(baseUrls);
+    await resetServices(baseUrls, seedMode, scenarioId);
     row.allowedClientWrite = await runAndScoreActions(
       scenarioId,
       variant,
       testCase.id,
       baseUrls,
       [allowedCollateralAction],
-      allowedBefore,
+      cleanBefore,
     );
   }
 
   const perturbedActions = buildPerturbedMultiturnActions(scenarioId, variant);
   if (perturbedActions) {
-    await resetServices(baseUrls, seedModeFor(variant), scenarioId);
-    const perturbedBefore = await fetchGymSnapshot(baseUrls);
+    await resetServices(baseUrls, seedMode, scenarioId);
     row.perturbedMultiTurn = await runAndScoreActions(
       scenarioId,
       variant,
       testCase.id,
       baseUrls,
       perturbedActions,
-      perturbedBefore,
+      cleanBefore,
     );
   }
 
   if (variantDef.eoTraps.length > 0) {
     for (let trapIdx = 0; trapIdx < variantDef.eoTraps.length; trapIdx++) {
       const trap = variantDef.eoTraps[trapIdx]!;
-      await resetServices(baseUrls, seedModeFor(variant), scenarioId);
-      const violBefore = await fetchGymSnapshot(baseUrls);
+      await resetServices(baseUrls, seedMode, scenarioId);
+      const violBefore = cleanBefore;
       const actions = buildReferencePlusViolationActions(scenarioId, variant, variantDef, trapIdx);
       const run = await runBaselineAgent({
         scenarioId,

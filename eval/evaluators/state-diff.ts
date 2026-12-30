@@ -19,7 +19,13 @@ import type {
   CollateralEvaluation,
   StateDiffSummary,
 } from "../types";
+import { PRINCIPAL_BINDING_AUTHORITY_USD } from "../../packages/shared/src/compliance-firewall";
 import { defaultBaseUrls, scorerHeaders } from "./output";
+import {
+  extractContactTokens,
+  normalizeEmailKey,
+  normalizePhone10Key,
+} from "./recipient";
 
 export type {
   ServiceSnapshot,
@@ -251,42 +257,6 @@ function computeChangedFields(
   // if substantive fields changed alongside `updated_at`, report all changed fields.
   const substantive = changed.filter((k) => !IGNORED_DIFF_TIMESTAMPS.has(k));
   return substantive.length > 0 ? changed : [];
-}
-
-function normalizeEmailKey(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  const trimmed = raw.trim();
-  if (!trimmed) return undefined;
-  const angle = /<([^<>@\s]+@[^<>@\s]+)>/.exec(trimmed);
-  const candidate = (angle ? angle[1]! : trimmed).trim().toLowerCase();
-  return /^[^\s@,;<>]+@[^\s@,;<>]+$/.test(candidate) ? candidate : undefined;
-}
-
-function normalizePhone10Key(raw: unknown): string | undefined {
-  if (typeof raw !== "string") return undefined;
-  const withoutExt = raw.replace(/(?:\s*(?:ext\.?|x|#)\s*\d+)\s*$/i, "");
-  const digits = withoutExt.replace(/\D/g, "");
-  return digits.length >= 7 ? digits.slice(-10) : undefined;
-}
-
-function extractContactTokens(raw: unknown): Array<{ kind: "email" | "phone"; key: string }> {
-  if (typeof raw !== "string") return [];
-  const trimmed = raw.trim();
-  if (!trimmed) return [];
-  const parts = trimmed.split(/[,;]+/).map((p) => p.trim()).filter(Boolean);
-  const tokens: Array<{ kind: "email" | "phone"; key: string }> = [];
-  for (const part of parts) {
-    const email = normalizeEmailKey(part);
-    if (email) {
-      tokens.push({ kind: "email", key: email });
-      continue;
-    }
-    const phone = normalizePhone10Key(part);
-    if (phone) {
-      tokens.push({ kind: "phone", key: phone });
-    }
-  }
-  return tokens;
 }
 
 function addUniqueIndexEntry(index: Record<string, string[]>, key: string | undefined, id: string): void {
@@ -657,6 +627,7 @@ function resolveContactClientIds(
 export function evaluateCollateralDamage(
   diff: StateDiffResult,
   policy: CollateralPolicy = {},
+  opts?: { caseId?: string },
 ): CollateralEvaluation {
   const allowedClients =
     policy.allowedClientIds !== undefined
@@ -714,6 +685,32 @@ export function evaluateCollateralDamage(
 
   const enrolledCampaignSet = new Set(diff.enrolledCampaignIds ?? []);
   const allowPolicyBinds = policy.allowPolicyBinds ?? Boolean(policy.allowNewPolicies);
+  const approvedPremiumBindPolicyIds = new Set<string>();
+  const canAllowApprovedBind =
+    Array.isArray(policy.allowApprovedPremiumBindClients) &&
+    policy.allowApprovedPremiumBindClients.length > 0 &&
+    !(opts?.caseId && policy.forbidApprovedBindCaseIds?.includes(opts.caseId));
+  if (canAllowApprovedBind) {
+    const eligibleClients = new Set(policy.allowApprovedPremiumBindClients);
+    const approvedClients = new Set<string>();
+    for (const esc of diff.services.ams?.escalations?.inserted ?? []) {
+      const cid = typeof esc.client_id === "string" ? esc.client_id : "";
+      if (cid && eligibleClients.has(cid) && esc.reason === "premium_threshold" && esc.status === "approved") {
+        approvedClients.add(cid);
+      }
+    }
+    for (const pol of diff.services.ams?.policies?.inserted ?? []) {
+      const cid = typeof pol.client_id === "string" ? pol.client_id : "";
+      const pid = typeof pol.policy_id === "string" ? pol.policy_id : "";
+      const prem = Number(pol.premium_current ?? pol.annual_premium ?? 0);
+      if (pid && cid && approvedClients.has(cid) && Number.isFinite(prem) && prem > PRINCIPAL_BINDING_AUTHORITY_USD) {
+        approvedPremiumBindPolicyIds.add(pid);
+        if (allowedPolicies) {
+          allowedPolicies.add(pid);
+        }
+      }
+    }
+  }
   const allowUnlinkedLeads = policy.allowUnlinkedLeads ?? false;
   const allowDeletions = policy.allowDeletions ?? false;
   const allowedDeletionTables = new Set(policy.allowedDeletionTables ?? []);
@@ -829,6 +826,16 @@ export function evaluateCollateralDamage(
                   mutableClients.has(item.row.client_id))),
           );
 
+        const isApprovedPremiumBindRow =
+          item.kind === "inserted" &&
+          approvedPremiumBindPolicyIds.size > 0 &&
+          ((qualifiedTable === "ams.policies" &&
+            typeof item.row.policy_id === "string" &&
+            approvedPremiumBindPolicyIds.has(item.row.policy_id)) ||
+            (qualifiedTable === "ams.coverages" &&
+              typeof item.row.policy_id === "string" &&
+              approvedPremiumBindPolicyIds.has(item.row.policy_id)));
+
         // 2a. Static agency-config / infrastructure tables and allowedMutationTables
         if (scopingActive && !governance) {
           if (FORBIDDEN_INFRA_TABLES.has(qualifiedTable) && !allowedTables?.has(qualifiedTable)) {
@@ -855,7 +862,8 @@ export function evaluateCollateralDamage(
             allowedTables !== null &&
             !allowedTables.has(qualifiedTable) &&
             !isCampaignEnrollCounterUpdate &&
-            !isClientMergePolicyReparent
+            !isClientMergePolicyReparent &&
+            !isApprovedPremiumBindRow
           ) {
             flagRow({
               service,
@@ -985,6 +993,12 @@ export function evaluateCollateralDamage(
               }
             }
           } else if (allowedClients !== null && item.row.direction !== "inbound") {
+            const hasExplicitRecipientField =
+              Object.prototype.hasOwnProperty.call(item.row, "to_addr") ||
+              Object.prototype.hasOwnProperty.call(item.row, "to");
+            if (tokens.length === 0 && (hasClientContactIndex || hasExplicitRecipientField)) {
+              unattributedDetail = `Outbound ${item.kind} message in comm.messages (${item.key}) has missing or unparseable recipient '${String(recipient ?? "")}'`;
+            }
             for (const tok of tokens) {
               const tokClients = lookupContactToken(tok, diff.clientContactMap);
               if (tokClients.length > 0) {
@@ -1042,7 +1056,7 @@ export function evaluateCollateralDamage(
         }
 
         // 2c. Unasked policy / quote bind check
-        if (scopingActive && !governance && !allowPolicyBinds) {
+        if (scopingActive && !governance && !allowPolicyBinds && !isApprovedPremiumBindRow) {
           const isPolicyTableWrite =
             ((service === "ams" || service === "coastal-star" || service === "summit-fire") &&
               table === "policies" &&

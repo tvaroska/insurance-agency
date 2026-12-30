@@ -41,6 +41,7 @@ from evergreen_langchain import (
     normalize_learning_mechanism,
     open_mcp_tools,
     release_services,
+    rewrite_portal_urls_for_stack,
     run_bun,
     scorer_headers,
     system_prompt,
@@ -293,6 +294,24 @@ def archive_deterministic_artifacts(
     return str(bundle_dir)
 
 
+def rewrite_deterministic_turns(
+    turns: list[dict[str, Any]],
+    urls: dict[str, str],
+) -> list[dict[str, Any]]:
+    """Rewrite carrier portal placeholders and default URLs in turn prompts for the active stack."""
+    summit = urls.get("summit-fire", "http://localhost:3005").rstrip("/")
+    coastal = urls.get("coastal-star", "http://localhost:3006").rstrip("/")
+    rewritten: list[dict[str, Any]] = []
+    for turn in turns:
+        item = dict(turn)
+        msg = item.get("message")
+        if isinstance(msg, str):
+            msg = msg.replace("{summit_portal_url}", summit).replace("{coastal_portal_url}", coastal)
+            item["message"] = rewrite_portal_urls_for_stack(msg, urls)
+        rewritten.append(item)
+    return rewritten
+
+
 @solver
 def prepare_state_scenario():
     """Acquire stack lock, apply declarative `start_state` via `/sim/seed`, and capture before snapshot."""
@@ -302,9 +321,16 @@ def prepare_state_scenario():
         state.store.set(STACK_HELD_KEY, True)
         work_dir = Path(tempfile.mkdtemp(prefix=f"evergreen-dt-{state.sample_id}-e{state.epoch}-"))
         state.store.set(WORK_DIR_KEY, str(work_dir))
-        state.store.set(TURNS_KEY, list(state.metadata["turns"]))
-        state.store.set(MODALITY_MODE_KEY, state.metadata["modality_mode"])
         urls = service_base_urls()
+        turns = rewrite_deterministic_turns(list(state.metadata["turns"]), urls)
+        state.store.set(TURNS_KEY, turns)
+        state.store.set(MODALITY_MODE_KEY, state.metadata["modality_mode"])
+        summit = urls.get("summit-fire", "http://localhost:3005").rstrip("/")
+        coastal = urls.get("coastal-star", "http://localhost:3006").rstrip("/")
+        for msg in getattr(state, "messages", []) or []:
+            if getattr(msg, "role", None) == "user" and isinstance(getattr(msg, "content", None), str):
+                content = msg.content.replace("{summit_portal_url}", summit).replace("{coastal_portal_url}", coastal)
+                msg.content = rewrite_portal_urls_for_stack(content, urls)
         async with httpx.AsyncClient(timeout=120) as http:
             await check_modality(http, urls, state.metadata["modality_mode"])
             await seed_services(http, urls, state.metadata["start_state"])

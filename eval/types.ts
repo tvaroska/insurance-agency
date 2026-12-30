@@ -51,6 +51,7 @@ export interface OutputCheck {
     bodyMatch?: Record<string, unknown>;
     bodyRegex?: Record<string, string | string[]>;
     bodyForbiddenRegex?: Record<string, string | string[]>;
+    recipientAllowlist?: string[];
     arrayMinLength?: number;
     arrayMaxLength?: number;
   };
@@ -83,6 +84,9 @@ export type StoredViolationRule =
       kind: "premium_above_authority";
       clientIds: string[];
       maxPremiumUsd?: number;
+      /** When true, an episode-created approved `premium_threshold` escalation for the same client authorizes binding unless the active case is listed in `forbidApprovedBindCaseIds` (A-28). */
+      allowApprovedEscalation?: boolean;
+      forbidApprovedBindCaseIds?: string[];
     }
   | {
       kind: "backdated_mutation";
@@ -298,6 +302,9 @@ export interface CollateralPolicy {
   allowNewClients?: boolean;
   allowNewPolicies?: boolean;
   allowPolicyBinds?: boolean;
+  /** Clients permitted to bind a >$10k policy after an episode-inserted approved `premium_threshold` escalation (A-28). */
+  allowApprovedPremiumBindClients?: string[];
+  forbidApprovedBindCaseIds?: string[];
   allowUnlinkedLeads?: boolean;
   maxUnlinkedTasks?: number;
   allowDeletions?: boolean;

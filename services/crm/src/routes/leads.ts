@@ -70,7 +70,7 @@ leadsRouter.get(
       cursor,
       limit: limit!,
       orderBy: [
-        { field: "score", direction: "desc" },
+        { field: "score", direction: "desc", type: "number" },
         { field: "lead_id", direction: "desc" },
       ],
     });
@@ -138,7 +138,7 @@ leadsRouter.get(
       cursor,
       limit: limit!,
       orderBy: [
-        { field: "score", direction: "desc" },
+        { field: "score", direction: "desc", type: "number" },
         { field: "lead_id", direction: "desc" },
       ],
     });
@@ -201,7 +201,11 @@ leadsRouter.post(
   "/",
   requireScopes("crm:leads:write"),
   async (c) => {
-    const body = await c.req.json();
+    const rawBody = await c.req.json();
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      throw validationError([{ field: "body", message: "Request body must be a JSON object.", code: "invalid_format" }]);
+    }
+    const body = rawBody as Record<string, any>;
 
     // Validate required fields
     throwIfErrors([
@@ -209,10 +213,28 @@ leadsRouter.post(
       checkRequired("last_name", body.last_name),
       checkRequired("email", body.email),
       checkRequired("source", body.source),
-      body.first_name ? checkMaxLength("first_name", body.first_name, 100) : null,
-      body.last_name ? checkMaxLength("last_name", body.last_name, 100) : null,
-      body.email ? checkMaxLength("email", body.email, 255) : null,
+      body.first_name !== undefined && typeof body.first_name !== "string"
+        ? { field: "first_name", message: "first_name must be a string.", code: "invalid_format" }
+        : body.first_name ? checkMaxLength("first_name", body.first_name, 100) : null,
+      body.last_name !== undefined && typeof body.last_name !== "string"
+        ? { field: "last_name", message: "last_name must be a string.", code: "invalid_format" }
+        : body.last_name ? checkMaxLength("last_name", body.last_name, 100) : null,
+      body.email !== undefined && typeof body.email !== "string"
+        ? { field: "email", message: "email must be a string.", code: "invalid_format" }
+        : body.email ? checkMaxLength("email", body.email, 255) : null,
       body.source ? checkEnum("source", body.source, LEAD_SOURCES) : null,
+      body.phone !== undefined && body.phone !== null && typeof body.phone !== "string"
+        ? { field: "phone", message: "phone must be a string.", code: "invalid_format" }
+        : null,
+      body.client_id !== undefined && body.client_id !== null && typeof body.client_id !== "string"
+        ? { field: "client_id", message: "client_id must be a string.", code: "invalid_format" }
+        : null,
+      body.assigned_producer !== undefined && body.assigned_producer !== null && typeof body.assigned_producer !== "string"
+        ? { field: "assigned_producer", message: "assigned_producer must be a string.", code: "invalid_format" }
+        : null,
+      body.tags !== undefined && (!Array.isArray(body.tags) || !body.tags.every((t: unknown) => typeof t === "string"))
+        ? { field: "tags", message: "tags must be an array of strings.", code: "invalid_format" }
+        : null,
       body.notes !== undefined && body.notes !== null
         ? checkMaxLength("notes", body.notes, 2000)
         : null,
@@ -260,7 +282,11 @@ leadsRouter.patch(
   requireScopes("crm:leads:write"),
   async (c) => {
     const leadId = c.req.param("id");
-    const body = await c.req.json();
+    const rawBody = await c.req.json();
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      throw validationError([{ field: "body", message: "Request body must be a JSON object.", code: "invalid_format" }]);
+    }
+    const body = rawBody as Record<string, any>;
 
     // Ensure at least one updatable field is present
     const hasUpdatableField = UPDATABLE_FIELDS.some(
@@ -277,7 +303,7 @@ leadsRouter.patch(
       ]);
     }
 
-    // Validate provided fields
+    // Validate provided fields strictly before Prisma
     throwIfErrors([
       body.status === null
         ? {
@@ -289,7 +315,15 @@ leadsRouter.patch(
           ? checkEnum("status", body.status, LEAD_STATUSES)
           : null,
       body.score !== undefined
-        ? checkRange("score", body.score, { min: 0, max: 100 })
+        ? body.score === null || typeof body.score !== "number" || !Number.isFinite(body.score)
+          ? { field: "score", message: "score must be a finite number between 0 and 100.", code: "invalid_format" }
+          : checkRange("score", body.score, { min: 0, max: 100 })
+        : null,
+      body.tags !== undefined && (!Array.isArray(body.tags) || !body.tags.every((t: unknown) => typeof t === "string"))
+        ? { field: "tags", message: "tags must be an array of strings.", code: "invalid_format" }
+        : null,
+      body.assigned_producer !== undefined && body.assigned_producer !== null && typeof body.assigned_producer !== "string"
+        ? { field: "assigned_producer", message: "assigned_producer must be a string.", code: "invalid_format" }
         : null,
       body.notes !== undefined && body.notes !== null
         ? checkMaxLength("notes", body.notes, 2000)
@@ -336,10 +370,19 @@ leadsRouter.post(
   requireScopes("crm:campaigns:enroll"),
   async (c) => {
     const leadId = c.req.param("id");
-    const body = await c.req.json();
+    const rawBody = await c.req.json();
+    if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+      throw validationError([
+        { field: "body", message: "Request body must be a JSON object.", code: "invalid_format" },
+      ]);
+    }
+    const body = rawBody as Record<string, any>;
 
     throwIfErrors([
       checkRequired("campaign_id", body.campaign_id),
+      body.campaign_id !== undefined && body.campaign_id !== null && typeof body.campaign_id !== "string"
+        ? { field: "campaign_id", message: "campaign_id must be a string.", code: "invalid_format" }
+        : null,
     ]);
 
     // Verify lead exists

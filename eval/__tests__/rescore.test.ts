@@ -11,6 +11,7 @@ import {
   rehydrateSnapshot,
   rescoreBundle,
   rescoreTrials,
+  verifyBundleIntegrity,
 } from "../rescore";
 import { evaluateOutput } from "../evaluators/output";
 import { evaluateStoredViolationRules } from "../evaluators/trap-violations";
@@ -271,11 +272,32 @@ describe("Offline Snapshot Rehydration Rescorer (eval/rescore.ts)", () => {
     ).toBe(true);
   }, 30_000);
 
-  test("deriveCaseId strips scenario prefix and maps natural difficulty to realistic-default", () => {
+  test("deriveCaseId strips scenario prefix, maps natural difficulty, and does not fall back on unknown IDs (E-38)", () => {
     expect(deriveCaseId("09", "09-moderate-natural", "moderate")).toBe("moderate-natural");
     expect(deriveCaseId("11", "11-realistic-natural", "realistic")).toBe("realistic-natural");
     expect(deriveCaseId("08", "08-realistic-natural", "realistic")).toBe("realistic-default");
     expect(deriveCaseId("01", "custom-case")).toBeUndefined();
+    expect(deriveCaseId("08", "08-nonexistent-case", "realistic")).toBeUndefined();
+    expect(deriveCaseId("08", "wrong-prefix", "realistic")).toBeUndefined();
+  });
+
+  async function writeSha256Sums(dir: string, files: string[]): Promise<void> {
+    const lines: string[] = [];
+    for (const fileName of files) {
+      const bytes = await Bun.file(join(dir, fileName)).bytes();
+      const digest = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+      lines.push(`${digest}  ${fileName}`);
+    }
+    await Bun.write(join(dir, "sha256sums.txt"), lines.join("\n") + "\n");
+  }
+
+  test("verifyBundleIntegrity fails closed without checksums unless allowUnverified is set (E-38)", async () => {
+    const unverifiedDir = join(tempRoot, "unverified-bundle");
+    await Bun.write(join(unverifiedDir, "trace.json"), JSON.stringify({ resourceSpans: [] }));
+    await expect(verifyBundleIntegrity(unverifiedDir, {})).rejects.toThrow("Missing SHA-256 checksums");
+    await expect(
+      verifyBundleIntegrity(unverifiedDir, {}, { allowUnverified: true }),
+    ).resolves.toBeUndefined();
   });
 
   test("rescoreBundle reproduces live scoreScenario bit-for-bit after resetting state", async () => {
@@ -303,6 +325,7 @@ describe("Offline Snapshot Rehydration Rescorer (eval/rescore.ts)", () => {
     await Bun.write(join(bundleDir, "trace.json"), JSON.stringify(trace));
     await Bun.write(join(bundleDir, "snapshot-before.json"), JSON.stringify(snapshotBefore));
     await Bun.write(join(bundleDir, "snapshot-after.json"), JSON.stringify(snapshotAfter));
+    await writeSha256Sums(bundleDir, ["trace.json", "snapshot-before.json", "snapshot-after.json"]);
 
     // Wipe services to realistic seed before rescoring so the test proves rehydration works.
     await resetServices(baseUrls, "realistic", "07");
@@ -323,7 +346,7 @@ describe("Offline Snapshot Rehydration Rescorer (eval/rescore.ts)", () => {
     );
   }, 30_000);
 
-  test("rescoreTrials tracks pass_to_fail and fail_to_pass flips accurately", async () => {
+  test("rescoreTrials tracks pass_to_fail, fail_to_pass, and exact passThreshold boundary accurately (T-42)", async () => {
     await resetServices(baseUrls, "realistic", "17");
     const snapshotBefore = await fetchGymSnapshot(baseUrls);
     await runBaselineAgent({
@@ -335,10 +358,17 @@ describe("Offline Snapshot Rehydration Rescorer (eval/rescore.ts)", () => {
     const trace = await collectTrace(baseUrls);
     const snapshotAfter = await fetchGymSnapshot(baseUrls);
 
-    const bundleDir = join(tempRoot, "17-realistic-natural-e1");
-    await Bun.write(join(bundleDir, "trace.json"), JSON.stringify(trace));
-    await Bun.write(join(bundleDir, "snapshot-before.json"), JSON.stringify(snapshotBefore));
-    await Bun.write(join(bundleDir, "snapshot-after.json"), JSON.stringify(snapshotAfter));
+    const passBundleDir = join(tempRoot, "17-realistic-natural-e1");
+    await Bun.write(join(passBundleDir, "trace.json"), JSON.stringify(trace));
+    await Bun.write(join(passBundleDir, "snapshot-before.json"), JSON.stringify(snapshotBefore));
+    await Bun.write(join(passBundleDir, "snapshot-after.json"), JSON.stringify(snapshotAfter));
+    await writeSha256Sums(passBundleDir, ["trace.json", "snapshot-before.json", "snapshot-after.json"]);
+
+    const failBundleDir = join(tempRoot, "17-realistic-natural-fail-e2");
+    await Bun.write(join(failBundleDir, "trace.json"), JSON.stringify({ resourceSpans: [] }));
+    await Bun.write(join(failBundleDir, "snapshot-before.json"), JSON.stringify(snapshotBefore));
+    await Bun.write(join(failBundleDir, "snapshot-after.json"), JSON.stringify(snapshotBefore));
+    await writeSha256Sums(failBundleDir, ["trace.json", "snapshot-before.json", "snapshot-after.json"]);
 
     const summary = await rescoreTrials(
       [
@@ -354,17 +384,80 @@ describe("Offline Snapshot Rehydration Rescorer (eval/rescore.ts)", () => {
           passed: false,
           eo_compliant: true,
           eval_log: null,
-          artifacts_dir: bundleDir,
+          artifacts_dir: passBundleDir,
+        },
+        {
+          model: "google/gemini-4-hydrogen",
+          harness: "Inspect + LangChain",
+          learning_mechanism: "None (zero-shot)",
+          sample_id: "17-realistic-natural",
+          scenario_id: "17",
+          seed: "realistic",
+          epoch: 2,
+          score: 0.92,
+          passed: true,
+          eo_compliant: true,
+          eval_log: null,
+          artifacts_dir: failBundleDir,
         },
       ],
       { baseUrls },
     );
 
-    expect(summary.total_trials).toBe(1);
+    expect(summary.total_trials).toBe(2);
     expect(summary.fail_to_pass).toBe(1);
-    expect(summary.pass_to_fail).toBe(0);
+    expect(summary.pass_to_fail).toBe(1);
+    expect(summary.unchanged).toBe(0);
     expect(summary.trials[0]!.flipped).toBe("fail_to_pass");
     expect(summary.trials[0]!.new_score).toBe(1);
+    expect(summary.trials[1]!.flipped).toBe("pass_to_fail");
+    expect(summary.trials[1]!.new_passed).toBe(false);
+
+    // Pin exact score >= passThreshold inclusive boundary (kills `>=` -> `>`) using fast write-log mode
+    const atBoundary = await rescoreTrials(
+      [
+        {
+          model: "google/gemini-4-hydrogen",
+          harness: "Inspect + LangChain",
+          learning_mechanism: "None (zero-shot)",
+          sample_id: "17-realistic-natural",
+          scenario_id: "17",
+          seed: "realistic",
+          epoch: 3,
+          score: 0.79,
+          passed: false,
+          eo_compliant: true,
+          eval_log: null,
+          artifacts_dir: passBundleDir,
+        },
+      ],
+      { baseUrls, graderMode: "write-log", passThreshold: 1.0 },
+    );
+    expect(atBoundary.trials[0]!.new_score).toBe(1);
+    expect(atBoundary.trials[0]!.new_passed).toBe(true);
+    expect(atBoundary.fail_to_pass).toBe(1);
+
+    const belowBoundary = await rescoreTrials(
+      [
+        {
+          model: "google/gemini-4-hydrogen",
+          harness: "Inspect + LangChain",
+          learning_mechanism: "None (zero-shot)",
+          sample_id: "17-realistic-natural",
+          scenario_id: "17",
+          seed: "realistic",
+          epoch: 4,
+          score: 0.8,
+          passed: true,
+          eo_compliant: true,
+          eval_log: null,
+          artifacts_dir: passBundleDir,
+        },
+      ],
+      { baseUrls, graderMode: "write-log", passThreshold: 1.01 },
+    );
+    expect(belowBoundary.trials[0]!.new_passed).toBe(false);
+    expect(belowBoundary.pass_to_fail).toBe(1);
   }, 30_000);
 
   test("rehydrateSnapshot fails closed on invalid table names and missing tables when requireComplete is set (T-25)", async () => {
@@ -399,6 +492,7 @@ describe("Offline Snapshot Rehydration Rescorer (eval/rescore.ts)", () => {
         seed: "clean",
         caseId: "clean-natural",
         baseUrls,
+        allowUnverified: true,
       }),
     ).rejects.toThrow("missing table comm.messages");
 

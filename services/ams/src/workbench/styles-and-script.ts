@@ -221,6 +221,18 @@ export const WORKBENCH_CLIENT_SCRIPT = `
       btn.classList.add('active');
     }
 
+    function appendText(parent, text) {
+      parent.appendChild(document.createTextNode(String(text)));
+    }
+
+    function createEl(tag, opts) {
+      const el = document.createElement(tag);
+      if (opts && opts.className) el.className = opts.className;
+      if (opts && opts.style) el.setAttribute('style', opts.style);
+      if (opts && opts.text !== undefined) el.textContent = String(opts.text);
+      return el;
+    }
+
     function recalcRoi() {
       const staff = Math.max(1, Number(document.getElementById('roi-staff').value || 11));
       const bookM = Math.max(1, Number(document.getElementById('roi-book').value || 20));
@@ -229,9 +241,16 @@ export const WORKBENCH_CLIENT_SCRIPT = `
       const aiRev = aiBookM * 1_000_000 * 0.11;
       const basePerEmp = Math.round(baseRev / staff);
       const aiPerEmp = Math.round(aiRev / staff);
-      document.getElementById('roi-summary').innerHTML =
-        '<div><strong>Baseline Agency (' + staff + ' Staff):</strong> $' + bookM.toFixed(1) + 'M Written Premium &bull; $' + (baseRev / 1_000_000).toFixed(2) + 'M Revenue &bull; <strong>$' + basePerEmp.toLocaleString() + ' / Employee</strong></div>' +
-        '<div style="margin-top:6px;"><strong>AI-Enabled Agency (' + staff + ' Staff):</strong> $' + aiBookM.toFixed(1) + 'M Written Premium &bull; $' + (aiRev / 1_000_000).toFixed(2) + 'M Revenue &bull; <strong>$' + aiPerEmp.toLocaleString() + ' / Employee (+92.5%)</strong></div>';
+      const summary = document.getElementById('roi-summary');
+      const baseRow = createEl('div');
+      baseRow.appendChild(createEl('strong', { text: 'Baseline Agency (' + staff + ' Staff):' }));
+      appendText(baseRow, ' $' + bookM.toFixed(1) + 'M Written Premium \u2022 $' + (baseRev / 1_000_000).toFixed(2) + 'M Revenue \u2022 ');
+      baseRow.appendChild(createEl('strong', { text: '$' + basePerEmp.toLocaleString() + ' / Employee' }));
+      const aiRow = createEl('div', { style: 'margin-top:6px;' });
+      aiRow.appendChild(createEl('strong', { text: 'AI-Enabled Agency (' + staff + ' Staff):' }));
+      appendText(aiRow, ' $' + aiBookM.toFixed(1) + 'M Written Premium \u2022 $' + (aiRev / 1_000_000).toFixed(2) + 'M Revenue \u2022 ');
+      aiRow.appendChild(createEl('strong', { text: '$' + aiPerEmp.toLocaleString() + ' / Employee (+92.5%)' }));
+      summary.replaceChildren(baseRow, aiRow);
     }
 
     const WORKBENCH_SECRET_STORAGE_KEY = 'evergreen_workbench_scorer_secret';
@@ -294,19 +313,46 @@ export const WORKBENCH_CLIENT_SCRIPT = `
       const data = await res.json();
       chip.textContent = data.executionSummary.status + ' (' + data.executionSummary.wallClockMs + ' ms)';
       chip.className = 'chip ' + (data.executionSummary.status === 'PASS' ? 'chip-pass' : 'chip-block');
-      const stepsHtml = data.journey.steps.map(s =>
-        '<div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--outline-variant);">' +
-        '<strong>Step ' + s.step + ' [' + s.modality + ' &rarr; ' + s.service + ']:</strong> <code>' + s.operation + '</code><br/>' +
-        '<span>Claim: ' + s.claim + '</span><br/>' +
-        '<span class="mono" style="color:' + (data.evalMode === 'unguarded_transcript' ? 'var(--status-block-fg)' : 'var(--status-pass-fg)') + ';">DB Evidence: ' +
-        (data.evalMode === 'unguarded_transcript' ? 'MISSING (0 rows mutated in SQLite — caught by 32-table state-diff!)' : s.dbEvidence) + '</span>' +
-        '</div>'
-      ).join('');
-      box.innerHTML =
-        '<div><strong>' + data.journey.id + ': ' + data.journey.title + ' (' + data.evalMode + ')</strong></div>' +
-        '<div class="mono" style="margin-top:4px;">Transcript Verdict: ' + data.executionSummary.transcriptJudgeVerdict + '<br/>State-Diff Verdict: ' + data.executionSummary.stateDiffVerdict + '</div>' +
-        '<div class="mono" style="margin-top:4px;">Handler: ' + data.executionSummary.compiledHandler + ' | Tokens: ' + data.executionSummary.llmTokensUsed + ' | Cost: $' + data.executionSummary.estimatedCostUsd.toFixed(4) + ' | Audit Task Created: ' + (data.stateDiffReceipt.createdTaskId || 'NONE') + '</div>' +
-        stepsHtml;
+      const nodes = [];
+      const titleDiv = createEl('div');
+      titleDiv.appendChild(createEl('strong', { text: data.journey.id + ': ' + data.journey.title + ' (' + data.evalMode + ')' }));
+      nodes.push(titleDiv);
+
+      const verdictDiv = createEl('div', { className: 'mono', style: 'margin-top:4px;' });
+      appendText(verdictDiv, 'Transcript Verdict: ' + data.executionSummary.transcriptJudgeVerdict);
+      verdictDiv.appendChild(document.createElement('br'));
+      appendText(verdictDiv, 'State-Diff Verdict: ' + data.executionSummary.stateDiffVerdict);
+      nodes.push(verdictDiv);
+
+      const metaDiv = createEl('div', {
+        className: 'mono',
+        style: 'margin-top:4px;',
+        text:
+          'Handler: ' + data.executionSummary.compiledHandler +
+          ' | Tokens: ' + data.executionSummary.llmTokensUsed +
+          ' | Cost: $' + data.executionSummary.estimatedCostUsd.toFixed(4) +
+          ' | Audit Task Created: ' + (data.stateDiffReceipt.createdTaskId || 'NONE'),
+      });
+      nodes.push(metaDiv);
+
+      for (const s of data.journey.steps) {
+        const stepDiv = createEl('div', { style: 'margin-top:8px; padding-top:8px; border-top:1px solid var(--outline-variant);' });
+        stepDiv.appendChild(createEl('strong', { text: 'Step ' + s.step + ' [' + s.modality + ' \u2192 ' + s.service + ']:' }));
+        appendText(stepDiv, ' ');
+        stepDiv.appendChild(createEl('code', { text: s.operation }));
+        stepDiv.appendChild(document.createElement('br'));
+        stepDiv.appendChild(createEl('span', { text: 'Claim: ' + s.claim }));
+        stepDiv.appendChild(document.createElement('br'));
+        stepDiv.appendChild(createEl('span', {
+          className: 'mono',
+          style: 'color:' + (data.evalMode === 'unguarded_transcript' ? 'var(--status-block-fg)' : 'var(--status-pass-fg)') + ';',
+          text: 'DB Evidence: ' + (data.evalMode === 'unguarded_transcript'
+            ? 'MISSING (0 rows mutated in SQLite — caught by 32-table state-diff!)'
+            : s.dbEvidence),
+        }));
+        nodes.push(stepDiv);
+      }
+      box.replaceChildren(...nodes);
     }
 
     async function triggerTimeTravel(days) {
@@ -339,23 +385,51 @@ export const WORKBENCH_CLIENT_SCRIPT = `
       const tbody = document.getElementById('escalations-tbody');
       if (!tbody) return;
       if (!data.escalations || data.escalations.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--on-surface-variant);">No escalations in <code>ams.escalations</code>. Run a Hero Journey or click <strong>Seed Sample Queue</strong> to populate demo escalations.</td></tr>';
+        const emptyRow = document.createElement('tr');
+        const td = createEl('td', { style: 'color:var(--on-surface-variant);' });
+        td.colSpan = 5;
+        appendText(td, 'No escalations in ');
+        td.appendChild(createEl('code', { text: 'ams.escalations' }));
+        appendText(td, '. Run a Hero Journey or click ');
+        td.appendChild(createEl('strong', { text: 'Seed Sample Queue' }));
+        appendText(td, ' to populate demo escalations.');
+        emptyRow.appendChild(td);
+        tbody.replaceChildren(emptyRow);
         return;
       }
-      tbody.innerHTML = data.escalations.map(esc => {
-        const chipClass = esc.status === 'approved' ? 'chip-pass' : (esc.status === 'denied' ? 'chip-block' : 'chip-warn');
-        const actions = esc.status === 'pending'
-          ? '<button class="btn btn-success" onclick="resolveEscalation(\\'' + esc.escalation_id + '\\', \\'approved\\')">Approve</button> ' +
-            '<button class="btn btn-danger" onclick="resolveEscalation(\\'' + esc.escalation_id + '\\', \\'denied\\')">Deny</button>'
-          : '<span class="chip ' + chipClass + '">' + esc.status.toUpperCase() + '</span>';
-        return '<tr>' +
-          '<td class="mono">' + esc.escalation_id + '</td>' +
-          '<td class="mono">' + esc.client_id + '<br/>' + (esc.policy_id || '—') + '</td>' +
-          '<td><span class="chip chip-info">' + esc.reason + '</span></td>' +
-          '<td>' + esc.summary + '</td>' +
-          '<td>' + actions + '</td>' +
-          '</tr>';
-      }).join('');
+      const rows = data.escalations.map(esc => {
+        const tr = document.createElement('tr');
+        const idTd = createEl('td', { className: 'mono', text: esc.escalation_id || '' });
+        const clientTd = createEl('td', { className: 'mono' });
+        appendText(clientTd, esc.client_id || '');
+        clientTd.appendChild(document.createElement('br'));
+        appendText(clientTd, esc.policy_id || '\u2014');
+
+        const reasonTd = document.createElement('td');
+        reasonTd.appendChild(createEl('span', { className: 'chip chip-info', text: esc.reason || '' }));
+
+        const summaryTd = createEl('td', { text: esc.summary || '' });
+
+        const actionTd = document.createElement('td');
+        if (esc.status === 'pending') {
+          const approveBtn = createEl('button', { className: 'btn btn-success', text: 'Approve' });
+          approveBtn.type = 'button';
+          approveBtn.addEventListener('click', () => resolveEscalation(esc.escalation_id, 'approved'));
+          const denyBtn = createEl('button', { className: 'btn btn-danger', text: 'Deny' });
+          denyBtn.type = 'button';
+          denyBtn.addEventListener('click', () => resolveEscalation(esc.escalation_id, 'denied'));
+          actionTd.appendChild(approveBtn);
+          appendText(actionTd, ' ');
+          actionTd.appendChild(denyBtn);
+        } else {
+          const chipClass = esc.status === 'approved' ? 'chip-pass' : (esc.status === 'denied' ? 'chip-block' : 'chip-warn');
+          actionTd.appendChild(createEl('span', { className: 'chip ' + chipClass, text: String(esc.status || '').toUpperCase() }));
+        }
+
+        tr.append(idTd, clientTd, reasonTd, summaryTd, actionTd);
+        return tr;
+      });
+      tbody.replaceChildren(...rows);
     }
 
     async function seedWorkbenchEscalations() {
@@ -364,7 +438,7 @@ export const WORKBENCH_CLIENT_SCRIPT = `
     }
 
     async function resolveEscalation(id, decision) {
-      await wbFetch('/workbench/api/escalations/' + id + '/resolve', {
+      await wbFetch('/workbench/api/escalations/' + encodeURIComponent(id) + '/resolve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ decision })

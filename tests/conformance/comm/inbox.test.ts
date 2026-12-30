@@ -95,10 +95,10 @@ describe("filters", () => {
     expect(ids(await inbox({ since: "2026-01-02T00:00:00Z", until: "2026-01-03T00:00:00Z" }))).toEqual(["M4", "M3", "M2"]);
   });
 
-  test("COMM-R19: bounds are compared as text, not as dates", async () => {
-    // M5 is half a second after this bound in time, but "." sorts before "Z" as text.
-    expect(ids(await inbox({ until: "2026-01-04T00:00:00Z" }))).toContain("M5");
-    expect(ids(await inbox({ since: "2026-01-04T00:00:00Z" }))).toEqual([]);
+  test("COMM-R19: bounds are compared as UTC instants across fractional-second formats (A-33)", async () => {
+    // M5 is 2026-01-04T00:00:00.500Z, half a second after 2026-01-04T00:00:00Z.
+    expect(ids(await inbox({ until: "2026-01-04T00:00:00Z" }))).not.toContain("M5");
+    expect(ids(await inbox({ since: "2026-01-04T00:00:00Z" }))).toEqual(["M5"]);
     expect(ids(await inbox({ since: "2026-01-03" }))).toEqual(["M5", "M4", "M3"]);
   });
 });

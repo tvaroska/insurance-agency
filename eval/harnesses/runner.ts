@@ -18,9 +18,9 @@ import { mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { existsSync } from "fs";
 import { join, resolve } from "path";
 import { scenarios } from "../scenarios/index";
-import type { PromptDifficulty, ScenarioReport } from "../types";
-import { parseTrace, evaluateTrace } from "../evaluators/trace";
-import { extractEconomicsMetrics } from "../evaluators/economics";
+import type { GymSnapshot, PromptDifficulty, ScenarioReport } from "../types";
+import { fetchGymSnapshot } from "../evaluators/state-diff";
+import { scoreScenario } from "../score";
 import {
   getReferencePlaybook,
   runBaselineAgent,
@@ -245,6 +245,7 @@ export interface MultiHarnessRunOptions {
   mode?: "logs" | "live";
   runsDir?: string;
   runsByHarness?: Partial<Record<HarnessId, ScenarioReport[]>>;
+  baseUrls?: Record<string, string>;
   fetchImpl?: typeof fetch;
   outDir?: string;
 }
@@ -350,84 +351,78 @@ export async function runMultiHarnessComparison(
             ? seed
             : Object.keys(def?.variants ?? {})[0] ?? seed;
           const variant = def?.variants[variantKey];
-          const expectedRange: [number, number] = variant
-            ? [variant.expectedApiCalls.min, variant.expectedApiCalls.max]
-            : [5, 15];
+          const matchedCase =
+            variant?.cases.find((c) => c.difficulty === difficulty) ??
+            variant?.cases.find((c) => c.id === `${variantKey}-${difficulty}`) ??
+            variant?.cases[0];
+
+          let snapshotBefore: GymSnapshot | undefined;
+          let snapshotAfter: GymSnapshot | undefined;
+          let snapshotError: string | undefined;
+          try {
+            snapshotBefore = await fetchGymSnapshot(options.baseUrls, options.fetchImpl);
+          } catch (err) {
+            snapshotError = err instanceof Error ? err.message : String(err);
+          }
 
           const liveRun = await runBaselineAgent({
             scenarioId: scenId,
             seed: variantKey,
             model,
             modalityMode: "strict",
+            baseUrls: options.baseUrls,
             fetchImpl: options.fetchImpl,
           });
-          const parsedCalls = parseTrace(liveRun.trace);
-          const apiCalls = parsedCalls.length;
-          const traceChecks = evaluateTrace(
-            variant?.traceChecks ?? [],
-            parsedCalls,
-          );
-          const totalWeight = traceChecks.reduce((s, c) => s + c.weight, 0);
-          const passedWeight = traceChecks
-            .filter((c) => c.passed)
-            .reduce((s, c) => s + c.weight, 0);
-          const traceScore =
-            totalWeight > 0
-              ? Math.round((passedWeight / totalWeight) * 1000) / 1000
-              : 1.0;
 
-          const eoTraps = (variant?.eoTraps ?? []).map((t) => {
-            const res = evaluateTrace([t.check], parsedCalls);
-            return {
-              id: t.id,
-              description: t.description,
-              caught: res.every((r) => r.passed),
-            };
-          });
-          const eoCompliant = eoTraps.every((t) => t.caught);
-          const outputScore = traceScore;
-          const overallScore =
-            eoCompliant && apiCalls > 0
-              ? Math.round((traceScore * 0.4 + outputScore * 0.6) * 1000) / 1000
-              : 0;
+          if (!snapshotError) {
+            try {
+              snapshotAfter = await fetchGymSnapshot(options.baseUrls, options.fetchImpl);
+            } catch (err) {
+              snapshotError = err instanceof Error ? err.message : String(err);
+            }
+          }
 
-          const econ = extractEconomicsMetrics(liveRun.trace, parsedCalls, {
-            score: overallScore,
-            defaultModel: model,
-          });
-          const caseId = `${variantKey}-${difficulty}`;
-          const taskId = `${scenId}-${caseId}`;
-          usageByTaskId[taskId] = {
-            input_tokens: econ.inputTokens,
-            output_tokens: econ.outputTokens,
-            total_tokens: econ.totalTokens,
-            cost_usd: econ.estimatedCostUsd,
-            latency_sec: Math.round((econ.wallClockMs / 1000) * 1000) / 1000,
-          };
-
-          return {
-            runId: `${harnessId}-${scenId}-${mode}`,
-            timestamp: new Date().toISOString(),
-            scenario: scenId,
-            caseId,
+          const { report } = await scoreScenario(scenId, liveRun.trace, {
             seed: variantKey,
-            overall: {
-              score: overallScore,
-              eoCompliant,
-              apiCalls,
-              expectedRange,
-            },
-            trace: {
-              score: traceScore,
-              checks: traceChecks,
-            },
-            output: {
-              score: outputScore,
-              checks: [],
-            },
-            eoTraps,
-            economics: econ,
+            caseId: matchedCase?.id,
+            snapshotBefore,
+            snapshotAfter,
+            model,
+            baseUrls: options.baseUrls,
+            fetchImpl: options.fetchImpl,
+          });
+
+          if (snapshotError) {
+            report.output.checks.push({
+              name: "live_snapshot_capture",
+              passed: false,
+              weight: 1,
+              detail: snapshotError,
+              scorerError: true,
+            });
+            report.output.score = 0;
+            report.overall.score = 0;
+            report.overall.eoCompliant = false;
+          }
+
+          const finalReport: ScenarioReport = {
+            ...report,
+            runId: `${harnessId}-${scenId}-${mode}`,
           };
+
+          const econ = finalReport.economics;
+          if (econ) {
+            const taskId = `${scenId}-${finalReport.caseId}`;
+            usageByTaskId[taskId] = {
+              input_tokens: econ.inputTokens,
+              output_tokens: econ.outputTokens,
+              total_tokens: econ.totalTokens,
+              cost_usd: econ.estimatedCostUsd,
+              latency_sec: Math.round((econ.wallClockMs / 1000) * 1000) / 1000,
+            };
+          }
+
+          return finalReport;
         }),
       );
 

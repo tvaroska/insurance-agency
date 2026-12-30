@@ -25,9 +25,14 @@ import threading
 from typing import Any
 from urllib.parse import urlparse
 
-GYM_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SHEET = GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-sheet.md"
-DEFAULT_KEY = GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-key.json"
+from release_index import (
+    GYM_ROOT,
+    RELEASE_INDEX_PATH,
+    default_blind_audit_paths,
+    validate_audit_packet,
+)
+
+DEFAULT_SHEET, DEFAULT_KEY = default_blind_audit_paths()
 HTML_TEMPLATE = Path(__file__).resolve().with_name("blind_audit_workbench.html")
 
 SERVICE_ORDER: tuple[str, ...] = (
@@ -834,6 +839,8 @@ def parse_sheet_state(markdown: str) -> dict[str, dict[str, Any]]:
         fail_m = _FAIL_RE.search(block)
         pass_checked = bool(pass_m and pass_m.group(2).lower() == "x")
         fail_checked = bool(fail_m and fail_m.group(2).lower() == "x")
+        if pass_checked and fail_checked:
+            raise ValueError(f"{aud_id} has both PASS and FAIL checked")
         passed: bool | None = True if pass_checked else (False if fail_checked else None)
 
         note_m = _NOTE_RE.search(block)
@@ -966,10 +973,14 @@ class BlindAuditStore:
         sheet_path: Path = DEFAULT_SHEET,
         key_path: Path = DEFAULT_KEY,
         gym_root: Path = GYM_ROOT,
+        allow_historical: bool = False,
+        index_path: Path = RELEASE_INDEX_PATH,
     ) -> None:
         self.sheet_path = sheet_path
         self.key_path = key_path
         self.gym_root = gym_root
+        self.allow_historical = allow_historical
+        self.index_path = index_path
         self._lock = threading.Lock()
         self._detail_cache: dict[str, dict[str, Any]] = {}
         self._index: list[dict[str, Any]] = []
@@ -977,7 +988,12 @@ class BlindAuditStore:
         self._load_blind_index()
 
     def _load_blind_index(self) -> None:
-        key_doc = json.loads(self.key_path.read_text(encoding="utf-8"))
+        key_doc = validate_audit_packet(
+            self.sheet_path,
+            self.key_path,
+            allow_historical=self.allow_historical,
+            index_path=self.index_path,
+        )
         # Strictly whitelist ONLY non-identifying locator fields; drop model, arm, scores, verdicts.
         for raw in key_doc["items"]:
             entry = {
@@ -1203,15 +1219,27 @@ def create_server(
     return ThreadingHTTPServer((host, port), Handler)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evergreen DB-State Blind Audit Workbench")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="Port (default: 8765)")
     parser.add_argument("--sheet", type=Path, default=DEFAULT_SHEET, help="Blind audit Markdown sheet")
     parser.add_argument("--key", type=Path, default=DEFAULT_KEY, help="Sealed audit key (locators only)")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--allow-historical",
+        action="store_true",
+        help="Explicitly allow inspecting an archived historical blind audit packet",
+    )
+    args = parser.parse_args(argv)
 
-    store = BlindAuditStore(sheet_path=args.sheet, key_path=args.key)
+    try:
+        store = BlindAuditStore(
+            sheet_path=args.sheet,
+            key_path=args.key,
+            allow_historical=args.allow_historical,
+        )
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     server = create_server(store, host=args.host, port=args.port)
     print(f"Evergreen Blind Audit Workbench listening on http://{args.host}:{args.port}/", flush=True)
     print(f"Saving verdicts into: {args.sheet}", flush=True)

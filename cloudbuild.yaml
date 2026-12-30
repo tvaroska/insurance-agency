@@ -54,6 +54,8 @@ steps:
 
   # ------------------------------------------------------------------------- #
   # 3. Evaluation System, OpenAPI Contracts, Hygiene & Integration Tests      #
+  #    (Pure-TS suites only; Python-backed eval/inspect & eval/openenv run    #
+  #     in step 3b where python3 is installed.)                               #
   # ------------------------------------------------------------------------- #
   - id: eval-and-contract-tests
     name: oven/bun:1.4.4
@@ -67,7 +69,7 @@ steps:
         set -euo pipefail
         bun install -g @ast-grep/cli@0.51.1
         ast-grep scan --rule specs/ast.rules.yaml
-        bun test eval/__tests__/ eval/*/__tests__/
+        bun test eval/__tests__/ eval/hal/__tests__/ eval/harbor/__tests__/ eval/harnesses/__tests__/
         echo "=== Running tests/*.test.ts (OpenAPI route contract & repo hygiene) ==="
         bun test tests/*.test.ts
         echo "=== Running tests/integration/*.test.ts ==="
@@ -92,6 +94,7 @@ steps:
         /tmp/evergreen-inspect-venv/bin/pip install -q --no-cache-dir -r eval/inspect/requirements.txt
         python3 scripts/check_docs_and_specs.py
         /tmp/evergreen-inspect-venv/bin/pytest -p no:cacheprovider eval/inspect/tests
+        bun test eval/inspect/__tests__/ eval/openenv/__tests__/
 
   # ------------------------------------------------------------------------- #
   # 4. End-to-End 20-Scenario Harness & Showcase Preflight Validation         #
@@ -120,4 +123,6 @@ steps:
         set -euo pipefail
         bun test tests/conformance
 
+# Measured canonical scripts/gate.sh: 8m27s serial (validate-harness 3m50s under load;
+# conformance 2m06s); steps 2-5 run in parallel after install-deps, giving >2x margin at 900s.
 timeout: "900s"

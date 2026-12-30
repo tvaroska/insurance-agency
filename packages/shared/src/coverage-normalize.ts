@@ -87,6 +87,10 @@ export const EXPLICIT_PD_KEYS = [
   "pdLimit",
 ] as const;
 
+export const LIABILITY_CONTEXT_PER_PERSON_KEYS = ["person"] as const;
+export const LIABILITY_CONTEXT_PER_ACCIDENT_KEYS = ["accident", "occurrence"] as const;
+export const LIABILITY_CONTEXT_PD_KEYS = ["property"] as const;
+
 export const TARGET_LIMIT_KEY_SET = new Set<string>(TARGET_LIMIT_KEYS);
 export const BASE_LIMIT_KEY_SET = new Set<string>(BASE_LIMIT_KEYS);
 export const PREVIOUS_LIMIT_KEY_SET = new Set<string>(PREVIOUS_LIMIT_KEYS);
@@ -238,7 +242,14 @@ export const PD_SHORTCUT_KEYS = new Set([
 ]);
 
 const CLEAN_LIMIT_PART_RE =
-  /^\s*\$?\d[\d,]*(?:\.\d+)?(?:\s*(?:million|mil|m|thousand|k))?(?:\s*csl)?\s*$/i;
+  /^\s*\$?\d[\d,]*(?:\.\d+)?(?:\s*[-]?\s*(?:million|mil|m|thousand|k))?(?:\s*csl)?\s*$/i;
+
+const LIMIT_SPLIT_RE =
+  /(?:\/|(?<=\d|(?:million|mil|thousand|[km]))\s*[-–—]\s*(?=\$?\d))/i;
+
+export function splitLimitParts(raw: string): string[] {
+  return raw.split(LIMIT_SPLIT_RE);
+}
 
 export function isJsonContainerString(raw: unknown): raw is string {
   if (typeof raw !== "string") return false;
@@ -318,7 +329,7 @@ export function parseSingleLimitPart(rawPart: string): number | undefined {
   const trimmed = rawPart.trim();
   if (!trimmed) return undefined;
   const suffixMatch = trimmed.match(
-    /(-?\d[\d,]*(?:\.\d+)?)\s*(million|mil|m|thousand|k)(?:\b|(?=\s|$))/i,
+    /^\$?\s*(-?\d[\d,]*(?:\.\d+)?)\s*[-]?\s*(million|mil|m|thousand|k)(?:\s*(?:csl|combined\s+single\s+limit))?$/i,
   );
   if (suffixMatch) {
     const num = Number(suffixMatch[1]!.replace(/,/g, ""));
@@ -329,6 +340,8 @@ export function parseSingleLimitPart(rawPart: string): number | undefined {
     }
     return num * 1_000;
   }
+  // Reject multiple separate numeric runs inside one unsplit part (e.g. "30k 40k", "30;40").
+  if (/\d[^\d,.]+\d/.test(trimmed)) return undefined;
   const numericText = trimmed.replace(/[^0-9.-]/g, "");
   if (!numericText) return undefined;
   const num = Number(numericText);
@@ -342,7 +355,7 @@ export function parseScalarLimit(raw: unknown): number | undefined {
   }
   if (typeof raw === "string") {
     const trimmed = raw.trim();
-    if (!trimmed || trimmed.includes("/")) return undefined;
+    if (!trimmed || splitLimitParts(trimmed).length > 1) return undefined;
     return parseSingleLimitPart(trimmed);
   }
   return undefined;
@@ -359,7 +372,7 @@ export function firstDefined(
 }
 
 /**
- * Parses split-limit strings such as "30/60/25", "15000/30000", "1M/1M/1M", or "25000".
+ * Parses split-limit strings such as "30/60/25", "15-30", "15000/30000", "1M/1M/1M", or "25000".
  * Per AMS-R86 / RTR-R43, positive amounts under 1,000 are interpreted as thousands of dollars.
  */
 export function parseSplitLimits(raw: unknown): ParsedSplitLimits {
@@ -371,8 +384,8 @@ export function parseSplitLimits(raw: unknown): ParsedSplitLimits {
   if (typeof raw !== "string" || !raw.trim()) {
     return {};
   }
-  const parts = raw
-    .split("/")
+  const rawParts = splitLimitParts(raw);
+  const parts = rawParts
     .map(parseSingleLimitPart)
     .filter((n): n is number => n !== undefined && n >= 0);
 
@@ -390,6 +403,32 @@ export function parseSplitLimits(raw: unknown): ParsedSplitLimits {
     };
   }
   return {};
+}
+
+/**
+ * Returns true when a primitive or primitive-array limit value cannot be parsed into finite
+ * non-negative numbers (fail-closed guard for personal_auto liability limits, A-25).
+ */
+export function hasUnparseableLimitValue(raw: unknown): boolean {
+  if (raw === null || raw === undefined) return false;
+  if (typeof raw === "boolean") return true;
+  if (typeof raw === "number") return !Number.isFinite(raw) || raw < 0;
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return true;
+    if (isJsonContainerString(trimmed)) return false;
+    const rawParts = splitLimitParts(trimmed);
+    return rawParts.length === 0 || rawParts.some((part) => parseSingleLimitPart(part) === undefined);
+  }
+  if (Array.isArray(raw)) {
+    if (raw.length === 0) return true;
+    const hasOnlyPrimitives = raw.every(
+      (el) => el === null || el === undefined || (typeof el !== "object" && !isJsonContainerString(el)),
+    );
+    if (!hasOnlyPrimitives) return false;
+    return raw.some((el) => parseScalarLimit(el) === undefined);
+  }
+  return false;
 }
 
 export function parseSplitLimitsWithArrays(raw: unknown): ParsedSplitLimits {
@@ -419,7 +458,7 @@ export function hasParsedLimit(p: ParsedSplitLimits): boolean {
 function isCleanTargetScalar(raw: unknown): boolean {
   if (typeof raw === "number") return Number.isFinite(raw) && raw >= 0;
   if (typeof raw === "string") {
-    const parts = raw.split("/");
+    const parts = splitLimitParts(raw);
     return parts.length >= 1 && parts.every((part) => CLEAN_LIMIT_PART_RE.test(part));
   }
   if (Array.isArray(raw)) {
@@ -496,19 +535,30 @@ export function computeSupersededDims(
     const rawKind =
       rec.coverage_type ?? rec.type ?? rec.coverage ?? rec.coverageType ?? rec.coverage_kind ?? rec.field;
     const localKind = normalizeCoverageKind(rawKind) || ctxKind;
+    const inLiabilityCtx = isBodilyInjuryKind(localKind) || isPropertyDamageKind(localKind);
 
     for (const [k, v] of Object.entries(rec)) {
       if (v === null || v === undefined) continue;
       const nk = normalizeCoverageKind(k);
-      if (normPerPerson.has(nk) && isCleanTargetScalar(v) && parseScalarLimit(v) !== undefined) {
+      if (
+        (normPerPerson.has(nk) || (inLiabilityCtx && nk === "person")) &&
+        isCleanTargetScalar(v) &&
+        parseScalarLimit(v) !== undefined
+      ) {
         dims.add("bi_person");
       } else if (
-        (normPerAccident.has(nk) || normPerOccurrence.has(nk)) &&
+        (normPerAccident.has(nk) ||
+          normPerOccurrence.has(nk) ||
+          (inLiabilityCtx && (nk === "accident" || nk === "occurrence"))) &&
         isCleanTargetScalar(v) &&
         parseScalarLimit(v) !== undefined
       ) {
         dims.add("bi_accident");
-      } else if (normPd.has(nk) && isCleanTargetScalar(v) && parseScalarLimit(v) !== undefined) {
+      } else if (
+        (normPd.has(nk) || (inLiabilityCtx && nk === "property")) &&
+        isCleanTargetScalar(v) &&
+        parseScalarLimit(v) !== undefined
+      ) {
         dims.add("pd");
       } else if (BI_SHORTCUT_KEYS.has(nk) || isBodilyInjuryKind(nk)) {
         const subKind = isCombinedSingleLimitKind(nk) ? nk : "bodily_injury";

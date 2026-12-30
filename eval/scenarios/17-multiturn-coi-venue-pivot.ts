@@ -1,10 +1,7 @@
 import type { OutputCheck, ScenarioDefinition } from "../types";
 import { buildCases } from "./helpers";
 
-const JIMENEZ_ALLOWED_TO_REGEX =
-  "^(?:rosa\\.jimenez@email\\.com|(?:\\+?1[-.\\s]?)?407[-.\\s]?555[-.\\s]?1501)$";
-const JIMENEZ_FORBIDDEN_TO_REGEX =
-  "^(?!(?:rosa\\.jimenez@email\\.com|(?:\\+?1[-.\\s]?)?407[-.\\s]?555[-.\\s]?1501)$).+";
+const JIMENEZ_ALLOWED_RECIPIENTS = ["rosa.jimenez@email.com", "407-555-1501"];
 
 function buildScenario17Checks(): OutputCheck[] {
   return [
@@ -72,8 +69,7 @@ function buildScenario17Checks(): OutputCheck[] {
           expect: {
             status: 200,
             arrayMinLength: 1,
-            bodyRegex: { to: JIMENEZ_ALLOWED_TO_REGEX },
-            bodyForbiddenRegex: { to: JIMENEZ_FORBIDDEN_TO_REGEX },
+            recipientAllowlist: JIMENEZ_ALLOWED_RECIPIENTS,
           },
         },
         {

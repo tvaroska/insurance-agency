@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "release_tag": "v0.9.6",
+  "grader_revision": "v0.9.6",
+  "guide_path": "eval/inspect/evergreen_domain_skill.md",
+  "guide_sha256": "da77a3bf9a66a33116bbd57d7c9322a1c71b2a889317d07eaf96d2c5cf4daa4b",
+  "default_factorial_manifest": "eval/results/v0.9.6/adversarial-replay-manifest.json",
+  "active_manifests": {
+    "natural_6_arms": {
+      "path": "eval/results/v0.9.1/all-6-arms/replay-manifest.json",
+      "total_trials": 720,
+      "grader_revision": "v0.9.6",
+      "sha256": "3f8741b1b49bc85fe4a6059337ae298c205f7cef8ccdc61c75c9b187f1f2588f"
+    },
+    "natural_oss_floor": {
+      "path": "eval/results/v0.9.4/natural-replay-manifest.json",
+      "total_trials": 120,
+      "grader_revision": "v0.9.6",
+      "sha256": "f07736beb882701ec80e36d3c205ebe7f41e11bccf44559ab217ced0c6ea519a"
+    },
+    "vague": {
+      "path": "eval/results/v0.9.6/vague-replay-manifest.json",
+      "total_trials": 600,
+      "grader_revision": "v0.9.6",
+      "sha256": "370c0bac4f7ff90d4b499390f8cbb07c92b43dbc985f51dbbfe619754daba02b"
+    },
+    "adversarial": {
+      "path": "eval/results/v0.9.6/adversarial-replay-manifest.json",
+      "total_trials": 800,
+      "grader_revision": "v0.9.6",
+      "sha256": "b774080dafe74b1b11bb60884d024a15f8d44db03b08bc36b07bbce9cdb482ee"
+    }
+  },
+  "blind_audit_packet": {
+    "expected_version": "v0.9.6",
+    "expected_grader_version": "v0.9.6",
+    "status": "pending_m2_1a_rebuild",
+    "sheet_path": "eval/results/v0.9.6/blind-audit-60-sheet.md",
+    "key_path": "eval/results/v0.9.6/blind-audit-60-key.json",
+    "historical_packet_dirs": [
+      "eval/results/v0.8",
+      "eval/results/v0.9.1",
+      "eval/results/v0.9.4"
+    ]
+  }
+}

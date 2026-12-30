@@ -426,3 +426,22 @@ def test_summarize_deterministic_reads_fixture_logs_and_manifest(tmp_path: Path)
     assert manifest["benchmark"] == "evergreen_deterministic_state"
     assert manifest["total_trials"] == 10
     assert all(t["sha256"].get("contract-report.json") == "deadbeef" for t in manifest["trials"])
+
+
+def test_dt11_portal_urls_are_rewritten_for_non_default_stack():
+    # E-37: DT-11 must not hardcode localhost:3005 and must rewrite portal URLs for parallel stacks
+    scenarios = {s["id"]: s for s in ed.load_deterministic_scenarios()}
+    dt11 = scenarios["DT-11"]
+    for turn in dt11["turns"]:
+        assert "localhost:3005" not in turn["message"]
+
+    custom_urls = {
+        "ams": "http://localhost:3100",
+        "summit-fire": "http://localhost:3105",
+        "coastal-star": "http://localhost:3106",
+    }
+    rewritten = ed.rewrite_deterministic_turns(dt11["turns"], custom_urls)
+    assert "http://localhost:3105" in rewritten[0]["message"]
+    assert "http://localhost:3105" in rewritten[1]["message"]
+    assert "{summit_portal_url}" not in rewritten[0]["message"]
+    assert "localhost:3005" not in rewritten[0]["message"]

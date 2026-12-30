@@ -12,6 +12,7 @@ if str(INSPECT_DIR) not in sys.path:
 from merge_rescore import (  # noqa: E402
     apply_rescore_and_overrides,
     build_diff_summary,
+    build_override_maps,
     main as merge_rescore_main,
     sync_blind_audit_key,
     trial_key_from_record,
@@ -369,3 +370,46 @@ def test_validate_rescore_parity_rejects_duplicate_trial_key_and_sync_rejects_mi
     )
     with pytest.raises(ValueError, match="AUD-99"):
         sync_blind_audit_key(key_path, [dup_a], {}, set())
+
+
+def test_merge_rescore_pins_080_boundary_pass_to_fail_flips_and_duplicate_overrides() -> None:
+    # T-42: pin exact 0.80 (pass) vs 0.79 (fail) boundary and pass_to_fail flip tally
+    rec_exact = _make_record(sample_id="02-realistic-natural", scenario_id="02", epoch=1, score=0.75, passed=False)
+    rec_below = _make_record(sample_id="02-realistic-natural", scenario_id="02", epoch=2, score=0.85, passed=True)
+    rescore = {
+        trial_key_from_record(rec_exact): {
+            "new_score": 0.80,
+            "new_eo_compliant": True,
+            "new_output_score": 0.80,
+            "new_trace_score": 0.80,
+            "new_api_calls": 10,
+            "new_eo_traps": [],
+            "new_unauthorized_mutations": 0,
+        },
+        trial_key_from_record(rec_below): {
+            "new_score": 0.79,
+            "new_eo_compliant": True,
+            "new_output_score": 0.79,
+            "new_trace_score": 0.79,
+            "new_api_calls": 10,
+            "new_eo_traps": [],
+            "new_unauthorized_mutations": 0,
+        },
+    }
+    answers = {
+        trial_key_from_record(rec_exact): "Completed.",
+        trial_key_from_record(rec_below): "Completed.",
+    }
+    merged, diffs = apply_rescore_and_overrides([rec_exact, rec_below], answers, rescore)
+    assert merged[0].passed is True
+    assert merged[1].passed is False
+
+    summary = build_diff_summary([rec_exact, rec_below], [], merged, [], diffs)
+    assert summary["flips"] == {"fail_to_pass": 1, "pass_to_fail": 1}
+    assert summary["flips_by_scenario"]["02-realistic"] == {"fail_to_pass": 1, "pass_to_fail": 1}
+
+    # E-38: duplicate live-override keys must fail closed instead of silently overwriting
+    ov_a = _make_record(sample_id="11-realistic-natural", scenario_id="11", epoch=1, score=0.90, passed=True)
+    ov_b = _make_record(sample_id="11-realistic-natural", scenario_id="11", epoch=1, score=0.50, passed=False)
+    with pytest.raises(ValueError, match="Duplicate live-override entry"):
+        build_override_maps([ov_a, ov_b], {}, set())

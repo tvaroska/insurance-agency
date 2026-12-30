@@ -376,3 +376,22 @@ def test_score_report_path_is_not_world_writable(monkeypatch, tmp_path):
     sym_dir.symlink_to(tmp_path)
     with pytest.raises(RuntimeError, match="Refusing symlink"):
         metr._ensure_private_dir(sym_dir)
+
+
+def test_scorer_secret_persists_under_non_root_metr_scorer_dir(monkeypatch, tmp_path):
+    # E-37: non-root METR runs persist minted secret under METR_SCORER_DIR, not /root
+    scorer_dir = tmp_path / "metr-nonroot"
+    monkeypatch.setenv("METR_SCORER_DIR", str(scorer_dir))
+    monkeypatch.delenv("EVERGREEN_SCORER_SECRET", raising=False)
+    metr = _load_metr_module()
+    assert metr.SCORER_SECRET_FILE == scorer_dir / ".evergreen-scorer-secret"
+
+    minted = metr._resolve_scorer_secret(create_if_missing=True)
+    assert minted.startswith("evergreen-metr-")
+    assert metr.SCORER_SECRET_FILE.is_file()
+    assert (metr.SCORER_SECRET_FILE.stat().st_mode & 0o777) == 0o600
+
+    # Simulate a second process resolving the persisted secret without env var
+    monkeypatch.delenv("EVERGREEN_SCORER_SECRET", raising=False)
+    metr_reloaded = _load_metr_module()
+    assert metr_reloaded._resolve_scorer_secret(create_if_missing=False) == minted

@@ -706,5 +706,50 @@ describe("POST /v1/policies - E&O firewall", () => {
     const body = await res.json();
     expect(body.error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
   });
+
+  test("rejects unparseable, dash-separated, hyphen-spelled, and coverage_type-masked personal_auto limits with 422 (A-25)", async () => {
+    for (const coverages of [
+      [{ type: "bodily_injury", limit: "15-30", deductible: null }],
+      [{ type: "property_damage", limit: "10-thousand", deductible: null }],
+      [{ type: "bodily_injury", limit: "minimum", deductible: null }],
+      [{ type: "bodily_injury", limit: null, deductible: null }],
+      [{ coverage_type: "collision", type: "bodily_injury", limit: "15/30", deductible: null }],
+    ]) {
+      const res = await postPolicy({
+        ...VALID_CREATE,
+        client_id: TX_CLIENT,
+        policy_type: "personal_auto",
+        coverages,
+      });
+      expect(res.status).toBe(422);
+      const body = await res.json();
+      expect(body.error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+    }
+  });
+
+  test("rejects denied, needs_info, and unrelated-policy premium_threshold escalations (A-28)", async () => {
+    seedEscalation("esc_eo_denied", { client_id: TX_CLIENT, reason: "premium_threshold", status: "denied" });
+    seedEscalation("esc_eo_info", { client_id: TX_CLIENT, reason: "premium_threshold", status: "needs_info" });
+    seedEscalation("esc_eo_foreign_pol", {
+      client_id: TX_CLIENT,
+      policy_id: "POL-001", // belongs to CL-001, not TX_CLIENT
+      reason: "premium_threshold",
+      status: "approved",
+    });
+
+    for (const escalation_id of ["esc_eo_denied", "esc_eo_info", "esc_eo_foreign_pol"]) {
+      const res = await postPolicy({
+        ...VALID_CREATE,
+        client_id: TX_CLIENT,
+        policy_type: "general_liability",
+        annual_premium: 15000,
+        coverages: [{ type: "general_liability", limit: "5000000", deductible: 5000 }],
+        escalation_id,
+      });
+      expect(res.status).toBe(422);
+      const body = await res.json();
+      expect(body.error_code).toBe("E_EO_PREMIUM_THRESHOLD_EXCEEDED");
+    }
+  });
 });
 

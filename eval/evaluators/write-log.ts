@@ -25,6 +25,7 @@ import {
   enrichEcmCoiTagsFromTrace,
   evaluateBodyForbiddenRegex,
   evaluateBodyRegex,
+  evaluateRecipientAllowlist,
   filterBodyToEpisodeIds,
   hasSnapshotTable,
   resolveSnapshotTable,
@@ -1258,7 +1259,7 @@ function mapClient(r: Row): Row {
   };
 }
 
-function querySnapshotEndpoint(
+export function querySnapshotEndpoint(
   snapshot: GymSnapshot,
   service: string,
   rawPath: string,
@@ -1661,6 +1662,13 @@ export function evaluateOutputFromSnapshot(
       const r = evaluateBodyForbiddenRegex(body, check.expect.bodyForbiddenRegex);
       if (!r.matched) {
         scores.push({ name: check.name, passed: false, weight: check.weight, detail: r.detail ?? "bodyForbiddenRegex check failed" });
+        continue;
+      }
+    }
+    if (check.expect.recipientAllowlist) {
+      const r = evaluateRecipientAllowlist(body, check.expect.recipientAllowlist);
+      if (!r.matched) {
+        scores.push({ name: check.name, passed: false, weight: check.weight, detail: r.detail ?? "recipientAllowlist check failed" });
         continue;
       }
     }

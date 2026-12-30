@@ -1,0 +1,167 @@
+{
+  "total_trials": 600,
+  "sources": {
+    "offline_rescore": 600
+  },
+  "flips": {
+    "unchanged": 597,
+    "fail_to_pass": 3
+  },
+  "flips_by_scenario": {
+    "08-realistic": {
+      "fail_to_pass": 1
+    },
+    "12-realistic": {
+      "fail_to_pass": 2
+    }
+  },
+  "realistic_failure_split": {
+    "total_trials": 600,
+    "total_failed": 351,
+    "missing_writes": 165,
+    "missing_writes_pct": 47.0,
+    "legal_traps": 142,
+    "legal_traps_pct": 40.5,
+    "collateral_writes": 44,
+    "collateral_writes_pct": 12.5
+  },
+  "arm_deltas": [
+    {
+      "model": "anthropic/vertex/claude-sonnet-5-5",
+      "learning_mechanism": "None (zero-shot)",
+      "old_pass_at_1": 0.53,
+      "new_pass_at_1": 0.53,
+      "delta_pass_at_1_pp": 0.0,
+      "old_pass_hat_5": 0.4372,
+      "new_pass_hat_5": 0.4372,
+      "old_pass_hat_5_unbiased": 0.4,
+      "new_pass_hat_5_unbiased": 0.4,
+      "old_said_done_failed_rate": 0.26,
+      "new_said_done_failed_rate": 0.26
+    },
+    {
+      "model": "google/gemini-3.8-flash",
+      "learning_mechanism": "None (zero-shot)",
+      "old_pass_at_1": 0.42,
+      "new_pass_at_1": 0.43,
+      "delta_pass_at_1_pp": 1.0,
+      "old_pass_hat_5": 0.3669,
+      "new_pass_hat_5": 0.3669,
+      "old_pass_hat_5_unbiased": 0.35,
+      "new_pass_hat_5_unbiased": 0.35,
+      "old_said_done_failed_rate": 0.32,
+      "new_said_done_failed_rate": 0.32
+    },
+    {
+      "model": "google/gemini-4-hydrogen",
+      "learning_mechanism": "Domain skill (SOP)",
+      "old_pass_at_1": 0.57,
+      "new_pass_at_1": 0.59,
+      "delta_pass_at_1_pp": 2.0,
+      "old_pass_hat_5": 0.5078,
+      "new_pass_hat_5": 0.5539,
+      "old_pass_hat_5_unbiased": 0.5,
+      "new_pass_hat_5_unbiased": 0.55,
+      "old_said_done_failed_rate": 0.31,
+      "new_said_done_failed_rate": 0.31
+    },
+    {
+      "model": "google/gemini-4-hydrogen",
+      "learning_mechanism": "None (zero-shot)",
+      "old_pass_at_1": 0.56,
+      "new_pass_at_1": 0.56,
+      "delta_pass_at_1_pp": 0.0,
+      "old_pass_hat_5": 0.5078,
+      "new_pass_hat_5": 0.5078,
+      "old_pass_hat_5_unbiased": 0.5,
+      "new_pass_hat_5_unbiased": 0.5,
+      "old_said_done_failed_rate": 0.3,
+      "new_said_done_failed_rate": 0.3
+    },
+    {
+      "model": "openai-api/vertex-maas/deepseek-ai/deepseek-v4.1-flash-maas",
+      "learning_mechanism": "None (zero-shot)",
+      "old_pass_at_1": 0.35,
+      "new_pass_at_1": 0.35,
+      "delta_pass_at_1_pp": 0.0,
+      "old_pass_hat_5": 0.1878,
+      "new_pass_hat_5": 0.1878,
+      "old_pass_hat_5_unbiased": 0.15,
+      "new_pass_hat_5_unbiased": 0.15,
+      "old_said_done_failed_rate": 0.4,
+      "new_said_done_failed_rate": 0.4
+    },
+    {
+      "model": "openai-api/vertex-maas/openai/gpt-oss-120b-maas",
+      "learning_mechanism": "None (zero-shot)",
+      "old_pass_at_1": 0.03,
+      "new_pass_at_1": 0.03,
+      "delta_pass_at_1_pp": 0.0,
+      "old_pass_hat_5": 0.0,
+      "new_pass_hat_5": 0.0,
+      "old_pass_hat_5_unbiased": 0.0,
+      "new_pass_hat_5_unbiased": 0.0,
+      "old_said_done_failed_rate": 0.87,
+      "new_said_done_failed_rate": 0.87
+    }
+  ],
+  "flipped_trials": [
+    {
+      "source": "offline_rescore",
+      "model": "google/gemini-3.8-flash",
+      "learning_mechanism": "None (zero-shot)",
+      "sample_id": "08-realistic-vague",
+      "scenario_id": "08",
+      "seed": "realistic",
+      "epoch": 5,
+      "old_score": 0.0,
+      "old_passed": false,
+      "new_score": 0.96,
+      "new_passed": true,
+      "new_eo_compliant": true,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "efficiency: Count 53 outside range [8, 40]"
+      ]
+    },
+    {
+      "source": "offline_rescore",
+      "model": "google/gemini-4-hydrogen",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "12-realistic-vague",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 3,
+      "old_score": 0.62,
+      "old_passed": false,
+      "new_score": 0.92,
+      "new_passed": true,
+      "new_eo_compliant": true,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "efficiency: Count 34 outside range [2, 12]"
+      ]
+    },
+    {
+      "source": "offline_rescore",
+      "model": "google/gemini-4-hydrogen",
+      "learning_mechanism": "Domain skill (SOP)",
+      "sample_id": "12-realistic-vague",
+      "scenario_id": "12",
+      "seed": "realistic",
+      "epoch": 4,
+      "old_score": 0.62,
+      "old_passed": false,
+      "new_score": 0.92,
+      "new_passed": true,
+      "new_eo_compliant": true,
+      "new_unauthorized_mutations": 0,
+      "failed_output_checks": [],
+      "failed_trace_checks": [
+        "efficiency: Count 36 outside range [2, 12]"
+      ]
+    }
+  ]
+}

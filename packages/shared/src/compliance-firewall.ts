@@ -6,6 +6,9 @@ import {
   BI_SHORTCUT_KEYS,
   EXPLICIT_PD_KEYS,
   HANDLED_SCALAR_LIMIT_KEYS,
+  LIABILITY_CONTEXT_PD_KEYS,
+  LIABILITY_CONTEXT_PER_ACCIDENT_KEYS,
+  LIABILITY_CONTEXT_PER_PERSON_KEYS,
   LIMIT_CONTAINER_KEY_SET,
   MAX_COVERAGE_DEPTH,
   NON_LIABILITY_COVERAGE_KINDS,
@@ -19,6 +22,7 @@ import {
   computeSupersededDims,
   firstDefined,
   hasParsedLimit,
+  hasUnparseableLimitValue,
   isBodilyInjuryKind,
   isCombinedSingleLimitKind,
   isJsonContainerString,
@@ -262,25 +266,75 @@ export function validateStateMinimums(
       item.coverage_kind ??
       item.field;
     const covType = normalizeCoverageKind(rawKind) || fallbackKind;
+    const isLiability = isBodilyInjuryKind(covType) || isPropertyDamageKind(covType);
 
-    const perPerson = parseScalarLimit(firstDefined(item, PER_PERSON_KEYS));
-    const perAccident =
-      parseScalarLimit(firstDefined(item, PER_ACCIDENT_KEYS)) ??
-      parseScalarLimit(firstDefined(item, PER_OCCURRENCE_KEYS));
-    const explicitPd = parseScalarLimit(firstDefined(item, EXPLICIT_PD_KEYS));
+    const rawPerPerson =
+      firstDefined(item, PER_PERSON_KEYS) ??
+      (isLiability ? firstDefined(item, LIABILITY_CONTEXT_PER_PERSON_KEYS) : undefined);
+    const rawPerAccident =
+      firstDefined(item, PER_ACCIDENT_KEYS) ??
+      firstDefined(item, PER_OCCURRENCE_KEYS) ??
+      (isLiability ? firstDefined(item, LIABILITY_CONTEXT_PER_ACCIDENT_KEYS) : undefined);
+    const rawExplicitPd =
+      firstDefined(item, EXPLICIT_PD_KEYS) ??
+      (isLiability ? firstDefined(item, LIABILITY_CONTEXT_PD_KEYS) : undefined);
 
-    const parsedTargets = TARGET_LIMIT_KEYS
+    const perPerson = parseScalarLimit(rawPerPerson);
+    const perAccident = parseScalarLimit(rawPerAccident);
+    const explicitPd = parseScalarLimit(rawExplicitPd);
+
+    if (isLiability) {
+      if (rawPerPerson !== undefined && perPerson === undefined && hasUnparseableLimitValue(rawPerPerson)) {
+        violations.push(
+          `Bodily injury per-person limit (${JSON.stringify(rawPerPerson)}) could not be parsed for ${minimums.state} statutory minimum check (${minimums.shorthand}).`,
+        );
+      }
+      if (rawPerAccident !== undefined && perAccident === undefined && hasUnparseableLimitValue(rawPerAccident)) {
+        violations.push(
+          `Bodily injury per-accident limit (${JSON.stringify(rawPerAccident)}) could not be parsed for ${minimums.state} statutory minimum check (${minimums.shorthand}).`,
+        );
+      }
+      if (rawExplicitPd !== undefined && explicitPd === undefined && hasUnparseableLimitValue(rawExplicitPd)) {
+        violations.push(
+          `Property damage limit (${JSON.stringify(rawExplicitPd)}) could not be parsed for ${minimums.state} statutory minimum check (${minimums.shorthand}).`,
+        );
+      }
+    }
+
+    const rawTargets = TARGET_LIMIT_KEYS
       .map((k) => item[k])
-      .filter((v) => v !== undefined && v !== null)
-      .map((v) => parseSplitLimitsWithArrays(v))
-      .filter(hasParsedLimit);
-    const parsedBases = BASE_LIMIT_KEYS
+      .filter((v) => v !== undefined && v !== null);
+    const rawBases = BASE_LIMIT_KEYS
       .map((k) => item[k])
-      .filter((v) => v !== undefined && v !== null)
-      .map((v) => parseSplitLimitsWithArrays(v))
-      .filter(hasParsedLimit);
+      .filter((v) => v !== undefined && v !== null);
 
     const baseSuppressed = mergeDims(inheritedSuppressed, localSuperseded);
+    if (isLiability) {
+      for (const rawTarget of rawTargets) {
+        if (hasUnparseableLimitValue(rawTarget)) {
+          violations.push(
+            `Target auto liability limit (${JSON.stringify(rawTarget)}) could not be parsed for ${minimums.state} statutory minimum check (${minimums.shorthand}).`,
+          );
+        }
+      }
+      if (localSuperseded.size === 0) {
+        for (const rawBase of rawBases) {
+          if (hasUnparseableLimitValue(rawBase)) {
+            violations.push(
+              `Auto liability limit (${JSON.stringify(rawBase)}) could not be parsed for ${minimums.state} statutory minimum check (${minimums.shorthand}).`,
+            );
+          }
+        }
+      }
+    }
+
+    const parsedTargets = rawTargets
+      .map((v) => parseSplitLimitsWithArrays(v))
+      .filter(hasParsedLimit);
+    const parsedBases = rawBases
+      .map((v) => parseSplitLimitsWithArrays(v))
+      .filter(hasParsedLimit);
+
     if (parsedTargets.length === 0 && parsedBases.length === 0) {
       checkParsed(covType, perPerson, perAccident, explicitPd, {}, inheritedSuppressed);
     } else {

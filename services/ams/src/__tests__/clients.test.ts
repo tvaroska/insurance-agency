@@ -737,4 +737,42 @@ describe("POST & PATCH /v1/clients - address.state validation", () => {
     const badZzPatch = await patchClient("CL-001", { address: { state: "ZZ" } }, headers);
     expect(badZzPatch.status).toBe(400);
   });
+
+  test("rejects null status, object dob, and non-string client fields with 400 instead of 500 (A-27)", async () => {
+    const headers = await authHeader(["ams:clients:write", "ams:clients:read"]);
+    expect((await patchClient("CL-001", { status: null }, headers)).status).toBe(400);
+    expect((await patchClient("CL-001", { dob: {} }, headers)).status).toBe(400);
+    expect((await patchClient("CL-001", { phone: 12345 }, headers)).status).toBe(400);
+    expect((await patchClient("CL-001", { address: "123 Main" }, headers)).status).toBe(400);
+
+    // UTF-8 last_name pagination cursor must succeed with 200 instead of 500
+    const utf8Create = await postClient(
+      { first_name: "Lukasz", last_name: "AAAŁukasz", email: "lukasz-utf8@example.com" },
+      headers,
+    );
+    expect(utf8Create.status).toBe(201);
+    const pageRes = await app.request("/v1/clients?limit=1", { headers });
+    expect(pageRes.status).toBe(200);
+    const pageJson = await pageRes.json();
+    expect(pageJson.pagination.next_cursor).toBeTruthy();
+    const page2Res = await app.request(
+      `/v1/clients?limit=1&cursor=${encodeURIComponent(pageJson.pagination.next_cursor)}`,
+      { headers },
+    );
+    expect(page2Res.status).toBe(200);
+
+    const mergeNullRes = await app.request("/v1/clients/CL-001/merge", {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: "null",
+    });
+    expect(mergeNullRes.status).toBe(400);
+
+    const mergeNumRes = await app.request("/v1/clients/CL-001/merge", {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ source_client_id: 12345 }),
+    });
+    expect(mergeNumRes.status).toBe(400);
+  });
 });

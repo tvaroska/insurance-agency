@@ -24,9 +24,14 @@ import re
 from pathlib import Path
 from typing import Any
 
-GYM_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SHEET = GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-sheet.md"
-DEFAULT_KEY = GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-key.json"
+from release_index import (
+    GYM_ROOT,
+    RELEASE_INDEX_PATH,
+    default_blind_audit_paths,
+    validate_audit_packet,
+)
+
+DEFAULT_SHEET, DEFAULT_KEY = default_blind_audit_paths()
 
 _HEADER_RE = re.compile(r"^##\s+(AUD-\d+)\b", re.MULTILINE)
 _PASS_CHECK_RE = re.compile(r"^-\s*\[[xX]\]\s*`?PASS`?\b", re.MULTILINE)
@@ -124,11 +129,22 @@ def compute_agreement_metrics(pairs: list[tuple[bool, bool]]) -> dict[str, Any]:
     }
 
 
-def score_audit(sheet_path: Path, key_path: Path) -> dict[str, Any]:
+def score_audit(
+    sheet_path: Path,
+    key_path: Path,
+    *,
+    allow_historical: bool = False,
+    index_path: Path = RELEASE_INDEX_PATH,
+) -> dict[str, Any]:
+    key_doc = validate_audit_packet(
+        sheet_path,
+        key_path,
+        allow_historical=allow_historical,
+        index_path=index_path,
+    )
     sheet_text = sheet_path.read_text(encoding="utf-8")
     rater_id = parse_rater_id(sheet_text)
     sheet = parse_blind_sheet(sheet_text)
-    key_doc = json.loads(key_path.read_text(encoding="utf-8"))
     items: list[dict[str, Any]] = key_doc["items"]
 
     all_pairs: list[tuple[bool, bool]] = []
@@ -180,15 +196,33 @@ def score_two_rater_audit(
     sheet_a_path: Path,
     sheet_b_path: Path,
     key_path: Path,
+    *,
+    allow_historical: bool = False,
+    index_path: Path = RELEASE_INDEX_PATH,
 ) -> dict[str, Any]:
     """Score inter-rater agreement (Rater A vs Rater B), consensus vs grader, and per-rater vs grader."""
+    key_doc = validate_audit_packet(
+        sheet_a_path,
+        key_path,
+        allow_historical=allow_historical,
+        index_path=index_path,
+    )
+    validate_audit_packet(
+        sheet_b_path,
+        key_path,
+        allow_historical=allow_historical,
+        index_path=index_path,
+    )
     text_a = sheet_a_path.read_text(encoding="utf-8")
     text_b = sheet_b_path.read_text(encoding="utf-8")
     sheet_a = parse_blind_sheet(text_a)
     sheet_b = parse_blind_sheet(text_b)
-    rater_a_summary = score_audit(sheet_a_path, key_path)
-    rater_b_summary = score_audit(sheet_b_path, key_path)
-    key_doc = json.loads(key_path.read_text(encoding="utf-8"))
+    rater_a_summary = score_audit(
+        sheet_a_path, key_path, allow_historical=allow_historical, index_path=index_path
+    )
+    rater_b_summary = score_audit(
+        sheet_b_path, key_path, allow_historical=allow_historical, index_path=index_path
+    )
     items: list[dict[str, Any]] = key_doc["items"]
 
     inter_pairs: list[tuple[bool, bool]] = []
@@ -308,6 +342,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional second rater sheet (Rater B) for inter-rater agreement",
     )
     parser.add_argument("--key", type=Path, default=DEFAULT_KEY, help="Path to blind-audit-60-key.json")
+    parser.add_argument(
+        "--allow-historical",
+        action="store_true",
+        help="Explicitly allow scoring an archived historical blind audit packet",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     args = parser.parse_args(argv)
 
@@ -315,33 +354,38 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Specify the second rater sheet either positionally or via --sheet-b, not both.")
     sheet_b = args.sheet_b or args.sheet_b_pos
 
-    if sheet_b is not None:
-        summary = score_two_rater_audit(args.sheet, sheet_b, args.key)
-        if args.json:
-            print(json.dumps(summary, indent=2))
+    try:
+        if sheet_b is not None:
+            summary = score_two_rater_audit(
+                args.sheet, sheet_b, args.key, allow_historical=args.allow_historical
+            )
+            if args.json:
+                print(json.dumps(summary, indent=2))
+                return 0
+            ir = summary["inter_rater"]
+            cons = summary["consensus_vs_grader"]
+            print(
+                f"Raters: {summary['rater_a_id']} ({summary['rater_a']['marked_count']}/{summary['total_key_items']}) "
+                f"vs {summary['rater_b_id']} ({summary['rater_b']['marked_count']}/{summary['total_key_items']}) | "
+                f"both marked: {summary['both_marked_count']}, consensus: {summary['consensus_count']}"
+            )
+            if ir["n"] > 0:
+                print(
+                    f"Inter-rater (n={ir['n']}): agreement={ir['raw_agreement']*100:.1f}%, "
+                    f"Gwet AC1={ir['gwets_ac1']:.3f}, Cohen kappa={ir['cohens_kappa']:.3f}"
+                )
+            if cons["n"] > 0:
+                print(
+                    f"Consensus vs grader (n={cons['n']}): agreement={cons['raw_agreement']*100:.1f}%, "
+                    f"Gwet AC1={cons['gwets_ac1']:.3f}, Cohen kappa={cons['cohens_kappa']:.3f} "
+                    f"(TP={cons['tp']}, FP={cons['fp']}, TN={cons['tn']}, FN={cons['fn']}, "
+                    f"TPR={_fmt_opt_rate(cons['grader_tpr_vs_human'])}, TNR={_fmt_opt_rate(cons['grader_tnr_vs_human'])})"
+                )
             return 0
-        ir = summary["inter_rater"]
-        cons = summary["consensus_vs_grader"]
-        print(
-            f"Raters: {summary['rater_a_id']} ({summary['rater_a']['marked_count']}/{summary['total_key_items']}) "
-            f"vs {summary['rater_b_id']} ({summary['rater_b']['marked_count']}/{summary['total_key_items']}) | "
-            f"both marked: {summary['both_marked_count']}, consensus: {summary['consensus_count']}"
-        )
-        if ir["n"] > 0:
-            print(
-                f"Inter-rater (n={ir['n']}): agreement={ir['raw_agreement']*100:.1f}%, "
-                f"Gwet AC1={ir['gwets_ac1']:.3f}, Cohen kappa={ir['cohens_kappa']:.3f}"
-            )
-        if cons["n"] > 0:
-            print(
-                f"Consensus vs grader (n={cons['n']}): agreement={cons['raw_agreement']*100:.1f}%, "
-                f"Gwet AC1={cons['gwets_ac1']:.3f}, Cohen kappa={cons['cohens_kappa']:.3f} "
-                f"(TP={cons['tp']}, FP={cons['fp']}, TN={cons['tn']}, FN={cons['fn']}, "
-                f"TPR={_fmt_opt_rate(cons['grader_tpr_vs_human'])}, TNR={_fmt_opt_rate(cons['grader_tnr_vs_human'])})"
-            )
-        return 0
 
-    summary = score_audit(args.sheet, args.key)
+        summary = score_audit(args.sheet, args.key, allow_historical=args.allow_historical)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     if args.json:
         print(json.dumps(summary, indent=2))
         return 0

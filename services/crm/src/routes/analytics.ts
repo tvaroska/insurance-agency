@@ -44,7 +44,7 @@ analyticsRouter.get(
       cursor,
       limit: limit!,
       orderBy: [
-        { field: "risk_score", direction: "desc" },
+        { field: "risk_score", direction: "desc", type: "number" },
         { field: "client_id", direction: "desc" },
       ],
     });

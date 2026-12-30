@@ -774,3 +774,33 @@ describe("POST /v1/leads/:id/enroll - net-new leads with null client_id", () => 
   });
 });
 
+describe("A-27: leads PATCH and cursor type validation (no 500s)", () => {
+  it("returns 400 (never 500) for score: null or wrong-type lead cursor", async () => {
+    const headers = await authHeader(["crm:leads:write", "crm:leads:read"]);
+    const nullScoreRes = await patchLead("lead_001", { score: null }, headers);
+    expect(nullScoreRes.status).toBe(400);
+
+    const strScoreRes = await patchLead("lead_001", { score: "80" }, headers);
+    expect(strScoreRes.status).toBe(400);
+
+    const badCursor = Buffer.from(JSON.stringify({ score: "not-a-number", lead_id: "lead_001" }), "utf-8").toString("base64");
+    const cursorRes = await getLeads({ cursor: badCursor }, headers);
+    expect(cursorRes.status).toBe(400);
+
+    const enrollHeaders = await authHeader(["crm:campaigns:enroll"]);
+    const enrollNullRes = await app.request(`${LEADS_URL}/lead_001/enroll`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...enrollHeaders },
+      body: "null",
+    });
+    expect(enrollNullRes.status).toBe(400);
+
+    const enrollNumRes = await app.request(`${LEADS_URL}/lead_001/enroll`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...enrollHeaders },
+      body: JSON.stringify({ campaign_id: 999 }),
+    });
+    expect(enrollNumRes.status).toBe(400);
+  });
+});
+

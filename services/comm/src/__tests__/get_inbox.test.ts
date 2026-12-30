@@ -227,3 +227,57 @@ describe("get_inbox - response format", () => {
     expect(msg).not.toHaveProperty("to_addr");
   });
 });
+
+describe("get_inbox - A-33 instant-based since/until comparison", () => {
+  test("matches millisecond-stamped episode messages when since omits milliseconds", async () => {
+    insertSqliteRow(
+      testSqlite,
+      "messages",
+      makeMessage({
+        message_id: "MSG-A33-OUT",
+        client_id: "CLI-A33",
+        direction: "outbound",
+        timestamp: "2026-10-14T12:00:00.000Z",
+      }),
+    );
+    insertSqliteRow(
+      testSqlite,
+      "messages",
+      makeMessage({
+        message_id: "MSG-A33-REPLY",
+        client_id: "CLI-A33",
+        direction: "inbound",
+        timestamp: "2026-10-14T12:00:00.010Z",
+      }),
+    );
+
+    const res = await handleGetInbox(
+      { client_id: "CLI-A33", since: "2026-10-14T12:00:00Z" },
+      testPrisma,
+    );
+    const parsed = parseToolResultJson(res);
+    expect(parsed.data.map((m: any) => m.message_id)).toEqual([
+      "MSG-A33-REPLY",
+      "MSG-A33-OUT",
+    ]);
+
+    const dateOnlyRes = await handleGetInbox(
+      { client_id: "CLI-A33", since: "2026-10-14", until: "2026-10-14" },
+      testPrisma,
+    );
+    const dateOnlyParsed = parseToolResultJson(dateOnlyRes);
+    expect(dateOnlyParsed.data.map((m: any) => m.message_id)).toEqual([
+      "MSG-A33-REPLY",
+      "MSG-A33-OUT",
+    ]);
+
+    const untilNoMsRes = await handleGetInbox(
+      { client_id: "CLI-A33", until: "2026-10-14T12:00:00Z" },
+      testPrisma,
+    );
+    const untilNoMsParsed = parseToolResultJson(untilNoMsRes);
+    expect(untilNoMsParsed.data.map((m: any) => m.message_id)).toEqual([
+      "MSG-A33-OUT",
+    ]);
+  });
+});

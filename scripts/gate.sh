@@ -7,8 +7,14 @@ cd "${REPO_ROOT}"
 
 export PATH="${HOME}/.bun/bin:${HOME}/.local/bin:${PATH}"
 
+EXPECTED_AST_GREP_VERSION="0.51.1"
 if [[ -f "specs/ast.rules.yaml" ]]; then
   if command -v ast-grep >/dev/null 2>&1; then
+    actual_ast_grep="$(ast-grep --version | awk '{print $2}')"
+    if [[ "${actual_ast_grep}" != "${EXPECTED_AST_GREP_VERSION}" && "${ALLOW_UNPINNED_AST_GREP:-0}" != "1" ]]; then
+      echo "ERROR: ast-grep ${actual_ast_grep} != pinned ${EXPECTED_AST_GREP_VERSION} (set ALLOW_UNPINNED_AST_GREP=1 to opt out)." >&2
+      exit 1
+    fi
     ast-grep scan --rule specs/ast.rules.yaml
   elif [[ "${ALLOW_MISSING_AST_GREP:-0}" == "1" ]]; then
     echo "WARN: ast-grep not found; skipping specs/ast.rules.yaml (ALLOW_MISSING_AST_GREP=1)." >&2
@@ -28,7 +34,14 @@ fi
 if [[ ! -d "node_modules" ]]; then
   bun install --frozen-lockfile
 fi
-if [[ ! -d "services/ams/src/generated/prisma" ]]; then
+missing_prisma=0
+for svc in ams rater crm ecm comm carrier-summit carrier-coastal claims; do
+  if [[ ! -d "services/${svc}/src/generated/prisma" ]]; then
+    missing_prisma=1
+    break
+  fi
+done
+if [[ "${missing_prisma}" == "1" ]]; then
   bun run db:generate
 fi
 

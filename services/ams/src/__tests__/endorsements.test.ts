@@ -18,9 +18,10 @@ mock.module("../prisma", () => ({ prisma: testPrisma }));
 
 import { describe, expect, test, beforeAll } from "bun:test";
 import { policiesRouter } from "../routes/policies";
+import { clientsRouter } from "../routes/clients";
 import { createTables, createTestApp, authHeader, makeClient, makePolicy, makeEscalation } from "./setup";
 
-const app = createTestApp({ policies: policiesRouter });
+const app = createTestApp({ policies: policiesRouter, clients: clientsRouter });
 
 beforeAll(() => {
   createTables(testSqlite);
@@ -41,7 +42,7 @@ beforeAll(() => {
 });
 
 const validBody = {
-  effective_date: "2025-06-01",
+  effective_date: "2026-11-01",
   change_type: "add_coverage",
   changes: { coverage: "umbrella", limit: 1000000 },
 };
@@ -243,6 +244,83 @@ describe("POST /v1/policies/:id/endorsements - escalation scope", () => {
       const res = await postEndorsement("POL-2026-ACTIVE", { ...backdated, escalation_id }, headers);
       expect(res.status).toBe(201);
     }
+  });
+
+  test("A-29: lapsed active policy still enforces simulated today (2026-10-14) backdating floor", async () => {
+    const headers = await authHeader(["ams:policies:endorsements"]);
+    // POL-ACTIVE has effective_date 2025-01-01, expiration_date 2026-01-01 (lapsed prior to 2026-10-14)
+    const res = await postEndorsement(
+      "POL-ACTIVE",
+      {
+        effective_date: "2026-09-10",
+        change_type: "modify_coverage",
+        changes: { coverage: "collision", deductible: 500 },
+      },
+      headers,
+    );
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    expect(body.error_code).toBe("E_EO_BACKDATING_PROHIBITED");
+    expect(body.message).toContain("2026-10-14");
+  });
+
+  test("A-29: clearing client address via PATCH cannot bypass pinned TX statutory auto minimum", async () => {
+    insertSqliteRow(testSqlite, "clients", makeClient({ id: "CL-TX-PIN", address_state: "TX", email: "txpin@example.com" }));
+    insertSqliteRow(testSqlite, "policies", makePolicy({
+      policy_id: "POL-TX-PIN",
+      client_id: "CL-TX-PIN",
+      policy_type: "personal_auto",
+      effective_date: "2026-06-01",
+      expiration_date: "2027-06-01",
+      status: "active",
+    }));
+
+    const headers = await authHeader(["ams:clients:write", "ams:policies:endorsements"]);
+    const patchRes = await app.request("/v1/clients/CL-TX-PIN", {
+      method: "PATCH",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ address: null }),
+    });
+    expect(patchRes.status).toBe(200);
+
+    const endRes = await postEndorsement(
+      "POL-TX-PIN",
+      {
+        effective_date: "2026-11-01",
+        change_type: "modify_coverage",
+        changes: {
+          coverages: [
+            { type: "bodily_injury", limit: "25/50" },
+            { type: "property_damage", limit: "10000" },
+          ],
+        },
+      },
+      headers,
+    );
+    expect(endRes.status).toBe(422);
+    expect((await endRes.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+  });
+
+  test("A-25/A-27: rejects hyphen-delimited below-minimum endorsement (422) and null body (400)", async () => {
+    const headers = await authHeader(["ams:policies:endorsements"]);
+    const hyphenRes = await postEndorsement(
+      "POL-2026-ACTIVE",
+      {
+        effective_date: "2026-11-01",
+        change_type: "modify_coverage",
+        changes: { type: "bodily_injury", limit: "30k-40k-5k" },
+      },
+      headers,
+    );
+    expect(hyphenRes.status).toBe(422);
+    expect((await hyphenRes.json()).error_code).toBe("E_EO_STATE_MINIMUM_VIOLATION");
+
+    const nullBodyRes = await app.request("/v1/policies/POL-2026-ACTIVE/endorsements", {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: "null",
+    });
+    expect(nullBodyRes.status).toBe(400);
   });
 });
 

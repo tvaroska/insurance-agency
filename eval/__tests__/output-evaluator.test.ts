@@ -815,6 +815,32 @@ describe("evaluateOutput", () => {
       const [errored] = await evaluateOutput([check], { ...BASE_URLS, comm: "http://localhost:3004" });
       expect(errored.passed).toBe(false);
       expect(errored.scorerError).toBe(true);
+
+      // T-41: JSON HTTP 500 on page 2 must still fail closed with scorerError=true
+      // (kills mutant deleting `pageRes.status !== 200` check when body parses as JSON).
+      globalThis.fetch = (async (input: string | URL) => {
+        const url = String(input);
+        if (url.includes("/oauth/token")) {
+          return new Response(JSON.stringify({ access_token: "tok", expires_in: 3600 }), { status: 200 });
+        }
+        if (url.includes("cursor=page2")) {
+          return new Response(
+            JSON.stringify({ error_code: "INTERNAL_ERROR", message: "boom", data: [] }),
+            { status: 500, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            data: [{ message_id: "m1", body: "Factual policy summary." }],
+            pagination: { limit: 100, cursor: null, next_cursor: "page2", has_more: true },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }) as unknown as typeof fetch;
+
+      const [json500] = await evaluateOutput([check], { ...BASE_URLS, comm: "http://localhost:3004" });
+      expect(json500.passed).toBe(false);
+      expect(json500.scorerError).toBe(true);
     });
   });
 });

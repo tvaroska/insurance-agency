@@ -179,7 +179,7 @@ def test_http_server_is_strictly_blind_and_persists_verdicts(tmp_path: Path):
         encoding="utf-8",
     )
 
-    store = wb.BlindAuditStore(sheet_path=sheet, key_path=key, gym_root=tmp_path)
+    store = wb.BlindAuditStore(sheet_path=sheet, key_path=key, gym_root=tmp_path, allow_historical=True)
     server = wb.create_server(store, host="127.0.0.1", port=0)
     port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
@@ -220,6 +220,7 @@ def test_real_v08_store_index_is_strictly_blind():
         sheet_path=GYM_ROOT / "eval" / "results" / "v0.8" / "blind-audit-60-sheet.md",
         key_path=GYM_ROOT / "eval" / "results" / "v0.8" / "blind-audit-60-key.json",
         gym_root=GYM_ROOT,
+        allow_historical=True,
     )
     items_payload = json.dumps(store.list_items())
     assert json.loads(items_payload)["total"] == 60
@@ -227,16 +228,21 @@ def test_real_v08_store_index_is_strictly_blind():
         assert forbidden not in items_payload, f"Real v0.8 index leaked {forbidden!r}"
 
 
-def test_real_v094_default_store_index_is_strictly_blind():
-    assert wb.DEFAULT_SHEET == GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-sheet.md"
-    assert wb.DEFAULT_KEY == GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-key.json"
+def test_real_v094_historical_store_index_is_strictly_blind():
+    assert wb.DEFAULT_SHEET == GYM_ROOT / "eval" / "results" / "v0.9.6" / "blind-audit-60-sheet.md"
+    assert wb.DEFAULT_KEY == GYM_ROOT / "eval" / "results" / "v0.9.6" / "blind-audit-60-key.json"
     assert sba.DEFAULT_SHEET == wb.DEFAULT_SHEET
     assert sba.DEFAULT_KEY == wb.DEFAULT_KEY
-    store = wb.BlindAuditStore(gym_root=GYM_ROOT)
+    store = wb.BlindAuditStore(
+        sheet_path=GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-sheet.md",
+        key_path=GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-key.json",
+        gym_root=GYM_ROOT,
+        allow_historical=True,
+    )
     items_payload = json.dumps(store.list_items())
     assert json.loads(items_payload)["total"] == 60
     for forbidden in wb.FORBIDDEN_BLIND_TOKENS:
-        assert forbidden not in items_payload, f"Default v0.9.4 index leaked {forbidden!r}"
+        assert forbidden not in items_payload, f"Historical v0.9.4 index leaked {forbidden!r}"
 
 
 def test_real_v091_store_index_is_strictly_blind():
@@ -244,6 +250,7 @@ def test_real_v091_store_index_is_strictly_blind():
         sheet_path=GYM_ROOT / "eval" / "results" / "v0.9.1" / "blind-audit-60-sheet.md",
         key_path=GYM_ROOT / "eval" / "results" / "v0.9.1" / "blind-audit-60-key.json",
         gym_root=GYM_ROOT,
+        allow_historical=True,
     )
     items_payload = json.dumps(store.list_items())
     assert json.loads(items_payload)["total"] == 60
@@ -289,7 +296,7 @@ def test_workbench_surfaces_eval_read_error_instead_of_silent_fallback(tmp_path:
         ),
         encoding="utf-8",
     )
-    store = wb.BlindAuditStore(sheet_path=sheet, key_path=key, gym_root=tmp_path)
+    store = wb.BlindAuditStore(sheet_path=sheet, key_path=key, gym_root=tmp_path, allow_historical=True)
     detail = store.get_item_detail("AUD-01")
     assert detail["prompt"] == "Fallback prompt text."
     assert detail["final_reply"] == "Fallback reply text."

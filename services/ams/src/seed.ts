@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { clearPinnedPolicyStates, pinPolicyState } from "./policy-state-pin";
 import { join } from "path";
 
 interface SeedClient {
@@ -222,6 +223,7 @@ export async function seedDatabase(
     console.log("Creating tables...");
   }
   await createTables();
+  clearPinnedPolicyStates();
   if (seedMode === "empty") return;
 
   const [
@@ -286,6 +288,14 @@ export async function seedDatabase(
       updated_at: p.updated_at,
     })),
   });
+
+  const clientStateById = new Map<string, string>();
+  for (const c of clientsData) {
+    if (c.address?.state) clientStateById.set(c.id, c.address.state);
+  }
+  for (const p of policiesData) {
+    pinPolicyState(p.policy_id, clientStateById.get(p.client_id), true);
+  }
 
   const allCoverages = policiesData.flatMap((p) =>
     p.coverages.map((cov) => ({

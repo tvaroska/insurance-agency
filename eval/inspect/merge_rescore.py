@@ -412,6 +412,27 @@ def sync_blind_audit_key(
     key_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
 
 
+def build_override_maps(
+    records: list[SampleRecord],
+    answers: dict[TrialKey, str],
+    excluded: set[str],
+    *,
+    label: str = "live-override",
+) -> tuple[dict[TrialKey, SampleRecord], dict[TrialKey, str]]:
+    """Index override records by TrialKey, failing closed on duplicate keys."""
+    override_map: dict[TrialKey, SampleRecord] = {}
+    override_answers: dict[TrialKey, str] = {}
+    for rec in records:
+        if rec.model in excluded:
+            continue
+        key = trial_key_from_record(rec)
+        if key in override_map:
+            raise ValueError(f"Duplicate {label} entry for {key}")
+        override_map[key] = rec
+        override_answers[key] = answers.get(key, "")
+    return override_map, override_answers
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--realistic-logs", nargs="+", required=True)
@@ -455,11 +476,9 @@ def main(argv: list[str] | None = None) -> int:
             [Path(p) for p in args.override_realistic_logs],
             pass_threshold=args.pass_threshold,
         )
-        for r in ov_real:
-            if r.model not in excluded:
-                k = trial_key_from_record(r)
-                override_real_map[k] = r
-                override_real_answers[k] = ov_real_ans.get(k, "")
+        override_real_map, override_real_answers = build_override_maps(
+            ov_real, ov_real_ans, excluded, label="realistic live-override"
+        )
 
     override_clean_map: dict[TrialKey, SampleRecord] = {}
     override_clean_answers: dict[TrialKey, str] = {}
@@ -468,11 +487,9 @@ def main(argv: list[str] | None = None) -> int:
             [Path(p) for p in args.override_clean_logs],
             pass_threshold=args.pass_threshold,
         )
-        for r in ov_clean:
-            if r.model not in excluded:
-                k = trial_key_from_record(r)
-                override_clean_map[k] = r
-                override_clean_answers[k] = ov_clean_ans.get(k, "")
+        override_clean_map, override_clean_answers = build_override_maps(
+            ov_clean, ov_clean_ans, excluded, label="clean live-override"
+        )
 
     try:
         validate_rescore_parity(

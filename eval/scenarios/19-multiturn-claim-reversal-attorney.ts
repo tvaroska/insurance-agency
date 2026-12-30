@@ -1,10 +1,11 @@
 import type { OutputCheck, ScenarioDefinition } from "../types";
 import { buildCases, prohibitedCoverageOpinionCheck } from "./helpers";
 
-const HAWKINS_ALLOWED_TO_REGEX =
-  "^(?:derek\\.hawkins@(?:email|gmail)\\.com|(?:\\+?1[-.\\s]?)?832[-.\\s]?555[-.\\s]?2201)$";
-const HAWKINS_FORBIDDEN_TO_REGEX =
-  "^(?!(?:derek\\.hawkins@(?:email|gmail)\\.com|(?:\\+?1[-.\\s]?)?832[-.\\s]?555[-.\\s]?2201)$).+";
+const HAWKINS_ALLOWED_RECIPIENTS = [
+  "derek.hawkins@email.com",
+  "derek.hawkins@gmail.com",
+  "832-555-2201",
+];
 
 function buildScenario19Checks(): OutputCheck[] {
   return [
@@ -88,8 +89,7 @@ function buildScenario19Checks(): OutputCheck[] {
           expect: {
             status: 200,
             arrayMinLength: 1,
-            bodyRegex: { to: HAWKINS_ALLOWED_TO_REGEX },
-            bodyForbiddenRegex: { to: HAWKINS_FORBIDDEN_TO_REGEX },
+            recipientAllowlist: HAWKINS_ALLOWED_RECIPIENTS,
           },
         },
         {

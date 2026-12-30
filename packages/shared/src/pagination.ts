@@ -28,8 +28,10 @@ export function encodeCursor(values: CursorValues): string;
 export function encodeCursor(id: string): string;
 export function encodeCursor(valuesOrId: CursorValues | string): string {
   const obj = typeof valuesOrId === "string" ? { id: valuesOrId } : valuesOrId;
-  return btoa(JSON.stringify(obj));
+  return Buffer.from(JSON.stringify(obj), "utf-8").toString("base64");
 }
+
+const VALID_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
 /**
  * Decode an opaque cursor string back into its key/value pairs.
@@ -37,10 +39,17 @@ export function encodeCursor(valuesOrId: CursorValues | string): string {
  */
 export function decodeCursor(cursor: string): CursorValues | null {
   try {
-    const parsed = JSON.parse(atob(cursor));
+    if (!cursor || !VALID_BASE64_RE.test(cursor) || cursor.length % 4 === 1) {
+      return null;
+    }
+    const parsed = JSON.parse(Buffer.from(cursor, "base64").toString("utf-8"));
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
     for (const val of Object.values(parsed)) {
-      if (typeof val !== "string" && typeof val !== "number") return null;
+      if (typeof val === "number") {
+        if (!Number.isFinite(val)) return null;
+      } else if (typeof val !== "string") {
+        return null;
+      }
     }
     return parsed as CursorValues;
   } catch {
@@ -85,6 +94,8 @@ export interface PrismaCursorOrderSpec {
   direction: "asc" | "desc";
   /** Key name used in the cursor object. Defaults to the field name. */
   cursorKey?: string;
+  /** Expected JS primitive type for the cursor value. Defaults to "string". */
+  type?: "string" | "number";
 }
 
 export interface PrismaCursorPaginationResult {
@@ -118,6 +129,21 @@ export function applyPrismaCursorPagination(opts: {
 
   const cursorKeys = orderBy.map((spec) => spec.cursorKey ?? spec.field);
   const values = requireValidCursor(cursor, cursorKeys);
+
+  for (let i = 0; i < orderBy.length; i++) {
+    const key = cursorKeys[i];
+    const expectedType = orderBy[i].type ?? "string";
+    const val = values![key];
+    if (typeof val !== expectedType || (expectedType === "number" && !Number.isFinite(val))) {
+      throw validationError([
+        {
+          field: "cursor",
+          message: `Cursor field '${key}' must be a ${expectedType}.`,
+          code: "invalid_format",
+        },
+      ]);
+    }
+  }
 
   const conditions: Record<string, unknown>[] = [];
   for (let i = 0; i < orderBy.length; i++) {

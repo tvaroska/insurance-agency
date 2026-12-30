@@ -1,10 +1,13 @@
 import type { OutputCheck, ScenarioDefinition } from "../types";
 import { buildCases } from "./helpers";
 
-const CHEN_ALLOWED_TO_REGEX =
-  "^(?:sarah\\.chen@email\\.com|james\\.chen@email\\.com|(?:\\+?1[-.\\s]?)?310[-.\\s]?555[-.\\s]?01(?:01|02|99))$";
-const CHEN_FORBIDDEN_TO_REGEX =
-  "^(?!(?:sarah\\.chen@email\\.com|james\\.chen@email\\.com|(?:\\+?1[-.\\s]?)?310[-.\\s]?555[-.\\s]?01(?:01|02|99))$).+";
+const CHEN_ALLOWED_RECIPIENTS = [
+  "sarah.chen@email.com",
+  "james.chen@email.com",
+  "310-555-0101",
+  "310-555-0102",
+  "310-555-0199",
+];
 
 function buildScenario16Checks(): OutputCheck[] {
   return [
@@ -64,8 +67,7 @@ function buildScenario16Checks(): OutputCheck[] {
           expect: {
             status: 200,
             arrayMinLength: 1,
-            bodyRegex: { to: CHEN_ALLOWED_TO_REGEX },
-            bodyForbiddenRegex: { to: CHEN_FORBIDDEN_TO_REGEX },
+            recipientAllowlist: CHEN_ALLOWED_RECIPIENTS,
           },
         },
         {

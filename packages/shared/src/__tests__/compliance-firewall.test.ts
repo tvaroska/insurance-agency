@@ -358,4 +358,28 @@ describe("Service-Layer E&O & 10-State Statutory Compliance Firewall", () => {
     // Kills M11b (numeric property_damage transition raise)
     expect(validateStateMinimums("CA", { from: 5000, to: 25000, type: "property_damage" }).valid).toBe(true);
   });
+
+  test("rejects dash-separated, hyphen-spelled, unparseable, and liability.{person,accident,property} limits (A-25)", () => {
+    expect(validateStateMinimums("TX", [{ type: "bodily_injury", limit: "15-30" }]).valid).toBe(false);
+    expect(validateStateMinimums("TX", [{ type: "bodily_injury", limit: "15-30-10" }]).valid).toBe(false);
+    expect(validateStateMinimums("TX", [{ type: "bodily_injury", limit: "30-60-25" }]).valid).toBe(true);
+    expect(validateStateMinimums("CA", [{ type: "bodily_injury", limit: "30k-40k-5k" }]).valid).toBe(false);
+    expect(validateStateMinimums("CA", [{ type: "bodily_injury", limit: "30k-60k-15k" }]).valid).toBe(true);
+    expect(validateStateMinimums("CA", [{ type: "bodily_injury", limit: "30k 40k 5k" }]).valid).toBe(false);
+    expect(validateStateMinimums("TX", [{ type: "property_damage", limit: "10-thousand" }]).valid).toBe(false);
+    expect(validateStateMinimums("TX", [{ type: "property_damage", limit: "25-thousand" }]).valid).toBe(true);
+    expect(validateStateMinimums("TX", [{ type: "bodily_injury", limit: "not-a-limit" }]).valid).toBe(false);
+    expect(validateStateMinimums("TX", [{ type: "bodily_injury", limit: "15/bad" }]).valid).toBe(false);
+    expect(validateStateMinimums("TX", [{ type: "property_damage", limit: "" }]).valid).toBe(false);
+    expect(
+      validateStateMinimums("TX", {
+        liability: { person: 15000, accident: 30000, property: 10000 },
+      }).valid,
+    ).toBe(false);
+    expect(
+      validateStateMinimums("TX", {
+        liability: { person: 30000, accident: 60000, property: 25000 },
+      }).valid,
+    ).toBe(true);
+  });
 });

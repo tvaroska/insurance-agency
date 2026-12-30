@@ -575,6 +575,23 @@ export function createSimRouter(options: SimRouterOptions) {
   // Serializes /sim/reset per service so overlapping resets (e.g. a harness retry while a
   // previous reset is still running) never interleave DROP/CREATE/INSERT and hit P2002.
   let resetChain: Promise<void> = Promise.resolve();
+  let sqlitePragmasApplied = false;
+
+  async function applyFastSqlitePragmas(): Promise<void> {
+    if (sqlitePragmasApplied) return;
+    sqlitePragmasApplied = true;
+    try {
+      if (typeof options.prisma?.$queryRawUnsafe === "function") {
+        await options.prisma.$queryRawUnsafe("PRAGMA journal_mode = WAL");
+      }
+      if (typeof options.prisma?.$executeRawUnsafe === "function") {
+        await options.prisma.$executeRawUnsafe("PRAGMA synchronous = OFF");
+        await options.prisma.$executeRawUnsafe("PRAGMA temp_store = MEMORY");
+      }
+    } catch {
+      // Ignore on mocked Prisma clients that do not expose raw SQLite pragmas.
+    }
+  }
 
   // GET /sim/snapshot
   router.get("/snapshot", async (c) => {
@@ -610,6 +627,7 @@ export function createSimRouter(options: SimRouterOptions) {
     const seedMode = body.seed_mode || process.env.SEED_MODE || "realistic";
     const scenarioId = body.scenario_id;
     const run = resetChain.then(async () => {
+      await applyFastSqlitePragmas();
       resetChaosConfig();
       resetSimulatedClock();
       resetSimRandom(seedMode);
@@ -688,6 +706,7 @@ export function createSimRouter(options: SimRouterOptions) {
 
     const inserted: Record<string, number> = {};
     const run = resetChain.then(async () => {
+      await applyFastSqlitePragmas();
       resetChaosConfig();
       resetSimulatedClock();
       resetSimRandom(base);
