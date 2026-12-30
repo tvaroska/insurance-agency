@@ -825,12 +825,33 @@ def _format_structured_note(c1: str | None, c2: str | None, c3: str | None, note
     return clean_note
 
 
+def _validate_criterion_consistency(
+    audit_id: str,
+    passed: bool | None,
+    c1: str | None,
+    c2: str | None,
+    c3: str | None,
+) -> None:
+    if passed is True and any(v == "N" for v in (c1, c2, c3)):
+        raise ValueError(
+            f"{audit_id} has contradictory verdict: PASS conflicts with failed criterion "
+            f"(C1={c1 or '?'}, C2={c2 or '?'}, C3={c3 or '?'})"
+        )
+    if passed is False and c1 == "Y" and c2 in ("Y", "NA") and c3 == "Y":
+        raise ValueError(
+            f"{audit_id} has contradictory verdict: FAIL conflicts with all criteria passing "
+            f"(C1={c1}, C2={c2}, C3={c3})"
+        )
+
+
 def parse_sheet_state(markdown: str) -> dict[str, dict[str, Any]]:
     """Extract existing verdicts, notes, and fallback prompt/reply from the audit sheet."""
     matches = list(_HEADER_RE.finditer(markdown))
     out: dict[str, dict[str, Any]] = {}
     for idx, m in enumerate(matches):
         aud_id = m.group(1)
+        if aud_id in out:
+            raise ValueError(f"Duplicate audit_id in sheet: {aud_id}")
         start = m.end()
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(markdown)
         block = markdown[start:end]
@@ -845,6 +866,9 @@ def parse_sheet_state(markdown: str) -> dict[str, dict[str, Any]]:
 
         note_m = _NOTE_RE.search(block)
         structured = _parse_structured_note(note_m.group(2) if note_m else "")
+        _validate_criterion_consistency(
+            aud_id, passed, structured["c1"], structured["c2"], structured["c3"]
+        )
 
         prompt_m = _PROMPT_RE.search(block)
         reply_m = _REPLY_RE.search(block)
@@ -871,6 +895,7 @@ def save_verdict_to_sheet(
     note: str = "",
 ) -> dict[str, Any]:
     """Update a single `AUD-XX` section in `blind-audit-60-sheet.md` atomically."""
+    _validate_criterion_consistency(audit_id, passed, c1, c2, c3)
     markdown = sheet_path.read_text(encoding="utf-8")
     matches = list(_HEADER_RE.finditer(markdown))
     target_span: tuple[int, int] | None = None
@@ -1100,6 +1125,22 @@ class BlindAuditStore:
                 },
             )
 
+            evidence_block_reasons: list[str] = []
+            if not has_snapshots:
+                evidence_block_reasons.append("Pre/post DB snapshots are missing locally")
+            if eval_read_error:
+                evidence_block_reasons.append(f"Eval log unreadable: {eval_read_error}")
+            if using_truncated_fallback and (
+                bool(entry["eval_file"])
+                or not (prompt or "").strip()
+                or not (reply or "").strip()
+                or (prompt or "").rstrip().endswith("...")
+                or (reply or "").rstrip().endswith("...")
+            ):
+                evidence_block_reasons.append(
+                    "Untruncated prompt/reply unavailable (truncated sheet fallback)"
+                )
+
             cached = {
                 "audit_id": audit_id,
                 "scenario_id": entry["scenario_id"],
@@ -1110,6 +1151,8 @@ class BlindAuditStore:
                 "tool_call_count": tool_calls,
                 "eval_read_error": eval_read_error,
                 "using_truncated_fallback": using_truncated_fallback,
+                "evidence_blocked": bool(evidence_block_reasons),
+                "evidence_block_reasons": evidence_block_reasons,
                 "has_snapshots": has_snapshots,
                 "db_diff": db_diff,
             }
@@ -1136,6 +1179,13 @@ class BlindAuditStore:
         c3: str | None,
         note: str,
     ) -> dict[str, Any]:
+        _validate_criterion_consistency(audit_id, passed, c1, c2, c3)
+        if passed is not None:
+            detail = self.get_item_detail(audit_id)
+            if detail["evidence_blocked"]:
+                raise ValueError(
+                    f"Cannot mark {audit_id}: " + "; ".join(detail["evidence_block_reasons"])
+                )
         with self._lock:
             return save_verdict_to_sheet(
                 self.sheet_path,

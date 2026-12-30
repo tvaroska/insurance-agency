@@ -62,7 +62,7 @@ const STRIPPED_ATTRS = new Set([
 
 const DEFAULT_MANIFESTS: ReadonlyArray<{ label: string; path: string }> = [
   { label: "v0.9.1-natural", path: "eval/results/v0.9.1/all-6-arms/replay-manifest.json" },
-  { label: "v0.9.4-vague", path: "eval/results/v0.9.4/vague-replay-manifest.json" },
+  { label: "v0.9.6-vague", path: "eval/results/v0.9.6/vague-replay-manifest.json" },
   { label: "v0.9.4-natural", path: "eval/results/v0.9.4/natural-replay-manifest.json" },
   { label: "v0.9.6-adversarial", path: "eval/results/v0.9.6/adversarial-replay-manifest.json" },
 ];
@@ -70,6 +70,8 @@ const DEFAULT_MANIFESTS: ReadonlyArray<{ label: string; path: string }> = [
 const CACHED_RESCORE_FILES = [
   "eval/results/v0.9.1/rescore-raw-720.json",
   "eval/results/v0.9.6/rescore-raw-600.json",
+  "eval/results/v0.9.6/vague-rescore-raw-600.json",
+  "eval/results/v0.9.6/natural-oss-rescore-raw-120.json",
 ];
 
 type OracleKey =

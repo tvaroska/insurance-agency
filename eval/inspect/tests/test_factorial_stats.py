@@ -136,5 +136,27 @@ def test_default_v096_and_historical_v094_adversarial_3x2_factorial_manifests(tm
     md_out = tmp_path / "factorial.md"
     assert factorial_main(["--resamples", "500", "--json-out", str(json_out), "--md-out", str(md_out)]) == 0
     assert json.loads(json_out.read_text())["manifest"] == "eval/results/v0.9.6/adversarial-replay-manifest.json"
-    assert "3x2 SOP Factorial Paired Statistics" in format_markdown(report)
+    md = format_markdown(report)
+    assert "3x2 SOP Factorial Paired Statistics" in md
+    assert "`01-15`" in md and "`16-20`" in md
     assert md_out.is_file()
+
+    # M2-5 / E-47: stratified 01-15 (+28.0 pp), 16-20 (-1.3 pp), LOO sensitivity, and WF 20 exploratory split
+    assert report["pooled_counts"] == {"sop_passed": 146, "sop_total": 300, "zs_passed": 84, "zs_total": 300}
+    assert report["strata"]["01-15"]["sop_passed"] == 97
+    assert report["strata"]["01-15"]["zs_passed"] == 34
+    assert report["strata"]["01-15"]["diff_pp"] == pytest.approx(28.0, abs=0.05)
+    assert report["strata"]["16-20"]["sop_passed"] == 49
+    assert report["strata"]["16-20"]["zs_passed"] == 50
+    assert report["strata"]["16-20"]["diff_pp"] == pytest.approx(-1.33, abs=0.05)
+    assert report["leave_one_workflow_out"]["min"]["pooled_diff_pp"] == pytest.approx(16.49, abs=0.1)
+    assert report["leave_one_workflow_out"]["max"]["pooled_diff_pp"] == pytest.approx(23.86, abs=0.1)
+    assert report["multiturn_exploratory"]["20"]["delta_passes"] == -6
+    assert report["multiturn_exploratory"]["16-19"]["delta_passes"] == 5
+
+    # Explicit --scenarios CLI slice works
+    slice_json = tmp_path / "slice-01-15.json"
+    assert factorial_main(["--scenarios", "01-15", "--resamples", "500", "--json-out", str(slice_json)]) == 0
+    slice_rep = json.loads(slice_json.read_text())
+    assert slice_rep["n_workflows"] == 15
+    assert slice_rep["pooled_sop_lift"]["diff_pp"] == pytest.approx(28.0, abs=0.05)

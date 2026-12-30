@@ -513,4 +513,16 @@ describe("Repository Hygiene & Governance Spine (ADR-005 & ADR-006)", () => {
     }
     expect(leaks).toEqual([]);
   });
+
+  test("procedure guide evergreen_domain_skill.md SHA-256 matches paper1-release-index.json (E-49)", () => {
+    const indexPath = join(ROOT, "eval", "results", "paper1-release-index.json");
+    const index = JSON.parse(readFileSync(indexPath, "utf-8")) as {
+      guide_path: string;
+      guide_sha256: string;
+    };
+    expect(index.guide_path).toBe("eval/inspect/evergreen_domain_skill.md");
+    const guideBytes = readFileSync(join(ROOT, index.guide_path));
+    const actualSha = new Bun.CryptoHasher("sha256").update(guideBytes).digest("hex");
+    expect(actualSha).toBe(index.guide_sha256);
+  });
 });

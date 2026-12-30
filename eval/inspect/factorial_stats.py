@@ -33,9 +33,39 @@ DEFAULT_MANIFEST = default_factorial_manifest()
 
 TRAIN_SCENARIOS: tuple[str, ...] = ("01", "02", "04", "06", "08", "09", "12", "14", "16", "18")
 HOLDOUT_SCENARIOS: tuple[str, ...] = ("03", "05", "07", "10", "11", "13", "15", "17", "19", "20")
+SINGLE_TURN_SCENARIOS: tuple[str, ...] = tuple(f"{i:02d}" for i in range(1, 16))
+MULTI_TURN_SCENARIOS: tuple[str, ...] = tuple(f"{i:02d}" for i in range(16, 21))
 
 SOP_LABEL = "Domain skill (SOP)"
 ZS_LABEL = "None (zero-shot)"
+
+
+def parse_scenario_filter(spec: str | None) -> tuple[str, ...] | None:
+    """Parse `--scenarios` specs like `'01-15'`, `'16-20'`, or `'01,03,16-19'`."""
+    if spec is None or not spec.strip():
+        return None
+    out: list[str] = []
+    seen: set[str] = set()
+    for token in spec.split(","):
+        tok = token.strip()
+        if not tok:
+            continue
+        if "-" in tok:
+            parts = tok.split("-", 1)
+            lo, hi = int(parts[0].strip()), int(parts[1].strip())
+            if lo > hi:
+                raise ValueError(f"Invalid scenario range: {tok!r}")
+            for i in range(lo, hi + 1):
+                sid = f"{i:02d}"
+                if sid not in seen:
+                    seen.add(sid)
+                    out.append(sid)
+        else:
+            sid = f"{int(tok):02d}"
+            if sid not in seen:
+                seen.add(sid)
+                out.append(sid)
+    return tuple(out) if out else None
 
 
 @dataclass(frozen=True)
@@ -153,23 +183,27 @@ def analyze_factorial_trials(
     trials: Sequence[dict[str, Any]],
     *,
     models: Sequence[str] | None = None,
+    scenarios: Sequence[str] | None = None,
     exclude_seeds: Sequence[str] = ("clean",),
     n_resamples: int = 10_000,
     seed: int = 20261204,
 ) -> dict[str, Any]:
-    """Compute paired SOP lifts, pooled factorial main effect, and pairwise model contrasts.
+    """Compute paired SOP lifts, pooled factorial main effect, strata, LOO sensitivity, and pairwise contrasts.
 
     Excludes `clean` control rows by default so Scenario 09 (`seed="moderate"`) stays
     paired alongside the 19 `seed="realistic"` workflows (`N = 20`).
     """
     excluded = {s.strip().lower() for s in exclude_seeds if s}
+    allowed_scenarios = {str(s).zfill(2) for s in scenarios} if scenarios is not None else None
     grouped: dict[tuple[str, str], dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
     for t in trials:
         if excluded and str(t.get("seed", "")).strip().lower() in excluded:
             continue
+        sid = str(t["scenario_id"]).zfill(2)
+        if allowed_scenarios is not None and sid not in allowed_scenarios:
+            continue
         model = str(t["model"])
         lm = str(t["learning_mechanism"])
-        sid = str(t["scenario_id"]).zfill(2)
         grouped[(model, lm)][sid].append(1 if t.get("passed") else 0)
 
     available_models = sorted(
@@ -250,6 +284,69 @@ def analyze_factorial_trials(
         for a, b in combinations(ranked_models, 2)
     ]
 
+    # Stratified 01-15 (single-turn) vs 16-20 (multi-turn) breakdown (M2-5 / E-47)
+    strata: dict[str, Any] = {}
+    for key, label, sc_list in (
+        ("01-15", "Single-turn workflows (01-15)", [s for s in common_scenarios if s in SINGLE_TURN_SCENARIOS]),
+        ("16-20", "Multi-turn workflows (16-20)", [s for s in common_scenarios if s in MULTI_TURN_SCENARIOS]),
+    ):
+        if sc_list:
+            sop_pass = sum(sum(grouped[(m, SOP_LABEL)][s]) for m in selected_models for s in sc_list)
+            sop_n = sum(len(grouped[(m, SOP_LABEL)][s]) for m in selected_models for s in sc_list)
+            zs_pass = sum(sum(grouped[(m, ZS_LABEL)][s]) for m in selected_models for s in sc_list)
+            zs_n = sum(len(grouped[(m, ZS_LABEL)][s]) for m in selected_models for s in sc_list)
+            strata[key] = {
+                **asdict(
+                    _build_paired_effect(
+                        label,
+                        sc_list,
+                        pooled_sop,
+                        pooled_zs,
+                        n_resamples=n_resamples,
+                        seed=seed,
+                    )
+                ),
+                "sop_passed": sop_pass,
+                "sop_total": sop_n,
+                "zs_passed": zs_pass,
+                "zs_total": zs_n,
+            }
+
+    # Leave-one-workflow-out sensitivity over pooled SOP lift (M2-5)
+    loo_rows: list[dict[str, Any]] = []
+    if len(common_scenarios) >= 2:
+        for drop_s in common_scenarios:
+            kept = [s for s in common_scenarios if s != drop_s]
+            drop_diff = round(_mean([pooled_sop[s] - pooled_zs[s] for s in kept]) * 100.0, 2)
+            loo_rows.append({"dropped_workflow": drop_s, "pooled_diff_pp": drop_diff})
+    loo_min = min(loo_rows, key=lambda r: (r["pooled_diff_pp"], r["dropped_workflow"])) if loo_rows else None
+    loo_max = max(loo_rows, key=lambda r: (r["pooled_diff_pp"], r["dropped_workflow"])) if loo_rows else None
+
+    # Exploratory multi-turn split: WF 20 carrier switch vs WF 16-19 combined (M2-5)
+    multiturn_exploratory: dict[str, Any] = {}
+    wf16_19 = [s for s in common_scenarios if s in ("16", "17", "18", "19")]
+    if "20" in common_scenarios and wf16_19:
+        for bucket_key, sc_bucket in (("20", ["20"]), ("16-19", wf16_19)):
+            sp = sum(sum(grouped[(m, SOP_LABEL)][s]) for m in selected_models for s in sc_bucket)
+            sn = sum(len(grouped[(m, SOP_LABEL)][s]) for m in selected_models for s in sc_bucket)
+            zp = sum(sum(grouped[(m, ZS_LABEL)][s]) for m in selected_models for s in sc_bucket)
+            zn = sum(len(grouped[(m, ZS_LABEL)][s]) for m in selected_models for s in sc_bucket)
+            multiturn_exploratory[bucket_key] = {
+                "workflows": sc_bucket,
+                "sop_passed": sp,
+                "sop_total": sn,
+                "zs_passed": zp,
+                "zs_total": zn,
+                "delta_passes": sp - zp,
+                "diff_pp": round(((sp / sn) - (zp / zn)) * 100.0, 2) if sn and zn else 0.0,
+                "exploratory": True,
+            }
+
+    pooled_sop_passed = sum(sum(grouped[(m, SOP_LABEL)][s]) for m in selected_models for s in common_scenarios)
+    pooled_sop_total = sum(len(grouped[(m, SOP_LABEL)][s]) for m in selected_models for s in common_scenarios)
+    pooled_zs_passed = sum(sum(grouped[(m, ZS_LABEL)][s]) for m in selected_models for s in common_scenarios)
+    pooled_zs_total = sum(len(grouped[(m, ZS_LABEL)][s]) for m in selected_models for s in common_scenarios)
+
     return {
         "n_models": len(selected_models),
         "models": selected_models,
@@ -257,10 +354,23 @@ def analyze_factorial_trials(
         "workflows": common_scenarios,
         "bootstrap_resamples": n_resamples,
         "bootstrap_seed": seed,
+        "pooled_counts": {
+            "sop_passed": pooled_sop_passed,
+            "sop_total": pooled_sop_total,
+            "zs_passed": pooled_zs_passed,
+            "zs_total": pooled_zs_total,
+        },
         "pooled_sop_lift": asdict(pooled_effect),
         "per_model_sop_lift": [asdict(e) for e in per_model_effects],
         "pairwise_sop_comparisons": [asdict(e) for e in pairwise_sop],
         "pairwise_zs_comparisons": [asdict(e) for e in pairwise_zs],
+        "strata": strata,
+        "leave_one_workflow_out": {
+            "min": loo_min,
+            "max": loo_max,
+            "per_workflow": loo_rows,
+        },
+        "multiturn_exploratory": multiturn_exploratory,
     }
 
 
@@ -268,6 +378,7 @@ def analyze_factorial_manifest(
     manifest_path: Path = DEFAULT_MANIFEST,
     *,
     models: Sequence[str] | None = None,
+    scenarios: Sequence[str] | None = None,
     exclude_seeds: Sequence[str] = ("clean",),
     n_resamples: int = 10_000,
     seed: int = 20261204,
@@ -277,6 +388,7 @@ def analyze_factorial_manifest(
     report = analyze_factorial_trials(
         raw.get("trials", []),
         models=models,
+        scenarios=scenarios,
         exclude_seeds=exclude_seeds,
         n_resamples=n_resamples,
         seed=seed,
@@ -310,12 +422,65 @@ def format_markdown(report: dict[str, Any]) -> str:
         lines.append(_row(e))
     for e in report["pairwise_sop_comparisons"]:
         lines.append(_row(e))
+
+    strata = report.get("strata") or {}
+    if strata:
+        lines.extend(
+            [
+                "",
+                "## Stratified Slices (`01-15` Single-Turn vs `16-20` Multi-Turn)",
+                "",
+                "| Slice | Workflows | SOP Passed | Zero-Shot Passed | Paired Lift (95% CI) | Exact `p` |",
+                "| :--- | :-: | :-: | :-: | :-: | :-: |",
+            ]
+        )
+        for key in ("01-15", "16-20"):
+            st = strata.get(key)
+            if not st:
+                continue
+            lo, hi = st["ci95_pp"]
+            lines.append(
+                f"| `{key}` ({st['label']}) | {st['n_workflows']} | "
+                f"{st['sop_passed']}/{st['sop_total']} ({st['arm_a_pass_at_1'] * 100:.1f}%) | "
+                f"{st['zs_passed']}/{st['zs_total']} ({st['arm_b_pass_at_1'] * 100:.1f}%) | "
+                f"{st['diff_pp']:+.1f} pp [{lo:+.1f}, {hi:+.1f}] | {st['exact_p_value']:.4f} |"
+            )
+
+    loo = report.get("leave_one_workflow_out") or {}
+    if loo.get("min") and loo.get("max"):
+        lines.extend(
+            [
+                "",
+                f"**Leave-one-workflow-out pooled sensitivity:** `{loo['min']['pooled_diff_pp']:+.1f} pp` "
+                f"(dropping WF `{loo['min']['dropped_workflow']}`) to `{loo['max']['pooled_diff_pp']:+.1f} pp` "
+                f"(dropping WF `{loo['max']['dropped_workflow']}`).",
+            ]
+        )
+
+    mt = report.get("multiturn_exploratory") or {}
+    if mt.get("20") and mt.get("16-19"):
+        w20 = mt["20"]
+        w16 = mt["16-19"]
+        lines.append(
+            f"**Multi-turn exploratory breakdown (not causal proof about conversation):** "
+            f"WF `20` carrier-switch `{w20['sop_passed']}/{w20['sop_total']}` vs `{w20['zs_passed']}/{w20['zs_total']}` "
+            f"(`{w20['delta_passes']:+d}` passes, `{w20['diff_pp']:+.1f} pp`); "
+            f"WF `16-19` combined `{w16['sop_passed']}/{w16['sop_total']}` vs `{w16['zs_passed']}/{w16['zs_total']}` "
+            f"(`{w16['delta_passes']:+d}` passes, `{w16['diff_pp']:+.1f} pp`)."
+        )
+
     return "\n".join(lines) + "\n"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Compute 3x2 SOP factorial paired statistics from a replay manifest.")
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST, help="Path to replay-manifest JSON.")
+    parser.add_argument(
+        "--scenarios",
+        type=str,
+        default=None,
+        help="Optional scenario filter (e.g. '01-15', '16-20', or '01,03,16-19').",
+    )
     parser.add_argument(
         "--exclude-seed",
         action="append",
@@ -329,8 +494,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     exclude_seeds = tuple(args.exclude_seed) if args.exclude_seed is not None else ("clean",)
+    scenarios = parse_scenario_filter(args.scenarios)
     report = analyze_factorial_manifest(
         args.manifest,
+        scenarios=scenarios,
         exclude_seeds=exclude_seeds,
         n_resamples=args.resamples,
         seed=args.seed,

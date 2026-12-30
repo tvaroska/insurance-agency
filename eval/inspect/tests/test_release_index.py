@@ -32,30 +32,38 @@ def test_paper1_release_index_pins_guide_digest_and_four_active_manifests() -> N
     assert len(unique_dirs) == 2240
 
 
-def test_three_script_defaults_and_disabled_pending_packet() -> None:
+def test_three_script_defaults_and_active_v096_packet(tmp_path: Path) -> None:
     # 1. factorial_stats defaults to refreshed v0.9.6 adversarial manifest (+20.67 pp)
     assert fs.DEFAULT_MANIFEST == ri.GYM_ROOT / "eval" / "results" / "v0.9.6" / "adversarial-replay-manifest.json"
     rep = fs.analyze_factorial_manifest(n_resamples=500)
     assert rep["pooled_sop_lift"]["diff_pp"] == pytest.approx(20.67, abs=0.01)
 
-    # 2 & 3. workbench and scorer default to pending v0.9.6 packet and refuse by default
+    # 2 & 3. workbench and scorer default to the ready v0.9.6 M2-1a packet
     assert wb.DEFAULT_SHEET == ri.GYM_ROOT / "eval" / "results" / "v0.9.6" / "blind-audit-60-sheet.md"
     assert sba.DEFAULT_SHEET == wb.DEFAULT_SHEET
+    store = wb.BlindAuditStore()
+    assert store.list_items()["total"] == 60
+    summary = sba.score_audit(sba.DEFAULT_SHEET, sba.DEFAULT_KEY)
+    assert summary["total_key_items"] == 60
+    assert summary["marked_count"] == 0
 
-    with pytest.raises(ValueError, match="M2-1a"):
-        wb.BlindAuditStore()
-    with pytest.raises(ValueError, match="M2-1a"):
-        sba.score_audit(sba.DEFAULT_SHEET, sba.DEFAULT_KEY)
-    with pytest.raises(SystemExit, match="M2-1a"):
-        sba.main([])
-
-    # Historical v0.9.4 packet is refused without explicit --allow-historical
+    # Historical v0.9.4 packet is still refused without explicit --allow-historical
     v094_sheet = ri.GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-sheet.md"
     v094_key = ri.GYM_ROOT / "eval" / "results" / "v0.9.4" / "blind-audit-60-key.json"
-    with pytest.raises(ValueError, match="M2-1a"):
+    with pytest.raises(ValueError, match="Stale or mismatched"):
         wb.BlindAuditStore(sheet_path=v094_sheet, key_path=v094_key)
-    with pytest.raises(SystemExit, match="M2-1a"):
+    with pytest.raises(SystemExit, match="Stale or mismatched"):
         sba.main([str(v094_sheet), "--key", str(v094_key)])
+
+    # Pending status still disables rating fail-closed when index status != "ready"
+    pending_index = tmp_path / "pending-index.json"
+    idx = ri.load_release_index()
+    idx["blind_audit_packet"]["status"] = "pending_m2_1a_rebuild"
+    pending_index.write_text(json.dumps(idx), encoding="utf-8")
+    with pytest.raises(ValueError, match="M2-1a"):
+        wb.BlindAuditStore(index_path=pending_index)
+    with pytest.raises(ValueError, match="M2-1a"):
+        sba.score_audit(sba.DEFAULT_SHEET, sba.DEFAULT_KEY, index_path=pending_index)
 
 
 def test_ready_index_refuses_missing_stale_mismatched_and_mixed_revisions(tmp_path: Path) -> None:

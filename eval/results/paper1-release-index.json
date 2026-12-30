@@ -34,9 +34,20 @@
   "blind_audit_packet": {
     "expected_version": "v0.9.6",
     "expected_grader_version": "v0.9.6",
-    "status": "pending_m2_1a_rebuild",
+    "status": "ready",
+    "seed": 20261230,
     "sheet_path": "eval/results/v0.9.6/blind-audit-60-sheet.md",
+    "sheet_a_path": "eval/results/v0.9.6/blind-audit-60-sheet-rater-a.md",
+    "sheet_b_path": "eval/results/v0.9.6/blind-audit-60-sheet-rater-b.md",
     "key_path": "eval/results/v0.9.6/blind-audit-60-key.json",
+    "sheet_sha256": "4a9c2ed18b6c62f5225351b68676301b519d9ae971965833521d45d795a12be2",
+    "key_sha256": "56ab08435d396aede6caf82cd9fb38b28cdac671a709b57ac758d1fd08130c22",
+    "tier_counts": {
+      "natural": 30,
+      "adversarial": 30
+    },
+    "pass_count": 24,
+    "fail_count": 36,
     "historical_packet_dirs": [
       "eval/results/v0.8",
       "eval/results/v0.9.1",

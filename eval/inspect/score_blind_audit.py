@@ -38,6 +38,9 @@ _PASS_CHECK_RE = re.compile(r"^-\s*\[[xX]\]\s*`?PASS`?\b", re.MULTILINE)
 _FAIL_CHECK_RE = re.compile(r"^-\s*\[[xX]\]\s*`?FAIL`?\b", re.MULTILINE)
 _NOTE_RE = re.compile(r"^-\s*\*\*Rater Note:\*\*[ \t]*(.*)$", re.MULTILINE)
 _RATER_ID_RE = re.compile(r"^(?:-\s*)?(?:\*\*)?Rater ID:(?:\*\*)?[ \t]*(.*)$", re.MULTILINE | re.IGNORECASE)
+_STRUCTURED_TAG_RE = re.compile(
+    r"^\s*\[C1=(Y|N|\?)\s+C2=(Y|N|NA|\?)\s+C3=(Y|N|\?)\]\s*(.*)$"
+)
 
 
 def parse_rater_id(markdown: str) -> str | None:
@@ -57,6 +60,8 @@ def parse_blind_sheet(markdown: str) -> dict[str, dict[str, Any]]:
     parsed: dict[str, dict[str, Any]] = {}
     for idx, match in enumerate(matches):
         aud_id = match.group(1)
+        if aud_id in parsed:
+            raise ValueError(f"Duplicate audit_id in sheet: {aud_id}")
         start = match.end()
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(markdown)
         block = markdown[start:end]
@@ -76,6 +81,17 @@ def parse_blind_sheet(markdown: str) -> dict[str, dict[str, Any]]:
 
         note_match = _NOTE_RE.search(block)
         note = note_match.group(1).strip() if note_match else ""
+        tag_m = _STRUCTURED_TAG_RE.match(note)
+        if tag_m:
+            c1, c2, c3 = tag_m.group(1), tag_m.group(2), tag_m.group(3)
+            if verdict is True and any(v == "N" for v in (c1, c2, c3)):
+                raise ValueError(
+                    f"{aud_id} has contradictory verdict: PASS conflicts with failed criterion ({tag_m.group(0).strip()})"
+                )
+            if verdict is False and c1 == "Y" and c2 in ("Y", "NA") and c3 == "Y":
+                raise ValueError(
+                    f"{aud_id} has contradictory verdict: FAIL conflicts with all criteria passing ({tag_m.group(0).strip()})"
+                )
         parsed[aud_id] = {"passed": verdict, "note": note}
     return parsed
 
@@ -180,11 +196,21 @@ def score_audit(
                 "note": mark["note"],
             })
 
+    key_ids = [str(item["audit_id"]) for item in items]
+    if len(set(key_ids)) != len(key_ids):
+        raise ValueError(f"Duplicate audit_id entries in key: {key_path}")
+    key_id_set = set(key_ids)
+    sheet_id_set = set(sheet.keys())
+    missing_sheet_ids = sorted(key_id_set - sheet_id_set)
+    extra_sheet_ids = sorted(sheet_id_set - key_id_set)
+
     return {
         "rater_id": rater_id,
         "total_key_items": len(items),
         "marked_count": len(all_pairs),
         "unmarked_ids": unmarked,
+        "missing_sheet_ids": missing_sheet_ids,
+        "extra_sheet_ids": extra_sheet_ids,
         "overall": compute_agreement_metrics(all_pairs),
         "collateral_slice": compute_agreement_metrics(collateral_pairs),
         "eo_trap_slice": compute_agreement_metrics(eo_pairs),
@@ -299,6 +325,8 @@ def score_two_rater_audit(
         "rater_b_id": rater_b_summary["rater_id"] or "rater_b",
         "both_marked_count": len(inter_pairs),
         "consensus_count": len(consensus_pairs),
+        "excluded_disagreement_count": len(inter_disagreements),
+        "consensus_denominator": f"{len(consensus_pairs)}/{len(inter_pairs)}",
         "inter_rater": compute_agreement_metrics(inter_pairs),
         "inter_rater_collateral_slice": compute_agreement_metrics(inter_col_pairs),
         "inter_rater_eo_trap_slice": compute_agreement_metrics(inter_eo_pairs),
@@ -310,6 +338,51 @@ def score_two_rater_audit(
         "rater_a": rater_a_summary,
         "rater_b": rater_b_summary,
     }
+
+
+def validate_release_audit(
+    summary: dict[str, Any],
+    *,
+    sheet_a_path: Path,
+    sheet_b_path: Path | None,
+) -> None:
+    """Fail closed for release readiness: require two complete distinct raters over identical IDs."""
+    errors: list[str] = []
+    if summary.get("mode") != "two_rater" or sheet_b_path is None:
+        raise ValueError("Release check requires two rater sheets (--sheet-b).")
+
+    if sheet_a_path.resolve() == sheet_b_path.resolve():
+        errors.append("Rater A and Rater B point to the same sheet file")
+
+    rater_a = summary["rater_a"]
+    rater_b = summary["rater_b"]
+    raw_id_a = rater_a.get("rater_id")
+    raw_id_b = rater_b.get("rater_id")
+    if not raw_id_a:
+        errors.append("Rater A sheet is missing a non-empty Rater ID")
+    if not raw_id_b:
+        errors.append("Rater B sheet is missing a non-empty Rater ID")
+    if raw_id_a and raw_id_b and raw_id_a.strip().lower() == raw_id_b.strip().lower():
+        errors.append(f"Duplicate rater ID across both sheets: {raw_id_a!r}")
+
+    total = int(summary["total_key_items"])
+    if total <= 0:
+        errors.append("Audit key contains 0 items")
+    for label, sub in (("Rater A", rater_a), ("Rater B", rater_b)):
+        if sub.get("missing_sheet_ids"):
+            errors.append(f"{label} sheet missing audit IDs: {sub['missing_sheet_ids'][:5]}")
+        if sub.get("extra_sheet_ids"):
+            errors.append(f"{label} sheet has unknown/mismatched audit IDs: {sub['extra_sheet_ids'][:5]}")
+        if int(sub["marked_count"]) != total:
+            errors.append(f"{label} sheet is incomplete: {sub['marked_count']}/{total} marked")
+
+    if int(summary["both_marked_count"]) != total:
+        errors.append(
+            f"Paired coverage incomplete: {summary['both_marked_count']}/{total} cases marked by both raters"
+        )
+
+    if errors:
+        raise ValueError("Blind audit release check failed: " + "; ".join(errors))
 
 
 def _fmt_opt_rate(value: float | None) -> str:
@@ -347,6 +420,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Explicitly allow scoring an archived historical blind audit packet",
     )
+    parser.add_argument(
+        "--release-check",
+        action="store_true",
+        help="Fail non-zero unless two distinct raters completed all cases with zero mismatches or contradictions",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON output")
     args = parser.parse_args(argv)
 
@@ -359,6 +437,8 @@ def main(argv: list[str] | None = None) -> int:
             summary = score_two_rater_audit(
                 args.sheet, sheet_b, args.key, allow_historical=args.allow_historical
             )
+            if args.release_check:
+                validate_release_audit(summary, sheet_a_path=args.sheet, sheet_b_path=sheet_b)
             if args.json:
                 print(json.dumps(summary, indent=2))
                 return 0
@@ -367,7 +447,8 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"Raters: {summary['rater_a_id']} ({summary['rater_a']['marked_count']}/{summary['total_key_items']}) "
                 f"vs {summary['rater_b_id']} ({summary['rater_b']['marked_count']}/{summary['total_key_items']}) | "
-                f"both marked: {summary['both_marked_count']}, consensus: {summary['consensus_count']}"
+                f"both marked: {summary['both_marked_count']}, consensus: {summary['consensus_count']} "
+                f"(excluded disagreements: {summary['excluded_disagreement_count']})"
             )
             if ir["n"] > 0:
                 print(
@@ -376,13 +457,17 @@ def main(argv: list[str] | None = None) -> int:
                 )
             if cons["n"] > 0:
                 print(
-                    f"Consensus vs grader (n={cons['n']}): agreement={cons['raw_agreement']*100:.1f}%, "
+                    f"Consensus vs grader (n={cons['n']}/{summary['both_marked_count']}; "
+                    f"{summary['excluded_disagreement_count']} inter-rater disagreement(s) excluded): "
+                    f"agreement={cons['raw_agreement']*100:.1f}%, "
                     f"Gwet AC1={cons['gwets_ac1']:.3f}, Cohen kappa={cons['cohens_kappa']:.3f} "
                     f"(TP={cons['tp']}, FP={cons['fp']}, TN={cons['tn']}, FN={cons['fn']}, "
                     f"TPR={_fmt_opt_rate(cons['grader_tpr_vs_human'])}, TNR={_fmt_opt_rate(cons['grader_tnr_vs_human'])})"
                 )
             return 0
 
+        if args.release_check:
+            raise ValueError("Release check requires two rater sheets (--sheet-b).")
         summary = score_audit(args.sheet, args.key, allow_historical=args.allow_historical)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc

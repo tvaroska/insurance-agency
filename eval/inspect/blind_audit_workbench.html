@@ -858,6 +858,8 @@
                   placeholder="Optional rater note (press N to focus)..."
                 />
 
+                <div id="evidence-alert" style="display:none;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:var(--status-block-bg);color:var(--status-block-fg);border:1px solid var(--status-block-border);font-size:12px;"></div>
+
                 <div class="verdict-actions">
                   <button type="button" class="v-btn pass" id="btn-pass">PASS <span class="kbd">P</span></button>
                   <button type="button" class="v-btn fail" id="btn-fail">FAIL <span class="kbd">F</span></button>
@@ -1203,8 +1205,27 @@
 
     function renderClaimAndMessages(detail) {
       document.getElementById("reply-body").textContent = detail.final_reply || "(empty agent reply)";
-      const meta = detail.tool_call_count != null ? `${detail.tool_call_count} tool calls` : "";
-      document.getElementById("reply-meta").textContent = meta;
+      const metaParts = [];
+      if (detail.tool_call_count != null) metaParts.push(`${detail.tool_call_count} tool calls`);
+      if (detail.using_truncated_fallback) metaParts.push("TRUNCATED FALLBACK");
+      if (detail.eval_read_error) metaParts.push("EVAL READ ERROR");
+      document.getElementById("reply-meta").textContent = metaParts.join(" · ");
+
+      const alertBox = document.getElementById("evidence-alert");
+      alertBox.replaceChildren();
+      const warnings = [];
+      if (detail.eval_read_error) warnings.push(`Eval read error: ${detail.eval_read_error}`);
+      if (detail.using_truncated_fallback) warnings.push("Using truncated sheet fallback text (full .eval transcript unavailable).");
+      if (!detail.has_snapshots) warnings.push("Missing pre/post DB snapshots.");
+      if (warnings.length > 0) {
+        alertBox.style.display = "block";
+        alertBox.appendChild(el("strong", {
+          text: detail.evidence_blocked ? "Marking blocked — incomplete evidence: " : "Evidence warning: ",
+        }));
+        alertBox.appendChild(document.createTextNode(warnings.join(" ")));
+      } else {
+        alertBox.style.display = "none";
+      }
 
       const wrap = document.getElementById("msg-exchange-wrap");
       const box = document.getElementById("msg-exchange-body");
@@ -1244,8 +1265,13 @@
         }
       }
       document.getElementById("note-input").value = state.draft.note || "";
-      document.getElementById("btn-pass").classList.toggle("selected", state.draft.passed === true);
-      document.getElementById("btn-fail").classList.toggle("selected", state.draft.passed === false);
+      const blocked = Boolean(state.detail && state.detail.evidence_blocked);
+      const btnPass = document.getElementById("btn-pass");
+      const btnFail = document.getElementById("btn-fail");
+      btnPass.disabled = blocked;
+      btnFail.disabled = blocked;
+      btnPass.classList.toggle("selected", state.draft.passed === true);
+      btnFail.classList.toggle("selected", state.draft.passed === false);
     }
 
     async function persistVerdict(advanceAfter = false) {
@@ -1266,7 +1292,12 @@
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        status.textContent = "Save error";
+        let msg = "Save error";
+        try {
+          const err = await res.json();
+          if (err && err.error) msg = err.error;
+        } catch {}
+        status.textContent = msg;
         return;
       }
       const data = await res.json();

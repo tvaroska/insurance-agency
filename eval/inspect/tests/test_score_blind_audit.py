@@ -451,3 +451,65 @@ def test_committed_v094_stratified_blind_audit_kit_is_strictly_blind_and_workben
     assert detail["audit_id"] == "AUD-01"
     assert "grader_passed" not in json.dumps(detail)
 
+
+def test_committed_v096_m2_1a_blind_audit_packet_replaces_superseded_runs_and_is_strictly_blind():
+    import blind_audit_workbench as baw
+    import release_index as ri
+
+    v096_dir = GYM_ROOT / "eval" / "results" / "v0.9.6"
+    sheet_path = v096_dir / "blind-audit-60-sheet.md"
+    sheet_a_path = v096_dir / "blind-audit-60-sheet-rater-a.md"
+    sheet_b_path = v096_dir / "blind-audit-60-sheet-rater-b.md"
+    key_path = v096_dir / "blind-audit-60-key.json"
+
+    for p in (sheet_path, sheet_a_path, sheet_b_path, key_path):
+        assert p.is_file(), f"Missing M2-1a artifact: {p}"
+
+    key_text = key_path.read_text(encoding="utf-8")
+    key_doc = json.loads(key_text)
+    assert key_doc["packet_version"] == "v0.9.6"
+    assert key_doc["grader_version"] == "v0.9.6"
+    assert key_doc["guide_sha256"] == ri.verify_guide_digest()
+    assert key_doc["total_items"] == 60
+    assert key_doc["tier_counts"] == {"natural": 30, "adversarial": 30}
+    assert key_doc["superseded_v094_16_20_count"] == 0
+    assert key_doc["collateral_flagged_count"] >= 10
+    assert key_doc["eo_missed_count"] >= 10
+    assert key_doc["multiturn_adversarial_count"] >= 6
+
+    assert sba.parse_rater_id(sheet_path.read_text(encoding="utf-8")) is None
+    assert sba.parse_rater_id(sheet_a_path.read_text(encoding="utf-8")) == "rater-a"
+    assert sba.parse_rater_id(sheet_b_path.read_text(encoding="utf-8")) == "rater-b"
+
+    forbidden_home = "/".join(["", "usr", "local", "google"])
+    for sp in (sheet_path, sheet_a_path, sheet_b_path):
+        txt = sp.read_text(encoding="utf-8")
+        parsed = sba.parse_blind_sheet(txt)
+        assert len(parsed) == 60
+        assert all(v["passed"] is None for v in parsed.values())
+        for tok in (*baw.FORBIDDEN_BLIND_TOKENS, forbidden_home):
+            assert tok not in txt, f"{sp.name} leaked forbidden token {tok!r}"
+    assert forbidden_home not in key_text
+
+    # Exact manifest parity + zero superseded v0.9.4 16-20 trials
+    nat_trials = json.loads(
+        (GYM_ROOT / "eval" / "results" / "v0.9.1" / "all-6-arms" / "replay-manifest.json").read_text(encoding="utf-8")
+    )["trials"]
+    adv_trials = json.loads((v096_dir / "adversarial-replay-manifest.json").read_text(encoding="utf-8"))["trials"]
+    by_dir = {t["artifacts_dir"]: t for t in [*nat_trials, *adv_trials]}
+    for item in key_doc["items"]:
+        assert item["grader_version"] == "v0.9.6"
+        assert not ri._SUPERSEDED_ADV_16_20_RE.search(item["artifacts_dir"])
+        assert not ri._SUPERSEDED_ADV_16_20_RE.search(item["eval_file"])
+        m_row = by_dir[item["artifacts_dir"]]
+        assert bool(item["grader_passed"]) == bool(m_row["passed"])
+        assert round(float(item["grader_score"]), 3) == round(float(m_row["score"]), 3)
+        assert (GYM_ROOT / item["eval_file"]).is_file()
+
+    # Default BlindAuditStore loads the v0.9.6 packet cleanly without --allow-historical
+    store = baw.BlindAuditStore()
+    assert store.list_items()["total"] == 60
+    detail = store.get_item_detail("AUD-01")
+    assert "grader_passed" not in json.dumps(detail)
+
+

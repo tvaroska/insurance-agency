@@ -7,11 +7,11 @@ Offline, `$0` LLM-spend comparison of Evergreen's four `--grader-mode` oracles (
 | Cohort label | Manifest | Trials |
 | :--- | :--- | :-: |
 | `v0.9.1-natural` | `eval/results/v0.9.1/all-6-arms/replay-manifest.json` | 720 |
-| `v0.9.4-vague` | `eval/results/v0.9.4/vague-replay-manifest.json` | 600 |
+| `v0.9.6-vague` | `eval/results/v0.9.6/vague-replay-manifest.json` | 600 |
 | `v0.9.4-natural` | `eval/results/v0.9.4/natural-replay-manifest.json` | 120 |
 | `v0.9.6-adversarial` | `eval/results/v0.9.6/adversarial-replay-manifest.json` | 800 |
 
-Every bundle requires its gitignored `artifacts/` directory (`trace.json`, `snapshot-before.json`, `snapshot-after.json`, verified against manifest SHA-256 hashes). Cached `v0.9.6` `hybrid` regression checks compare against `eval/results/v0.9.1/rescore-raw-720.json` (720 trials) and `eval/results/v0.9.6/rescore-raw-600.json` (600 trials).
+Every bundle requires its gitignored `artifacts/` directory (`trace.json`, `snapshot-before.json`, `snapshot-after.json`, verified against manifest SHA-256 hashes; bundle distribution requires separate clearance before external download). Cached `v0.9.6` `hybrid` regression checks compare against `eval/results/v0.9.1/rescore-raw-720.json` (720 trials), `eval/results/v0.9.6/rescore-raw-600.json` (600 trials), `eval/results/v0.9.6/vague-rescore-raw-600.json` (600 trials), and `eval/results/v0.9.6/natural-oss-rescore-raw-120.json` (120 trials) = `2,040` offline-rescored trials.
 
 **Scope & disclosures:**
 - **Request-only archived traces:** All 2,240 archived bundles were captured before the additive `/sim/trace` attributes (`http.response.body`, `http.request.body.truncated`, `http.response.body.truncated`, `mcp.tool.is_error`) and therefore contain `0` response bodies and `0` `mcp.tool.is_error` flags. Full request+response `write-log` behavior is exercised on the 53-variant live in-process anchors (comparing full vs. stripped request-only traces) and the five targeted probes.

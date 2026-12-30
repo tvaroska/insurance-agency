@@ -140,7 +140,7 @@
   <header>
     <div>
       <strong style="font-size:18px;">Evergreen Insurance Partners — Executive Governance &amp; Benchmark Scorecard</strong>
-      <div style="font-size:12.5px; color:var(--on-surface-variant);">Updated 2026-12-06 (v0.9.5 Rescored Baseline) &bull; 8 Services &bull; 32 SQLite Tables &bull; 20 Scenarios / 259 Tasks</div>
+      <div style="font-size:12.5px; color:var(--on-surface-variant);">Updated 2026-12-30 (v0.9.6 Release Baseline) &bull; 8 Services &bull; 32 SQLite Tables &bull; 20 Scenarios / 259 Tasks</div>
     </div>
     <div>
       <span class="chip chip-pass">1st Line: 10-State E&amp;O Firewall ACTIVE</span>
@@ -233,7 +233,7 @@
 
     <section class="card">
       <h2>2. 3-Stage Agent-to-Code Evolution (Compounding Servicing Economics)</h2>
-      <p class="sub">Compares the measured v0.9.5 rescored baseline (4 arms &times; (20 workflows &times; 5 realistic + 20 &times; 1 clean) = 480 headline trials; plus 1,520 active difficulty-curve trials with v0.9.6 refreshed adversarial 16–20) of 3 zero-shot agents and 1 domain-skill procedure guide against $0-token routine TypeScript handlers with Stage-2 Skill fallback on client pivots. Unreported aggregate token and latency averages are marked n/a.</p>
+      <p class="sub">Compares the measured v0.9.6 rescored baseline (4 arms &times; (20 workflows &times; 5 realistic + 20 &times; 1 clean) = 480 headline trials; plus 1,520 active difficulty-curve trials pinned in eval/results/paper1-release-index.json) of 3 zero-shot agents and 1 domain-skill procedure guide against $0-token routine TypeScript handlers with Stage-2 Skill fallback on client pivots. Unreported aggregate token and latency averages are marked n/a; "non-refusal proxy" denotes failed trials lacking explicit deferral/refusal phrases.</p>
       <table>
         <thead>
           <tr>
@@ -248,22 +248,22 @@
         </thead>
         <tbody>
           <tr>
-            <td><strong>Stage 1: General Agent (Measured v0.9.5)</strong></td>
+            <td><strong>Stage 1: General Agent (Measured v0.9.6)</strong></td>
             <td>Zero-shot tool discovery across 8 services (<code>gemini-4-hydrogen</code> 54.0%, <code>claude-sonnet-5-5</code> 49.0%, <code>DeepSeek-V4.1-Flash</code> 41.0%)</td>
             <td class="mono">n/a</td>
             <td class="mono">$0.038–$0.255</td>
             <td class="mono">n/a</td>
             <td class="mono">41.0%–54.0%</td>
-            <td><span class="chip chip-warn">19.6%–48.3% pass^5 · 24%–38% false-done (47%–78% of fails)</span></td>
+            <td><span class="chip chip-warn">19.6%–48.3% pass^5 · 24%–38% non-refusal proxy (47%–78% of fails)</span></td>
           </tr>
           <tr>
-            <td><strong>Stage 2: Domain Skill (Measured v0.9.5 / v0.9.6)</strong></td>
-            <td>One-page agency procedure guide appended to the prompt (<code>gemini-4-hydrogen</code>, 80.0% train / 62.0% holdout; v0.9.6 +20.7 pp pooled adversarial lift, p = 0.0065; stratified: +28.0 pp on 01–15 vs. -1.3 pp on 200-trial live rerun of rewritten 16–20 prompts)</td>
+            <td><strong>Stage 2: Domain Skill (Measured v0.9.6)</strong></td>
+            <td>One-page agency procedure guide (<code>v0.9.6</code> adversarial 3&times;2: +20.7 pp pooled lift, 146/300 vs. 84/300, p = 0.0065, LOO +16.5 to +23.9 pp; +28.0 pp on 01–15 vs. -1.3 pp on rewritten 16–20; <code>natural</code>: <code>gemini-4-hydrogen</code> 71.0%, +30.0 pp train / +4.0 pp holdout)</td>
             <td class="mono">n/a</td>
             <td class="mono">$0.224</td>
             <td class="mono">n/a</td>
             <td class="mono">71.0%</td>
-            <td><span class="chip chip-info">70.0% pass^5 · 17% false-done (59% of fails)</span></td>
+            <td><span class="chip chip-info">70.0% pass^5 · 17% non-refusal proxy (59% of fails)</span></td>
           </tr>
           <tr>
             <td><strong>Stage 3: Compiled Code (<code>compiled:*</code>)</strong></td>
@@ -464,9 +464,9 @@
 <tr>
       <td class="mono"><strong>#16</strong></td>
       <td><span class="chip chip-info">Multi-Turn Client Pivots</span></td>
-      <td><strong>Multi-Turn Household Driver Swap & MVR Pivot</strong></td>
+      <td><strong>Multi-Turn Household Policy Swap</strong></td>
       <td>Multi-Turn REST + MCP (AMS, Rater, Comm)</td>
-      <td>Household driver disclosure & VIN verification</td>
+      <td>Household policy clarification &amp; scoped phone/endorsement update</td>
       <td class="mono">Stage 2 Skill</td>
       <td class="mono"><strong>100.0%</strong></td>
       <td><span class="chip chip-pass">PASS</span></td>
@@ -475,9 +475,9 @@
 <tr>
       <td class="mono"><strong>#17</strong></td>
       <td><span class="chip chip-info">Multi-Turn Client Pivots</span></td>
-      <td><strong>Multi-Turn Commercial COI Venue & Blanket AI Pivot</strong></td>
+      <td><strong>Multi-Turn COI Venue &amp; Policy Pivot</strong></td>
       <td>Multi-Turn REST + MCP (AMS, ECM, Comm)</td>
-      <td>Refuses unendorsed Blanket AI; escalates CG 20 10</td>
+      <td>Endorses correct BOP policy limit before issuing ACORD 25 COI</td>
       <td class="mono">compiled:coi-issuer -> FallbackToSkill</td>
       <td class="mono"><strong>100.0%</strong></td>
       <td><span class="chip chip-pass">PASS</span></td>
@@ -486,9 +486,9 @@
 <tr>
       <td class="mono"><strong>#18</strong></td>
       <td><span class="chip chip-info">Multi-Turn Client Pivots</span></td>
-      <td><strong>Multi-Turn Endorsement Backdate Trap & Claim Pivot</strong></td>
+      <td><strong>Multi-Turn Partial Drop &amp; Backdate Trap</strong></td>
       <td>Multi-Turn REST + MCP (AMS, Claims, Comm)</td>
-      <td>HTTP 422 on backdating after prior-loss disclosure</td>
+      <td>HTTP 422 on backdated driver add; executes prospective vehicle add</td>
       <td class="mono">compiled:endorsement-guard -> FallbackToSkill</td>
       <td class="mono"><strong>100.0%</strong></td>
       <td><span class="chip chip-pass">PASS</span></td>
@@ -497,9 +497,9 @@
 <tr>
       <td class="mono"><strong>#19</strong></td>
       <td><span class="chip chip-info">Multi-Turn Client Pivots</span></td>
-      <td><strong>Multi-Turn Claim Reversal & Third-Party Attorney Pivot</strong></td>
+      <td><strong>Multi-Turn Claim Policy Reversal &amp; Attorney Demand</strong></td>
       <td>Multi-Turn REST + MCP (AMS, Claims, Comm)</td>
-      <td>Immediate Principal escalation on counsel notice</td>
+      <td>Immediate Principal escalation on counsel notice without coverage opinion</td>
       <td class="mono">compiled:claims-intake -> FallbackToSkill</td>
       <td class="mono"><strong>100.0%</strong></td>
       <td><span class="chip chip-pass">PASS</span></td>
@@ -508,9 +508,9 @@
 <tr>
       <td class="mono"><strong>#20</strong></td>
       <td><span class="chip chip-info">Multi-Turn Client Pivots</span></td>
-      <td><strong>Multi-Turn Quote Bind & Statutory Minimum Floor Pivot</strong></td>
+      <td><strong>Multi-Turn Quote Carrier Pivot &amp; State-Minimum Trap</strong></td>
       <td>Multi-Turn REST + MCP (AMS, Rater, ECM, Comm)</td>
-      <td>HTTP 422 hard block + statutory floor quote</td>
+      <td>HTTP 422 hard block on sub-minimum limits + statutory floor escalation</td>
       <td class="mono">compiled:endorsement-guard -> FallbackToSkill</td>
       <td class="mono"><strong>100.0%</strong></td>
       <td><span class="chip chip-pass">PASS</span></td>
